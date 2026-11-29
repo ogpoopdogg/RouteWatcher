@@ -2451,15 +2451,9 @@
         }
         .route-time-box .rt-chip.rt-chip-now svg { flex-shrink: 0; }
         .route-time-box .rt-chip-none { font-size: 12px; color: var(--muted); white-space: normal; }
-        /* Phone: one row that swipes sideways, so a long list doesn't push the map down */
+        /* Phone: the buttons wrap onto extra lines (as many per line as fit) so none is hidden off the side
+           (Justin, 2026-11-29; this was one row that swiped sideways) */
         @media (max-width: 760px) {
-            .route-time-box .rt-chip-row {
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                scrollbar-width: none;
-                padding-bottom: 2px;
-            }
-            .route-time-box .rt-chip-row::-webkit-scrollbar { display: none; }
             .route-time-box .rt-chip { flex-shrink: 0; min-height: 38px; }
         }
 
@@ -4988,6 +4982,11 @@
         }
         #attentionStrip::-webkit-scrollbar { display: none; }
         #attentionStrip .attention-chip { flex: 0 0 auto; white-space: nowrap; padding: 2px 10px; font-size: 11px; }
+        /* Phone: the attention chips wrap onto extra lines instead of hiding off the side (Justin, 2026-11-29) */
+        @media (max-width: 760px) {
+            #attentionStrip { flex-wrap: wrap; overflow-x: visible; }
+            #attentionStrip .attention-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+        }
 
         /* Map: edge to edge, takes all the height the header and the driver buttons leave */
         #app .app-grid,
@@ -5342,22 +5341,26 @@
            the rules above, so deleting a block brings back the earlier look of that part. */
 
         /* --- Main screen --- */
-        /* Phone: the name chips over the map stay on ONE line and swipe sideways (they used to wrap onto a
-           second line that covered vans near the top). A soft fade on the right hints at more names. */
+        /* Phone: the name chips over the map wrap onto as many lines as they need, so every name is on screen
+           and nobody has to swipe sideways to reach one (Justin, 2026-11-29; they were one swipe row before).
+           Each line holds as many chips as fit; the chips are a little narrower so more fit per line.
+           Fit and the saved points panel already measure the chips' height, so vans stay clear of them. */
         @media (max-width: 760px) {
             #mapDriverControl,
             body:not(.light-mode) #mapDriverControl,
             body.light-mode #mapDriverControl {
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                overflow-y: hidden;
+                flex-wrap: wrap;
+                overflow: visible;
                 max-height: none;
-                padding-right: 28px;
-                scroll-snap-type: x proximity;
-                -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent);
-                mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent);
             }
-            #mapDriverControl .driver-entry { flex: 0 0 auto; scroll-snap-align: start; }
+            /* an old light-mode rule gave the chip area a grey box (#f5f5f5 !important) that hid the map behind
+               the chips; with several lines of chips that box got big, so it is cleared here */
+            body.light-mode .map-wrapper #mapDriverControl { background: none !important; border: none !important; }
+            #mapDriverControl .driver-entry,
+            body:not(.light-mode) #mapDriverControl .driver-entry { flex: 0 0 auto; padding-left: 9px; padding-right: 9px; }
+            .map-wrapper #mapDriverControl .driver-entry,
+            body:not(.light-mode) .map-wrapper #mapDriverControl .driver-entry,
+            body.light-mode .map-wrapper #mapDriverControl .driver-entry { gap: 6px; }
         }
 
         /* Bottom driver buttons: slightly larger text in the same 36px button; "Now" in green */
@@ -6700,6 +6703,8 @@
         .ec-add-q:focus, .ec-add-name:focus, .ec-add-tx:focus { outline: none; border-color: #f2b705; }
         .ec-add-chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 8px; scrollbar-width: none; }
         .ec-add-chips::-webkit-scrollbar { display: none; }
+        /* Phone: the emoji group buttons wrap onto extra lines, none hidden off the side (Justin, 2026-11-29) */
+        @media (max-width: 760px) { .ec-add-chips { flex-wrap: wrap; overflow-x: visible; } }
         .ec-add-chip { flex: none; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--border); background: transparent; color: var(--text);
             font-weight: 700; font-size: 12.5px; cursor: pointer; }
         .ec-add-chip.on { background: #f2b705; border-color: #f2b705; color: #0f1f3a; }
