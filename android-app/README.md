@@ -1,6 +1,6 @@
-# E&C Dispatch Android app
+# E&C GPS Android app
 
-A separate Android app (APK) for E&C Dispatch. It opens the live RouteWatcher page (https://app.eandccourier.ca/RouteWatcher/) inside
+A separate Android app (APK) for E&C GPS. It opens the live RouteWatcher page (https://app.eandccourier.ca/RouteWatcher/) inside
 it, so it always has the newest version of the dispatch page without a new APK. On top of that it can get
 **driver alerts** as phone notifications, even when the app is closed.
 
@@ -68,7 +68,7 @@ Indonesia, Singapore and Thailand, and is to be expanded to all countries in 202
 
 ## Known limits
 
-- The voice mic uses the phone's own speech recognition (plugin `@capacitor-community/speech-recognition`), because Android's in-app browser can't use Chrome's. Android asks for the microphone the first time the mic is tapped; if it was refused, turn it on in Android Settings > Apps > E&C Dispatch > Permissions > Microphone.
+- The voice mic uses the phone's own speech recognition (plugin `@capacitor-community/speech-recognition`), because Android's in-app browser can't use Chrome's. Android asks for the microphone the first time the mic is tapped; if it was refused, turn it on in Android Settings > Apps > E&C GPS > Permissions > Microphone.
 - Alerts can be up to about a minute late (the check runs once a minute; drive time every 5 minutes).
 - Km alerts are straight-line distance, not road distance.
 
