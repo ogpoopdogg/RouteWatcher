@@ -1,4 +1,4 @@
-# Builds the E&C Dispatch Android app (android-app/) into an APK.
+# Builds the E&C GPS Android app (android-app/) into an APK.
 # Only runs when the Android app's files change, or when started by hand (Actions > Android APK > Run workflow).
 # The web app (index.html) is not built or changed here: the Android app opens the live site.
 #
@@ -99,7 +99,7 @@ jobs:
         working-directory: .
         run: |
           gh release view android-latest >/dev/null 2>&1 || \
-            gh release create android-latest --title "E&C Dispatch Android app" --latest=false \
+            gh release create android-latest --title "E&C GPS Android app" --latest=false \
               --notes "Install on an Android phone: download ec-dispatch.apk below, open it, and allow installs from this source if asked."
           gh release upload android-latest ec-dispatch.apk --clobber
           gh release edit android-latest --notes "Version 1.0.${{ github.run_number }}, built $(date -u +'%Y-%m-%d %H:%M UTC') from ${GITHUB_SHA::7}. Install on an Android phone: download ec-dispatch.apk below, open it, and allow installs from this source if asked."

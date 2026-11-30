@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>E&C Dispatch · Driver Tracker</title>
+    <title>E&amp;C GPS</title>
+    <meta name="application-name" content="E&amp;C GPS">
+    <meta name="apple-mobile-web-app-title" content="E&amp;C GPS">
     <meta name="theme-color" content="#1a1a2e">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,8 +25,9 @@
     <script>window.initMap = function() { window.ecMapsLoadedEarly = true; };</script>
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA6umETP8wBUEV41ugAtiNiChUeLmmwmZI&libraries=geometry&loading=async&callback=initMap" async></script>
     <link rel="manifest" href="manifest.json">
-    <link rel="icon" href="icon2.png" type="image/png">
-    <link rel="apple-touch-icon" href="icon2.png">
+    <!-- The app's own logo (crown with the red map marker), made square so it isn't squashed in tabs and bookmarks -->
+    <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
     <!-- The font no longer holds up the first paint: text shows in the fallback font until Inter arrives -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
@@ -6828,7 +6831,7 @@
         </svg>
         <div class="login-box">
             <div class="ec-login-logo"><span class="ec-logo ec-logo-lg"><img src="icon3.png" alt="E&amp;C Courier" onerror="this.onerror=null;this.src='icon2.png'"></span></div>
-            <h2>DISPATCH LOGIN</h2>
+            <h2>E&amp;C GPS LOGIN</h2>
             <div class="ec-field">
                 <input type="email" id="loginEmail" placeholder=" " autofocus>
                 <label for="loginEmail">Email (@ec.com)</label>
@@ -6858,7 +6861,7 @@
         <header>
             <div style="display: flex; align-items: center; gap: 10px; flex-shrink:0;">
                 <span class="ec-logo"><img src="icon3.png" onerror="this.onerror=null;this.src='icon2.png'" onclick="toggleTheme()" class="header-logo" style="height:32px; width:auto; cursor:pointer;" alt="Logo" title="Switch between light and dark mode" /></span>
-                <span class="header-title" style="font-size:16px; font-weight:700; color:var(--text);">E&C DISPATCH</span>
+                <span class="header-title" style="font-size:16px; font-weight:700; color:var(--text);">E&amp;C GPS</span>
                 <span class="badge">LIVE</span>
             </div>
             <div id="headerGroupToggles" style="flex:1; display:flex; justify-content:center; align-items:center; gap:6px; flex-wrap:wrap;"></div>
@@ -17032,7 +17035,7 @@
                 if (code === 'aborted') return;
                 ecVoiceShow(code === 'not-allowed' || code === 'service-not-allowed'
                     ? (window.ecNativeApp
-                        ? 'The microphone is blocked. Turn it on in Android Settings > Apps > E&C Dispatch > Permissions > Microphone, then try again.'
+                        ? 'The microphone is blocked. Turn it on in Android Settings > Apps > E&C GPS > Permissions > Microphone, then try again.'
                         : 'The microphone is blocked. Allow the microphone for this site in the browser settings, then try again.')
                     : code === 'no-speech' ? 'I didn\'t hear anything. Tap the mic and try again.'
                     : code === 'network' ? 'Listening needs an internet connection.'
@@ -17123,12 +17126,12 @@
         // Google Maps finished before this script ran (see the stand-in initMap in <head>): build the map now
         if (window.ecMapsLoadedEarly && window.google && google.maps) initMap();
 
-        console.log('✅ E&C Dispatch Tracker loaded.');
+        console.log('✅ E&C GPS loaded.');
         console.log('📍 GPS tracking enabled for drivers with PAJ device IDs.');
     </script>
     <script>
         // ===== VOICE IN THE ANDROID APP =====
-        // Android's in-app browser (WebView) can't use Chrome's speech recognition, so in the E&C Dispatch Android
+        // Android's in-app browser (WebView) can't use Chrome's speech recognition, so in the E&C GPS Android
         // app the mic uses the phone's own speech recognition (Capacitor plugin @capacitor-community/speech-recognition)
         // behind the same SpeechRecognition shape the voice code below uses. In a browser or installed PWA this
         // stops at the first line and nothing changes.
@@ -17186,7 +17189,7 @@
     </script>
     <script>
         // ===== DRIVER ALERTS (Android app only) =====
-        // Everything in this block runs ONLY inside the E&C Dispatch Android app (android-app/ folder, built with
+        // Everything in this block runs ONLY inside the E&C GPS Android app (android-app/ folder, built with
         // Capacitor, which opens this same page). In a browser or an installed PWA it stops at the first line and
         // the page is exactly as before.
         // In the app: a bell beside the saved points pin opens "Driver alerts": pick a van, a saved point and
@@ -17318,8 +17321,8 @@
             }
 
             function noticeHtml() {
-                if (!Push) return '<div class="eca-notice">This version of the app can\'t show notifications. Install the newest E&amp;C Dispatch app.</div>';
-                if (st.perm === 'denied') return '<div class="eca-notice">Notifications are off for this app, so alerts can\'t reach this phone. Turn them on in Android Settings &rsaquo; Apps &rsaquo; E&amp;C Dispatch &rsaquo; Notifications.</div>';
+                if (!Push) return '<div class="eca-notice">This version of the app can\'t show notifications. Install the newest E&amp;C GPS app.</div>';
+                if (st.perm === 'denied') return '<div class="eca-notice">Notifications are off for this app, so alerts can\'t reach this phone. Turn them on in Android Settings &rsaquo; Apps &rsaquo; E&amp;C GPS &rsaquo; Notifications.</div>';
                 if (st.perm !== 'granted') return '<div class="eca-notice">Allow notifications so alerts can reach this phone, even with the app closed.<br><button type="button" data-act="allow">Allow notifications</button></div>';
                 return '';
             }

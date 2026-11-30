@@ -1,7 +1,7 @@
 {
-  "name": "E&C Dispatch · Driver Tracker",
-  "short_name": "E&C Dispatch",
-  "description": "E&C Courier dispatch and driver tracking dashboard",
+  "name": "E&C GPS",
+  "short_name": "E&C GPS",
+  "description": "E&C Courier GPS: live driver tracking",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -10,12 +10,12 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "icon3.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icon3.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
@@ -24,11 +24,11 @@
     {
       "name": "Ask where a driver is",
       "short_name": "Ask",
-      "description": "Open E&C Dispatch and start listening",
+      "description": "Open E&C GPS and start listening",
       "url": "./index.html?voice=1",
       "icons": [
         {
-          "src": "icon3.png",
+          "src": "icon-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }

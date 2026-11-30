@@ -1,5 +1,5 @@
 /**
- * E&C Dispatch — GPS integrations (FleetHunt + PAJ)
+ * E&C GPS — GPS integrations (FleetHunt + PAJ)
  *
  * pollNow            HTTPS endpoint the dispatch page calls while it is open and awake.
  *                    Polls PAJ (and FleetHunt, less often) and writes the positions to

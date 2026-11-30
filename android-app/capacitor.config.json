@@ -1,6 +1,6 @@
 {
   "appId": "ca.eandccourier.dispatch",
-  "appName": "E&C Dispatch",
+  "appName": "E&C GPS",
   "webDir": "www",
   "server": {
     "url": "https://app.eandccourier.ca/RouteWatcher/index.html",
