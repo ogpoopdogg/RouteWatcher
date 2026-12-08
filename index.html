@@ -7995,6 +7995,16 @@
                 item.api + '/' + String(ecWall(at).hh).padStart(2, '0') + '/' + (item.ok ? 'ok' : 'err');
             db.ref(path).set(firebase.database.ServerValue.increment(1))
                 .catch(err => console.warn('API usage count not saved (' + item.api + '):', err && err.message));
+            ecApiLog(user.uid, ecDayKey(at), item);
+        }
+        // Also one entry per call, with its exact server time, so the Usage page can show who
+        // made which call when: developer/api_calls/{YYYY-MM-DD}/{pushId} = {uid, app, api, ok, at}.
+        // The rules only let staff add their own entries; the Usage page clears days older than 30.
+        function ecApiLog(uid, date, item) {
+            db.ref('developer/api_calls/' + date).push({
+                uid: uid, app: EC_API_APP, api: item.api, ok: !!item.ok,
+                at: firebase.database.ServerValue.TIMESTAMP
+            }).catch(err => console.warn('API call log not saved (' + item.api + '):', err && err.message));
         }
         function ecTrackApi(api, ok) {
             try { ecApiWrite({ api: api, ok: ok !== false, at: new Date() }); }
