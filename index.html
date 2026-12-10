@@ -6759,6 +6759,220 @@
         body.light-mode .ec-add-em { background: transparent !important; border: 0 !important; }
         body.light-mode .ec-add-chip.on { border-color: #f2b705 !important; }
         body.light-mode .ec-cz-add { border-style: dashed !important; }
+        /* =====================================================================
+           ADDRESS SEARCH (main map, top left, just under the header) (2026-12, Justin)
+           Type an address -> Google suggestions -> pick one: the map zooms there and a red pin marks it.
+           A card under the bar lists the closest vans with their road ETA to that place; tap one to see its route.
+           Phones: the bar spans the top of the map and the name chips move down under it (hidden while the card is
+           open, back when it is folded or cleared). Computers: a 380px bar in the corner (the names are in the header).
+           Light mode turns every text colour black with !important (body.light-mode *), so colours here use it too.
+           ===================================================================== */
+        .ec-search {
+            position: absolute;
+            z-index: 27; /* over the name chips (25) */
+            top: 6px;
+            left: calc(6px + env(safe-area-inset-left, 0px));
+            right: calc(6px + env(safe-area-inset-right, 0px));
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+            font-family: inherit;
+        }
+        .ec-search > * { pointer-events: auto; }
+        .ec-search-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 40px;
+            padding: 0 6px 0 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(12, 16, 28, 0.9);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .ec-search-box:focus-within { border-color: #f2b705; box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.28), 0 3px 12px rgba(0, 0, 0, 0.35); }
+        .ec-search-ico { flex: none; width: 18px; height: 18px; stroke: #f2b705; fill: none; stroke-width: 2.4; stroke-linecap: round; }
+        .ec-search-input {
+            flex: 1 1 auto;
+            min-width: 0;
+            height: 100%;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: #fff;
+            font: inherit;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .ec-search .ec-search-input,
+        .ec-search .ec-search-input:focus,
+        body.light-mode .ec-search .ec-search-input,
+        body:not(.light-mode) .ec-search .ec-search-input:focus { outline: none !important; border: 0 !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; }
+        .ec-search-input::placeholder { color: #9aa4b8; font-weight: 500; }
+        .ec-search-input::-webkit-search-cancel-button { display: none; }
+        .ec-search-x {
+            flex: none;
+            width: 30px;
+            height: 30px;
+            border: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            font-size: 14px;
+            line-height: 30px;
+            cursor: pointer;
+        }
+        .ec-search-x:hover { background: rgba(255, 255, 255, 0.22); }
+        .ec-search-spin { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(242, 183, 5, 0.3); border-top-color: #f2b705; animation: ecSearchSpin 0.8s linear infinite; }
+        @keyframes ecSearchSpin { to { transform: rotate(360deg); } }
+
+        /* suggestions */
+        .ec-search-list,
+        .ec-search-card {
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(14, 18, 30, 0.96);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+            color: #fff;
+            overflow: hidden;
+        }
+        .ec-search-opt {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 9px 12px;
+            border: 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+        .ec-search-opt:first-child { border-top: 0; }
+        .ec-search-opt:hover,
+        .ec-search-opt.is-active { background: rgba(242, 183, 5, 0.14); }
+        .ec-search-opt svg { flex: none; width: 16px; height: 16px; fill: #9aa4b8; }
+        .ec-search-opt .t { min-width: 0; display: flex; flex-direction: column; }
+        .ec-search-opt .m { font-size: 14px; font-weight: 600; color: #e9edf5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ec-search-opt .m b { color: #fff; font-weight: 800; }
+        .ec-search-opt .s { font-size: 12px; color: #9aa4b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ec-search-msg { padding: 10px 12px; font-size: 13px; color: #9aa4b8; }
+        .ec-search-by { padding: 4px 12px 6px; font-size: 10.5px; color: #7d879b; text-align: right; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+
+        /* result card: the place + closest vans */
+        .ec-search-card { display: flex; flex-direction: column; }
+        .ec-sc-head { display: flex; align-items: center; gap: 10px; padding: 10px 8px 8px 12px; }
+        .ec-sc-pin { flex: none; width: 22px; height: 22px; }
+        .ec-sc-place { flex: 1 1 auto; min-width: 0; }
+        .ec-sc-name { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ec-sc-addr { font-size: 12px; color: #9aa4b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ec-sc-fold { flex: none; width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 13px; cursor: pointer; }
+        .ec-sc-label { padding: 2px 12px 4px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #f2b705; }
+        .ec-sc-rows { display: flex; flex-direction: column; max-height: 46vh; overflow-y: auto; }
+        .ec-sc-row {
+            display: grid;
+            grid-template-columns: 10px minmax(0, 1fr) auto;
+            align-items: center;
+            column-gap: 10px;
+            width: 100%;
+            padding: 8px 12px;
+            border: 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+        .ec-sc-row:hover { background: rgba(255, 255, 255, 0.06); }
+        .ec-sc-row.is-on { background: color-mix(in srgb, var(--drv, #f2b705) 20%, transparent); box-shadow: inset 3px 0 0 var(--drv, #f2b705); }
+        .ec-sc-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--drv, #f2b705); }
+        .ec-sc-who { min-width: 0; }
+        .ec-sc-drv { font-size: 14px; font-weight: 800; color: color-mix(in srgb, var(--drv, #f2b705) 70%, #fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ec-sc-st { font-size: 11.5px; color: #9aa4b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ec-sc-eta { text-align: right; white-space: nowrap; }
+        .ec-sc-min { font-size: 17px; font-weight: 800; color: #fff; }
+        .ec-sc-km { font-size: 11.5px; color: #9aa4b8; }
+        .ec-sc-eta.is-wait .ec-sc-min { font-size: 12px; font-weight: 600; color: #9aa4b8; }
+        .ec-sc-eta.is-tap .ec-sc-min { font-size: 12px; font-weight: 700; color: #f2b705; }
+        .ec-sc-row.is-best .ec-sc-min { color: #4ade80; }
+        .ec-sc-more { padding: 9px 12px; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.07); background: transparent; color: #f2b705; font: inherit; font-size: 13px; font-weight: 700; text-align: center; cursor: pointer; }
+        .ec-sc-note { padding: 6px 12px 9px; font-size: 11px; color: #7d879b; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+        .ec-sc-sum { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #e9edf5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ec-sc-sum b { color: color-mix(in srgb, var(--drv, #f2b705) 70%, #fff); font-weight: 800; }
+        .ec-sc-sum .ec-sc-dot { flex: none; width: 8px; height: 8px; }
+        body.light-mode .ec-sc-sum { color: #0f1f3a !important; }
+        body.light-mode .ec-sc-sum b { color: color-mix(in srgb, var(--drv, #f2b705) 70%, #000) !important; }
+        /* phones: tighter rows so the card covers less of the map; the tip line is left out */
+        @media (max-width: 760px) {
+            .ec-sc-head { padding: 8px 6px 6px 10px; }
+            .ec-sc-row { padding: 6px 10px; }
+            .ec-sc-min { font-size: 16px; }
+            .ec-sc-more { padding: 7px 10px; }
+            .ec-sc-note { display: none; }
+        }
+        .ec-search.is-folded .ec-sc-label,
+        .ec-search.is-folded .ec-sc-rows,
+        .ec-search.is-folded .ec-sc-more,
+        .ec-search.is-folded .ec-sc-note { display: none; }
+
+        /* phones and tablets (names on the map): the chips move down under the bar; while the card is open they step aside */
+        .map-wrapper > #mapDriverControl,
+        body:not(.light-mode) .map-wrapper > #mapDriverControl,
+        body.light-mode .map-wrapper > #mapDriverControl { top: var(--ec-chips-top, 46px); }
+        body.ec-search-card-open:not(.ec-search-folded) .map-wrapper > #mapDriverControl { visibility: hidden; }
+        /* computers: a fixed-width bar in the corner (the names are up in the header) */
+        @media (min-width: 1200px) and (min-height: 560px) {
+            .ec-search { top: 12px; left: 12px; right: auto; width: 380px; }
+            .ec-search-box { height: 44px; }
+        }
+        body.modal-open .ec-search { display: none; }
+
+        /* light mode */
+        body.light-mode .ec-search-box { background: rgba(255, 255, 255, 0.97) !important; border-color: #cfd5df !important; box-shadow: 0 3px 12px rgba(15, 31, 58, 0.18); }
+        body.light-mode .ec-search-box:focus-within { border-color: #d9a000 !important; box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.3), 0 3px 12px rgba(15, 31, 58, 0.18); }
+        body.light-mode .ec-search-ico { stroke: #c08a00; }
+        body.light-mode .ec-search-input { color: #0f1f3a !important; }
+        body.light-mode .ec-search-input::placeholder { color: #7a8394 !important; }
+        body.light-mode .ec-search-x,
+        body.light-mode .ec-sc-fold { background: rgba(15, 31, 58, 0.08) !important; color: #0f1f3a !important; }
+        body.light-mode .ec-search-list,
+        body.light-mode .ec-search-card { background: rgba(255, 255, 255, 0.98) !important; border-color: #d6dbe4 !important; box-shadow: 0 10px 28px rgba(15, 31, 58, 0.2); }
+        body.light-mode .ec-search-opt,
+        body.light-mode .ec-sc-row,
+        body.light-mode .ec-sc-more,
+        body.light-mode .ec-sc-note,
+        body.light-mode .ec-search-by { border-top-color: #edf0f4 !important; }
+        body.light-mode .ec-search-opt:hover,
+        body.light-mode .ec-search-opt.is-active { background: #fff4cf !important; }
+        body.light-mode .ec-search-opt svg { fill: #8a93a5; }
+        body.light-mode .ec-search-opt .m { color: #3b4456 !important; }
+        body.light-mode .ec-search-opt .m b,
+        body.light-mode .ec-sc-name,
+        body.light-mode .ec-sc-min { color: #0f1f3a !important; }
+        body.light-mode .ec-search-opt .s,
+        body.light-mode .ec-sc-addr,
+        body.light-mode .ec-sc-st,
+        body.light-mode .ec-sc-km,
+        body.light-mode .ec-search-msg,
+        body.light-mode .ec-sc-eta.is-wait .ec-sc-min { color: #6b7385 !important; }
+        body.light-mode .ec-search-by,
+        body.light-mode .ec-sc-note { color: #8a93a5 !important; }
+        body.light-mode .ec-sc-label,
+        body.light-mode .ec-sc-more,
+        body.light-mode .ec-sc-eta.is-tap .ec-sc-min { color: #a87800 !important; }
+        body.light-mode .ec-sc-drv { color: color-mix(in srgb, var(--drv, #f2b705) 70%, #000) !important; }
+        body.light-mode .ec-sc-row:hover { background: #f4f6f9 !important; }
+        body.light-mode .ec-sc-row.is-on { background: color-mix(in srgb, var(--drv, #f2b705) 14%, #fff) !important; }
+        body.light-mode .ec-sc-row.is-best .ec-sc-min { color: #15803d !important; }
     </style>
 </head>
 <body>
@@ -6936,6 +7150,18 @@
         <div class="app-grid">
             <div class="map-wrapper" id="mainMapWrapper">
                 <div id="dispatch-map"></div>
+                <!-- Address search: Google suggestions as you type; pick one -> the map zooms there, a red pin marks it and
+                     the closest vans show their road ETA (see ADDRESS SEARCH in the script) -->
+                <div id="ecSearch" class="ec-search" role="search">
+                    <div class="ec-search-box">
+                        <svg class="ec-search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+                        <input id="ecSearchInput" class="ec-search-input" type="search" placeholder="Search an address" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search an address" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ecSearchList">
+                        <span id="ecSearchSpin" class="ec-search-spin" hidden></span>
+                        <button type="button" id="ecSearchClear" class="ec-search-x" aria-label="Clear the search" title="Clear" hidden>&#10005;</button>
+                    </div>
+                    <div id="ecSearchList" class="ec-search-list" role="listbox" hidden></div>
+                    <div id="ecSearchCard" class="ec-search-card" hidden></div>
+                </div>
                 <!-- Driver names + addresses: a plain page element (not a Google Maps control) so it shows as soon as driver data arrives -->
                 <div id="mapDriverControl" class="map-driver-control map-driver-overlay"></div>
             </div>
@@ -11361,7 +11587,8 @@
             const pad = { top: 60, right: 50, bottom: 40, left: 50 };
             if (!wrap) return pad;
             const w = wrap.getBoundingClientRect();
-            if (chips) pad.top = Math.round(chips.getBoundingClientRect().height) + 50; // + the name tag over a van
+            // + the name tag over a van; on the map the chips sit under the address search bar, so measure to their bottom
+            if (chips) pad.top = Math.round(wrap.contains(chips) ? chips.getBoundingClientRect().bottom - w.top : chips.getBoundingClientRect().height) + 50;
             if (dock && getComputedStyle(dock).position === 'absolute') {
                 const d = dock.getBoundingClientRect();
                 const above = Object.assign({}, pad, { bottom: Math.round(w.bottom - d.top) + 24 });
@@ -12871,6 +13098,7 @@
             title.className = 'ec-eta-menu-title';
             title.textContent = 'ETA to';
             menu.appendChild(title);
+            // the place picked in the address search (red pin) comes first while it is on the map
             function addOption(text, onPick) {
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -12883,6 +13111,15 @@
                     onPick();
                 });
                 menu.appendChild(btn);
+            }
+            if (ecSearch.place) {
+                const sp = ecSearch.place;
+                addOption('\uD83D\uDCCD ' + sp.name, function() {
+                    ecEtaRun(driverId, { kind: 'point', name: sp.name, lat: sp.lat, lng: sp.lng, radius: EC_SEARCH_HERE_M });
+                });
+                const div0 = document.createElement('div');
+                div0.className = 'ec-eta-divider';
+                menu.appendChild(div0);
             }
             const points = ecAllStartPoints();
             if (points.length === 0) {
@@ -12962,8 +13199,10 @@
             });
         }
 
-        // Road ETA: Routes library (Route.computeRoutes); falls back to the legacy Directions service
-        async function ecEtaComputeRoute(origin, dest) {
+        // Road ETA: Routes library (Route.computeRoutes); falls back to the legacy Directions service.
+        // opts.path: also return the road line ({lat, lng} list), same request (a plain line is not a Pro/Enterprise feature)
+        async function ecEtaComputeRoute(origin, dest, opts) {
+            const wantPath = !!(opts && opts.path);
             if (!window.google || !google.maps) throw { ecCode: 'maps-not-ready' };
             let firstError = null;
             let routesLib = null;
@@ -12975,14 +13214,16 @@
                             origin: origin,
                             destination: dest,
                             travelMode: 'DRIVING',
-                            fields: ['durationMillis', 'distanceMeters']
+                            fields: wantPath ? ['durationMillis', 'distanceMeters', 'path'] : ['durationMillis', 'distanceMeters']
                         };
                         if (EC_ETA_TRAFFIC_AWARE) request.routingPreference = 'TRAFFIC_AWARE';
                         const res = await routesLib.Route.computeRoutes(request);
                         ecTrackApi('routes__eta', true);
                         const r = res && res.routes && res.routes[0];
                         if (r && isFinite(Number(r.durationMillis)) && isFinite(Number(r.distanceMeters))) {
-                            return { ms: Number(r.durationMillis), m: Number(r.distanceMeters) };
+                            const out = { ms: Number(r.durationMillis), m: Number(r.distanceMeters) };
+                            if (wantPath && Array.isArray(r.path)) out.path = r.path.map(pt => ({ lat: Number(pt.lat), lng: Number(pt.lng) }));
+                            return out;
                         }
                         throw { ecCode: 'no-route' };
                     }
@@ -13005,7 +13246,10 @@
                         const leg = (status === 'OK' && result && result.routes && result.routes[0] && result.routes[0].legs)
                             ? result.routes[0].legs[0] : null;
                         if (leg && leg.duration && leg.distance) {
-                            resolve({ ms: Number(leg.duration.value) * 1000, m: Number(leg.distance.value) });
+                            const out = { ms: Number(leg.duration.value) * 1000, m: Number(leg.distance.value) };
+                            const op = result.routes[0].overview_path;
+                            if (wantPath && Array.isArray(op)) out.path = op.map(pt => ({ lat: pt.lat(), lng: pt.lng() }));
+                            resolve(out);
                         } else if (status === 'ZERO_RESULTS' || status === 'NOT_FOUND') {
                             reject({ ecCode: 'no-route' });
                         } else {
@@ -13061,6 +13305,408 @@
                 ecEtaNotice(id, 'ETA Unavailable', ecEtaErrorMessage(err));
             }
         }
+
+        // ===== ADDRESS SEARCH (main map, top left) =====
+        // Type an address -> Google's suggestions (Places API (New) Autocomplete, biased to Brandon, Canada only) ->
+        // pick one -> its location (Place Details, Essentials fields only) -> the map zooms there and a red pin marks it.
+        // One session token per search, so Google bills the typing + the pick as one session.
+        // A card under the bar lists the closest vans (straight line, signed in first) with their road ETA from their
+        // last GPS position (same Routes request as the hold-for-ETA menu, no live traffic: EC_ETA_TRAFFIC_AWARE).
+        // Tap a van: the map shows the van, the pin and the road between them. ✕ clears it all.
+        // The pin also shows up first in the hold-for-ETA menu of the driver buttons.
+        const EC_SEARCH_BIAS = { center: { lat: 49.8483, lng: -99.9500 }, radius: 50000 }; // Brandon, 50 km
+        const EC_SEARCH_MIN_CHARS = 3;
+        const EC_SEARCH_DEBOUNCE_MS = 280;
+        const EC_SEARCH_ETA_COUNT = 3;   // road ETAs worked out right away for this many vans
+        const EC_SEARCH_HERE_M = 150;    // a van this close to the place is "There now"
+        const ecSearch = {
+            lib: null, token: null, seq: 0, timer: null, sugg: [], active: -1,
+            place: null,       // { name, addr, lat, lng }
+            pin: null, line: null, etas: {}, showAll: false, picked: null, folded: false
+        };
+        function ecSearchEls() {
+            return {
+                root: document.getElementById('ecSearch'),
+                input: document.getElementById('ecSearchInput'),
+                list: document.getElementById('ecSearchList'),
+                card: document.getElementById('ecSearchCard'),
+                clear: document.getElementById('ecSearchClear'),
+                spin: document.getElementById('ecSearchSpin')
+            };
+        }
+        async function ecSearchLib() {
+            if (ecSearch.lib) return ecSearch.lib;
+            if (!window.google || !google.maps || typeof google.maps.importLibrary !== 'function') throw new Error('maps-not-ready');
+            ecSearch.lib = await google.maps.importLibrary('places');
+            return ecSearch.lib;
+        }
+        function ecSearchBusy(on) { const e = ecSearchEls(); if (e.spin) e.spin.hidden = !on; }
+        function ecSearchSyncClear() {
+            const e = ecSearchEls();
+            if (e.clear) e.clear.hidden = !(e.input && e.input.value) && !ecSearch.place;
+        }
+        function ecSearchCloseList() {
+            const e = ecSearchEls();
+            if (e.list) { e.list.hidden = true; e.list.innerHTML = ''; }
+            if (e.input) e.input.setAttribute('aria-expanded', 'false');
+            ecSearch.sugg = [];
+            ecSearch.active = -1;
+        }
+        // Google's text with the typed part in bold (FormattableText.matches = [{startOffset, endOffset}])
+        function ecSearchBold(ft) {
+            const text = String((ft && ft.text) || '');
+            const ms = (ft && Array.isArray(ft.matches)) ? ft.matches.slice().sort((a, b) => a.startOffset - b.startOffset) : [];
+            let out = '', at = 0;
+            ms.forEach(m => {
+                const a = Math.max(at, Number(m.startOffset) || 0), b = Math.min(text.length, Number(m.endOffset) || 0);
+                if (b <= a) return;
+                out += ecEsc(text.slice(at, a)) + '<b>' + ecEsc(text.slice(a, b)) + '</b>';
+                at = b;
+            });
+            return out + ecEsc(text.slice(at));
+        }
+        function ecSearchRenderList(msg) {
+            const e = ecSearchEls();
+            if (!e.list) return;
+            const pinSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+            let html = '';
+            if (msg) html = '<div class="ec-search-msg">' + ecEsc(msg) + '</div>';
+            else html = ecSearch.sugg.map((p, i) =>
+                '<button type="button" class="ec-search-opt' + (i === ecSearch.active ? ' is-active' : '') + '" role="option" data-i="' + i + '"' +
+                ' aria-selected="' + (i === ecSearch.active) + '">' + pinSvg +
+                '<span class="t"><span class="m">' + ecSearchBold(p.mainText) + '</span>' +
+                '<span class="s">' + ecEsc((p.secondaryText && p.secondaryText.text) || '') + '</span></span></button>').join('') +
+                '<div class="ec-search-by">Suggestions by Google</div>';
+            e.list.innerHTML = html;
+            e.list.hidden = false;
+            e.input.setAttribute('aria-expanded', 'true');
+        }
+        async function ecSearchSuggest(text) {
+            const seq = ++ecSearch.seq;
+            ecSearchBusy(true);
+            try {
+                const lib = await ecSearchLib();
+                if (!ecSearch.token) ecSearch.token = new lib.AutocompleteSessionToken();
+                const res = await lib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+                    input: text,
+                    sessionToken: ecSearch.token,
+                    locationBias: EC_SEARCH_BIAS,
+                    origin: EC_SEARCH_BIAS.center,
+                    includedRegionCodes: ['ca']
+                });
+                ecTrackApi('places__autocomplete', true);
+                if (seq !== ecSearch.seq) return; // a newer search is on its way
+                ecSearch.sugg = (res.suggestions || []).map(s => s.placePrediction).filter(Boolean).slice(0, 5);
+                ecSearch.active = ecSearch.sugg.length ? 0 : -1;
+                ecSearchRenderList(ecSearch.sugg.length ? '' : 'No matching address found.');
+            } catch (err) {
+                if (seq !== ecSearch.seq) return;
+                if (!(err && err.message === 'maps-not-ready')) ecTrackApi('places__autocomplete', false);
+                console.warn('Address search error:', err);
+                ecSearchRenderList(err && err.message === 'maps-not-ready' ? 'The map is still loading. Try again in a moment.' : 'Address search is not working right now.');
+            } finally {
+                if (seq === ecSearch.seq) ecSearchBusy(false);
+            }
+        }
+        function ecSearchOnInput() {
+            const e = ecSearchEls();
+            const text = e.input.value.trim();
+            ecSearchSyncClear();
+            clearTimeout(ecSearch.timer);
+            if (text.length < EC_SEARCH_MIN_CHARS) { ecSearch.seq++; ecSearchBusy(false); ecSearchCloseList(); return; }
+            ecSearch.timer = setTimeout(() => ecSearchSuggest(text), EC_SEARCH_DEBOUNCE_MS);
+        }
+        function ecSearchOnKey(ev) {
+            const n = ecSearch.sugg.length;
+            const open = !ecSearchEls().list.hidden;
+            if (ev.key === 'ArrowDown' && open && n) { ev.preventDefault(); ecSearch.active = (ecSearch.active + 1) % n; ecSearchRenderList(); }
+            else if (ev.key === 'ArrowUp' && open && n) { ev.preventDefault(); ecSearch.active = (ecSearch.active - 1 + n) % n; ecSearchRenderList(); }
+            else if (ev.key === 'Enter') { ev.preventDefault(); if (open && n) ecSearchPick(Math.max(0, ecSearch.active)); }
+            else if (ev.key === 'Escape') { if (open) ecSearchCloseList(); else ecSearchClear(); ev.target.blur(); }
+        }
+        async function ecSearchPick(i) {
+            const pred = ecSearch.sugg[i];
+            if (!pred) return;
+            const e = ecSearchEls();
+            const name = String((pred.mainText && pred.mainText.text) || (pred.text && pred.text.text) || 'Searched place');
+            e.input.value = name;
+            ecSearchCloseList();
+            e.input.blur();
+            ecSearchBusy(true);
+            const seq = ++ecSearch.seq;
+            try {
+                const place = pred.toPlace();
+                // Essentials fields only (the name comes from the suggestion: displayName is a Pro field)
+                await place.fetchFields({ fields: ['location', 'viewport', 'formattedAddress'] });
+                ecTrackApi('places__details', true);
+                ecSearch.token = null; // the session ends with the pick
+                if (seq !== ecSearch.seq) return;
+                if (!place.location) throw new Error('no-location');
+                ecSearchShow({
+                    name: name,
+                    addr: String(place.formattedAddress || (pred.secondaryText && pred.secondaryText.text) || ''),
+                    lat: place.location.lat(), lng: place.location.lng(),
+                    viewport: place.viewport || null
+                });
+            } catch (err) {
+                if (!(err && err.message === 'no-location')) ecTrackApi('places__details', false);
+                ecSearch.token = null;
+                console.warn('Address search pick error:', err);
+                if (typeof ecShowNotice === 'function') ecShowNotice('That place could not be found on the map. Try another search.');
+            } finally {
+                if (seq === ecSearch.seq) ecSearchBusy(false);
+            }
+        }
+        function ecSearchPinIcon() {
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="52" viewBox="0 0 40 52">' +
+                '<ellipse cx="20" cy="49" rx="7" ry="2.5" fill="rgba(0,0,0,0.35)"/>' +
+                '<path d="M20 2C10.6 2 3 9.4 3 18.6 3 31 20 48 20 48s17-17 17-29.4C37 9.4 29.4 2 20 2z" fill="#ea4335" stroke="#fff" stroke-width="2.5"/>' +
+                '<circle cx="20" cy="18.5" r="6.5" fill="#fff"/></svg>';
+            return { url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg), scaledSize: new google.maps.Size(40, 52), anchor: new google.maps.Point(20, 49) };
+        }
+        function ecSearchShow(pl) {
+            ecSearchClearMap();
+            ecSearch.place = { name: pl.name, addr: pl.addr, lat: pl.lat, lng: pl.lng };
+            ecSearch.etas = {};
+            ecSearch.picked = null;
+            ecSearch.showAll = false;
+            ecSearch.folded = false;
+            ecSearchRenderCard(); // first, so the map can be placed around it
+            if (map) {
+                ecSearch.pin = new google.maps.Marker({
+                    position: { lat: pl.lat, lng: pl.lng }, map: map, icon: ecSearchPinIcon(),
+                    title: pl.addr || pl.name, zIndex: 100000, animation: google.maps.Animation.DROP
+                });
+                // a street address: close up; a town or big area: the whole of it
+                const vp = pl.viewport;
+                const big = vp && haversineDistance(vp.getNorthEast().lat(), vp.getNorthEast().lng(), vp.getSouthWest().lat(), vp.getSouthWest().lng()) > 1500;
+                if (big) map.fitBounds(vp, ecSearchPadding());
+                else {
+                    map.setZoom(16);
+                    map.setCenter({ lat: pl.lat, lng: pl.lng });
+                    // phone: the card covers the top of the map, so the pin goes in the middle of what is left under it
+                    const off = ecSearchTopCover();
+                    if (off) map.panBy(0, -Math.round(off / 2));
+                }
+            }
+            ecSearchSyncClear();
+            ecSearchEtaClosest();
+        }
+        // phone (bar spans the map): how far down the map the bar + card reach; computer: 0
+        function ecSearchNarrow() {
+            const wrap = document.getElementById('mainMapWrapper'), root = ecSearchEls().root;
+            return !!(wrap && root && root.getBoundingClientRect().width > wrap.getBoundingClientRect().width * 0.6);
+        }
+        function ecSearchTopCover() {
+            if (!ecSearchNarrow()) return 0;
+            const wrap = document.getElementById('mainMapWrapper'), root = ecSearchEls().root;
+            return Math.max(0, Math.round(root.getBoundingClientRect().bottom - wrap.getBoundingClientRect().top));
+        }
+        // what floats over the map's top (the bar + card) and bottom (the driver buttons on a computer)
+        function ecSearchPadding() {
+            const wrap = document.getElementById('mainMapWrapper');
+            const root = ecSearchEls().root;
+            const pad = { top: 60, right: 60, bottom: 60, left: 60 };
+            if (!wrap || !root) return pad;
+            const w = wrap.getBoundingClientRect(), r = root.getBoundingClientRect();
+            if (r.width > w.width * 0.6) {                                            // phone: bar spans the top
+                const chips = document.getElementById('mapDriverControl');
+                const cv = chips && wrap.contains(chips) && getComputedStyle(chips).visibility !== 'hidden' ? chips.getBoundingClientRect().bottom : 0;
+                pad.top = Math.round(Math.max(r.bottom, cv) - w.top) + 40;
+            }
+            else pad.left = Math.round(r.right - w.left) + 40;                         // computer: bar in the corner
+            const dock = document.getElementById('driverBadges');
+            if (dock && getComputedStyle(dock).position === 'absolute') pad.bottom = Math.round(w.bottom - dock.getBoundingClientRect().top) + 30;
+            if (pad.top + pad.bottom > w.height * 0.8) { pad.top = 40; pad.bottom = 40; }
+            if (pad.left + pad.right > w.width * 0.8) { pad.left = 40; pad.right = 40; }
+            return pad;
+        }
+        function ecSearchClearMap() {
+            if (ecSearch.pin) { ecSearch.pin.setMap(null); ecSearch.pin = null; }
+            if (ecSearch.line) { ecSearch.line.forEach(l => l.setMap(null)); ecSearch.line = null; }
+        }
+        function ecSearchClear() {
+            const e = ecSearchEls();
+            ecSearch.seq++;
+            clearTimeout(ecSearch.timer);
+            ecSearchBusy(false);
+            ecSearchClearMap();
+            ecSearch.place = null;
+            ecSearch.etas = {};
+            ecSearch.picked = null;
+            ecSearch.token = null;
+            if (e.input) e.input.value = '';
+            ecSearchCloseList();
+            ecSearchRenderCard();
+            ecSearchSyncClear();
+        }
+        // Vans with a GPS position, closest first (straight line). Signed in (Online / Parked) come before not signed in.
+        function ecSearchCandidates() {
+            const pl = ecSearch.place;
+            if (!pl) return [];
+            const list = [];
+            Object.entries(getFilteredDrivers()).forEach(([id, drv]) => {
+                const loc = drv && drv.lastLocation;
+                const lat = loc ? Number(loc.lat) : NaN, lng = loc ? Number(loc.lng) : NaN;
+                if (!isFinite(lat) || !isFinite(lng)) return;
+                const u = ecUseStateFor(id, drv);
+                list.push({ id, drv, lat, lng, use: u.use, crow: haversineDistance(lat, lng, pl.lat, pl.lng) });
+            });
+            list.sort((a, b) => ((a.use === 'idle') - (b.use === 'idle')) || (a.crow - b.crow));
+            return list;
+        }
+        function ecSearchFmtMin(ms) {
+            const m = Math.max(1, Math.round(ms / 60000));
+            return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+        }
+        function ecSearchFmtKm(m) { const km = m / 1000; return (km < 10 ? km.toFixed(1) : Math.round(km)) + ' km'; }
+        function ecSearchStatusText(c) {
+            if (c.use === 'online') {
+                const v = ecLiveSpeed(c.drv);
+                return v !== null ? 'Moving · ' + Math.round(v) + ' km/h' : 'Online · stopped';
+            }
+            if (c.use === 'parked') return 'Parked';
+            return 'Not signed in';
+        }
+        async function ecSearchEta(c) {
+            const pl = ecSearch.place;
+            if (!pl || ecSearch.etas[c.id]) return;
+            const key = pl.lat + ',' + pl.lng;
+            if (c.crow <= EC_SEARCH_HERE_M) { ecSearch.etas[c.id] = { here: true, key }; ecSearchRenderCard(); return; }
+            ecSearch.etas[c.id] = { wait: true, key };
+            ecSearchRenderCard();
+            try {
+                const r = await ecEtaComputeRoute({ lat: c.lat, lng: c.lng }, { lat: pl.lat, lng: pl.lng }, { path: true });
+                if (!ecSearch.place || ecSearch.place.lat + ',' + ecSearch.place.lng !== key) return;
+                ecSearch.etas[c.id] = { ms: r.ms, m: r.m, path: r.path || null, key, from: { lat: c.lat, lng: c.lng } };
+            } catch (err) {
+                if (!ecSearch.place || ecSearch.place.lat + ',' + ecSearch.place.lng !== key) return;
+                ecSearch.etas[c.id] = { err: err && err.ecCode === 'no-route' ? 'No road' : 'No ETA', key };
+            }
+            ecSearchRenderCard();
+            if (ecSearch.picked === c.id) { ecSearchDrawRoute(c.id); ecSearchFitVan(c.id); }
+        }
+        function ecSearchEtaClosest() {
+            ecSearchCandidates().slice(0, EC_SEARCH_ETA_COUNT).forEach(c => ecSearchEta(c));
+        }
+        function ecSearchRenderCard() {
+            const e = ecSearchEls();
+            if (!e.card) return;
+            const pl = ecSearch.place;
+            document.body.classList.toggle('ec-search-card-open', !!pl);
+            document.body.classList.toggle('ec-search-folded', !!pl && ecSearch.folded);
+            if (e.root) e.root.classList.toggle('is-folded', !!pl && ecSearch.folded);
+            if (!pl) { e.card.hidden = true; e.card.innerHTML = ''; ecSearchPlaceChips(); return; }
+            const cands = ecSearchCandidates();
+            const shown = ecSearch.showAll ? cands : cands.slice(0, EC_SEARCH_ETA_COUNT);
+            // the ones with a road ETA sort by it (quickest first), the rest stay in distance order after them
+            const etaOf = c => { const t = ecSearch.etas[c.id]; return t && t.here ? -1 : (t && isFinite(t.ms) ? t.ms : Infinity); };
+            const ranked = shown.slice().sort((a, b) => (etaOf(a) - etaOf(b)) || 0);
+            const best = ranked.length && isFinite(etaOf(ranked[0])) ? ranked[0].id : null;
+            const rows = ranked.map(c => {
+                const t = ecSearch.etas[c.id];
+                let eta;
+                if (!t) eta = '<div class="ec-sc-eta is-tap"><div class="ec-sc-min">Tap for ETA</div><div class="ec-sc-km">' + ecSearchFmtKm(c.crow) + ' away</div></div>';
+                else if (t.wait) eta = '<div class="ec-sc-eta is-wait"><div class="ec-sc-min">Working it out…</div><div class="ec-sc-km">' + ecSearchFmtKm(c.crow) + ' away</div></div>';
+                else if (t.here) eta = '<div class="ec-sc-eta"><div class="ec-sc-min">There now</div><div class="ec-sc-km">&lt; ' + EC_SEARCH_HERE_M + ' m</div></div>';
+                else if (t.err) eta = '<div class="ec-sc-eta is-wait"><div class="ec-sc-min">' + ecEsc(t.err) + '</div><div class="ec-sc-km">' + ecSearchFmtKm(c.crow) + ' away</div></div>';
+                else eta = '<div class="ec-sc-eta"><div class="ec-sc-min">' + ecSearchFmtMin(t.ms) + '</div><div class="ec-sc-km">' + ecSearchFmtKm(t.m) + ' by road</div></div>';
+                const color = ecEsc(c.drv.color || '#f2b705');
+                return '<button type="button" class="ec-sc-row' + (c.id === ecSearch.picked ? ' is-on' : '') + (c.id === best ? ' is-best' : '') + '" data-id="' + ecEsc(c.id) + '" style="--drv:' + color + '">' +
+                    '<span class="ec-sc-dot"></span><span class="ec-sc-who"><div class="ec-sc-drv">' + ecEsc(getDriverDisplayName(c.id, c.drv)) + '</div>' +
+                    '<div class="ec-sc-st">' + ecEsc(ecSearchStatusText(c)) + '</div></span>' + eta + '</button>';
+            }).join('');
+            const more = cands.length > EC_SEARCH_ETA_COUNT
+                ? '<button type="button" class="ec-sc-more" data-act="more">' + (ecSearch.showAll ? 'Show only the closest' : 'Show all ' + cands.length + ' vans') + '</button>' : '';
+            const pin = '<svg class="ec-sc-pin" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 2C10.6 2 3 9.4 3 18.6 3 31 20 48 20 48s17-17 17-29.4C37 9.4 29.4 2 20 2z" fill="#ea4335" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18.5" r="6.5" fill="#fff"/></svg>';
+            // folded with a van picked: the head says that van's ETA instead of the full address
+            let sum = '';
+            const pc = ecSearch.folded && ecSearch.picked ? cands.find(c => c.id === ecSearch.picked) : null;
+            if (pc) {
+                const t = ecSearch.etas[pc.id];
+                const what = !t || t.wait ? 'working out the ETA…' : t.here ? 'there now' : t.err ? t.err : ecSearchFmtMin(t.ms) + ' · ' + ecSearchFmtKm(t.m) + ' by road';
+                sum = '<div class="ec-sc-sum" style="--drv:' + ecEsc(pc.drv.color || '#f2b705') + '"><span class="ec-sc-dot"></span><b>' +
+                    ecEsc(getDriverDisplayName(pc.id, pc.drv)) + '</b> ' + ecEsc(what) + '</div>';
+            }
+            e.card.innerHTML =
+                '<div class="ec-sc-head">' + pin + '<div class="ec-sc-place"><div class="ec-sc-name">' + ecEsc(pl.name) + '</div>' +
+                (sum || '<div class="ec-sc-addr">' + ecEsc(pl.addr) + '</div>') + '</div>' +
+                '<button type="button" class="ec-sc-fold" data-act="fold" aria-label="' + (ecSearch.folded ? 'Show the vans' : 'Fold away') + '" title="' + (ecSearch.folded ? 'Show the vans' : 'Fold away') + '">' + (ecSearch.folded ? '&#9660;' : '&#9650;') + '</button></div>' +
+                (cands.length
+                    ? '<div class="ec-sc-label">Closest vans · ETA from their GPS</div><div class="ec-sc-rows">' + rows + '</div>' + more +
+                      '<div class="ec-sc-note">Tap a van to see its road there. Drive times without live traffic.</div>'
+                    : '<div class="ec-sc-note">No van has a GPS position yet.</div>');
+            e.card.hidden = false;
+            ecSearchPlaceChips();
+        }
+        // phone: the name chips sit just under the bar, or under the folded card while a place is picked
+        function ecSearchPlaceChips() {
+            const e = ecSearchEls(), wrap = document.getElementById('mainMapWrapper');
+            if (!wrap || !e.root) return;
+            const box = e.root.querySelector('.ec-search-box');
+            const top = e.root.offsetTop + (box ? box.offsetHeight : 40) + 6 +
+                (ecSearch.place && ecSearch.folded && !e.card.hidden ? e.card.offsetHeight + 6 : 0);
+            wrap.style.setProperty('--ec-chips-top', top + 'px');
+        }
+        // Tap a van: the van, the pin and the road between them (worked out now if it was not yet)
+        function ecSearchPickVan(id) {
+            if (!ecSearch.place) return;
+            ecSearch.picked = ecSearch.picked === id ? null : id;
+            if (!ecSearch.picked) { if (ecSearch.line) { ecSearch.line.forEach(l => l.setMap(null)); ecSearch.line = null; } ecSearchRenderCard(); return; }
+            const c = ecSearchCandidates().find(x => x.id === id);
+            if (!c) return;
+            if (ecSearchNarrow()) ecSearch.folded = true; // phone: fold the list so the road shows; the head keeps the ETA
+            if (!ecSearch.etas[id]) ecSearchEta(c);
+            ecSearchRenderCard();
+            ecSearchDrawRoute(id);
+            ecSearchFitVan(id);
+        }
+        function ecSearchFitVan(id) {
+            const c = ecSearchCandidates().find(x => x.id === id);
+            if (map && c && ecSearch.place) {
+                const b = new google.maps.LatLngBounds();
+                b.extend({ lat: c.lat, lng: c.lng });
+                b.extend({ lat: ecSearch.place.lat, lng: ecSearch.place.lng });
+                const t = ecSearch.etas[id];
+                if (t && t.path) t.path.forEach(p => b.extend(p));
+                map.fitBounds(b, ecSearchPadding());
+            }
+        }
+        function ecSearchDrawRoute(id) {
+            if (ecSearch.line) { ecSearch.line.forEach(l => l.setMap(null)); ecSearch.line = null; }
+            const t = ecSearch.etas[id];
+            if (!map || !t || !t.path || !t.path.length) return;
+            const drv = drivers[id] || {};
+            const color = drv.color || '#f2b705';
+            ecSearch.line = [
+                new google.maps.Polyline({ path: t.path, map: map, strokeColor: '#0b1220', strokeOpacity: 0.55, strokeWeight: 9, zIndex: 50, clickable: false }),
+                new google.maps.Polyline({ path: t.path, map: map, strokeColor: color, strokeOpacity: 0.95, strokeWeight: 5, zIndex: 51, clickable: false })
+            ];
+        }
+        (function ecSearchWire() {
+            const e = ecSearchEls();
+            if (!e.input) return;
+            e.input.addEventListener('input', ecSearchOnInput);
+            e.input.addEventListener('keydown', ecSearchOnKey);
+            e.input.addEventListener('focus', () => { if (e.input.value.trim().length >= EC_SEARCH_MIN_CHARS && !ecSearch.place) ecSearchOnInput(); });
+            e.clear.addEventListener('click', () => { ecSearchClear(); e.input.focus(); });
+            // pointerdown so the pick happens before the input loses focus
+            e.list.addEventListener('pointerdown', ev => {
+                const b = ev.target.closest('.ec-search-opt');
+                if (!b) return;
+                ev.preventDefault();
+                ecSearchPick(Number(b.dataset.i));
+            });
+            e.card.addEventListener('click', ev => {
+                const act = ev.target.closest('[data-act]');
+                if (act && act.dataset.act === 'fold') { ecSearch.folded = !ecSearch.folded; ecSearchRenderCard(); return; }
+                if (act && act.dataset.act === 'more') { ecSearch.showAll = !ecSearch.showAll; ecSearchRenderCard(); return; }
+                const row = ev.target.closest('.ec-sc-row');
+                if (row) ecSearchPickVan(row.dataset.id);
+            });
+            // tap outside closes the suggestions (the result card stays until ✕)
+            document.addEventListener('pointerdown', ev => { if (e.root && !e.root.contains(ev.target)) ecSearchCloseList(); }, true);
+        })();
 
         // ----- Long-press handling (mouse + touch) -----
         function ecEtaCancelHold() {
