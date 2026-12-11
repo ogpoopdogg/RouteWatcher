@@ -6865,7 +6865,14 @@
         .ec-search-opt .m b { color: #fff; font-weight: 800; }
         .ec-search-opt .s { font-size: 12px; color: #9aa4b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .ec-search-msg { padding: 10px 12px; font-size: 13px; color: #9aa4b8; }
-        .ec-search-by { padding: 4px 12px 6px; font-size: 10.5px; color: #7d879b; text-align: right; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+        .ec-search-by { display: flex; justify-content: space-between; gap: 10px; padding: 5px 12px 6px; font-size: 10.5px; color: #7d879b; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+        .ec-search-by span:first-child { color: #c9a227; font-weight: 700; }
+        body.light-mode .ec-search-by span:first-child { color: #a87800 !important; }
+        /* holding a suggestion: a gold bar fills across it in half a second (same as the driver buttons' ETA hold) */
+        .ec-search-opt { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: pan-y; }
+        .ec-search-opt::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; right: auto; width: 0; height: auto; pointer-events: none;
+            background: linear-gradient(90deg, rgba(242, 183, 5, 0.12), rgba(242, 183, 5, 0.32)); box-shadow: inset 0 -3px 0 #f2b705; }
+        .ec-search-opt.is-holding::after { width: 100%; transition: width 0.5s linear; }
 
         /* result card: the place + closest vans */
         .ec-search-card { display: flex; flex-direction: column; }
@@ -13308,7 +13315,9 @@
 
         // ===== ADDRESS SEARCH (main map, top left) =====
         // Type an address -> Google's suggestions (Places API (New) Autocomplete, biased to Brandon, Canada only) ->
-        // pick one -> its location (Place Details, Essentials fields only) -> the map zooms there and a red pin marks it.
+        // TAP one -> its location (Place Details, Essentials fields only) -> the map zooms there and a red pin marks it. That's all.
+        // HOLD one (same half second as the driver buttons' ETA hold; Justin, 2026-12-10) -> the same, plus the van card below.
+        // Tapping the red pin later opens the van card too.
         // One session token per search, so Google bills the typing + the pick as one session.
         // A card under the bar lists the closest vans (straight line, signed in first) with their road ETA from their
         // last GPS position (same Routes request as the hold-for-ETA menu, no live traffic: EC_ETA_TRAFFIC_AWARE).
@@ -13322,7 +13331,9 @@
         const ecSearch = {
             lib: null, token: null, seq: 0, timer: null, sugg: [], active: -1,
             place: null,       // { name, addr, lat, lng }
-            pin: null, line: null, etas: {}, showAll: false, picked: null, folded: false
+            pin: null, line: null, etas: {}, showAll: false, picked: null, folded: false,
+            withVans: false,   // the closest vans card is showing (hold on a suggestion, or tap the pin)
+            hold: null         // { i, timer, x, y, el } while a suggestion is being held
         };
         function ecSearchEls() {
             return {
@@ -13376,7 +13387,7 @@
                 ' aria-selected="' + (i === ecSearch.active) + '">' + pinSvg +
                 '<span class="t"><span class="m">' + ecSearchBold(p.mainText) + '</span>' +
                 '<span class="s">' + ecEsc((p.secondaryText && p.secondaryText.text) || '') + '</span></span></button>').join('') +
-                '<div class="ec-search-by">Suggestions by Google</div>';
+                '<div class="ec-search-by"><span>Tap: go there · Hold: van ETAs</span><span>Suggestions by Google</span></div>';
             e.list.innerHTML = html;
             e.list.hidden = false;
             e.input.setAttribute('aria-expanded', 'true');
@@ -13421,10 +13432,11 @@
             const open = !ecSearchEls().list.hidden;
             if (ev.key === 'ArrowDown' && open && n) { ev.preventDefault(); ecSearch.active = (ecSearch.active + 1) % n; ecSearchRenderList(); }
             else if (ev.key === 'ArrowUp' && open && n) { ev.preventDefault(); ecSearch.active = (ecSearch.active - 1 + n) % n; ecSearchRenderList(); }
-            else if (ev.key === 'Enter') { ev.preventDefault(); if (open && n) ecSearchPick(Math.max(0, ecSearch.active)); }
+            // Enter = tap (go there); Shift+Enter = hold (go there + van ETAs)
+            else if (ev.key === 'Enter') { ev.preventDefault(); if (open && n) ecSearchPick(Math.max(0, ecSearch.active), ev.shiftKey); }
             else if (ev.key === 'Escape') { if (open) ecSearchCloseList(); else ecSearchClear(); ev.target.blur(); }
         }
-        async function ecSearchPick(i) {
+        async function ecSearchPick(i, withVans) {
             const pred = ecSearch.sugg[i];
             if (!pred) return;
             const e = ecSearchEls();
@@ -13447,7 +13459,7 @@
                     addr: String(place.formattedAddress || (pred.secondaryText && pred.secondaryText.text) || ''),
                     lat: place.location.lat(), lng: place.location.lng(),
                     viewport: place.viewport || null
-                });
+                }, !!withVans);
             } catch (err) {
                 if (!(err && err.message === 'no-location')) ecTrackApi('places__details', false);
                 ecSearch.token = null;
@@ -13464,8 +13476,9 @@
                 '<circle cx="20" cy="18.5" r="6.5" fill="#fff"/></svg>';
             return { url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg), scaledSize: new google.maps.Size(40, 52), anchor: new google.maps.Point(20, 49) };
         }
-        function ecSearchShow(pl) {
+        function ecSearchShow(pl, withVans) {
             ecSearchClearMap();
+            ecSearch.withVans = !!withVans;
             ecSearch.place = { name: pl.name, addr: pl.addr, lat: pl.lat, lng: pl.lng };
             ecSearch.etas = {};
             ecSearch.picked = null;
@@ -13475,8 +13488,9 @@
             if (map) {
                 ecSearch.pin = new google.maps.Marker({
                     position: { lat: pl.lat, lng: pl.lng }, map: map, icon: ecSearchPinIcon(),
-                    title: pl.addr || pl.name, zIndex: 100000, animation: google.maps.Animation.DROP
+                    title: (pl.addr || pl.name) + ' (tap for van ETAs)', zIndex: 100000, animation: google.maps.Animation.DROP
                 });
+                ecSearch.pin.addListener('click', ecSearchOpenVans);
                 // a street address: close up; a town or big area: the whole of it
                 const vp = pl.viewport;
                 const big = vp && haversineDistance(vp.getNorthEast().lat(), vp.getNorthEast().lng(), vp.getSouthWest().lat(), vp.getSouthWest().lng()) > 1500;
@@ -13490,6 +13504,15 @@
                 }
             }
             ecSearchSyncClear();
+            if (ecSearch.withVans) ecSearchEtaClosest();
+        }
+        // tap the red pin: the closest vans card (again)
+        function ecSearchOpenVans() {
+            if (!ecSearch.place) return;
+            if (ecSearch.withVans) { ecSearch.folded = false; ecSearchRenderCard(); return; }
+            ecSearch.withVans = true;
+            ecSearch.folded = false;
+            ecSearchRenderCard();
             ecSearchEtaClosest();
         }
         // phone (bar spans the map): how far down the map the bar + card reach; computer: 0
@@ -13532,6 +13555,7 @@
             ecSearchBusy(false);
             ecSearchClearMap();
             ecSearch.place = null;
+            ecSearch.withVans = false;
             ecSearch.etas = {};
             ecSearch.picked = null;
             ecSearch.token = null;
@@ -13592,7 +13616,7 @@
         function ecSearchRenderCard() {
             const e = ecSearchEls();
             if (!e.card) return;
-            const pl = ecSearch.place;
+            const pl = ecSearch.withVans ? ecSearch.place : null; // tapped (no vans): no card, only the pin
             document.body.classList.toggle('ec-search-card-open', !!pl);
             document.body.classList.toggle('ec-search-folded', !!pl && ecSearch.folded);
             if (e.root) e.root.classList.toggle('is-folded', !!pl && ecSearch.folded);
@@ -13690,13 +13714,39 @@
             e.input.addEventListener('keydown', ecSearchOnKey);
             e.input.addEventListener('focus', () => { if (e.input.value.trim().length >= EC_SEARCH_MIN_CHARS && !ecSearch.place) ecSearchOnInput(); });
             e.clear.addEventListener('click', () => { ecSearchClear(); e.input.focus(); });
-            // pointerdown so the pick happens before the input loses focus
+            // Tap = go there; hold half a second = go there + van ETAs (like the driver buttons).
+            // preventDefault on pointerdown keeps the input focused (and the list open) while the finger is down.
+            const endHold = () => {
+                const h = ecSearch.hold;
+                if (!h) return null;
+                clearTimeout(h.timer);
+                if (h.el) h.el.classList.remove('is-holding');
+                ecSearch.hold = null;
+                return h;
+            };
             e.list.addEventListener('pointerdown', ev => {
                 const b = ev.target.closest('.ec-search-opt');
-                if (!b) return;
+                if (!b || (ev.button !== undefined && ev.button > 0)) return;
                 ev.preventDefault();
-                ecSearchPick(Number(b.dataset.i));
+                endHold();
+                const i = Number(b.dataset.i);
+                b.classList.add('is-holding');
+                ecSearch.hold = { i, el: b, x: ev.clientX, y: ev.clientY, timer: setTimeout(() => {
+                    const h = endHold();
+                    if (h) ecSearchPick(h.i, true);
+                }, EC_ETA_HOLD_MS) };
             });
+            e.list.addEventListener('pointermove', ev => {
+                const h = ecSearch.hold;
+                if (h && Math.hypot(ev.clientX - h.x, ev.clientY - h.y) > EC_ETA_MOVE_TOLERANCE_PX) endHold(); // a scroll, not a press
+            });
+            e.list.addEventListener('pointerup', ev => {
+                const h = endHold();
+                if (h) ecSearchPick(h.i, false); // let go before the half second: just go there
+            });
+            e.list.addEventListener('pointercancel', endHold);
+            e.list.addEventListener('pointerleave', endHold);
+            e.list.addEventListener('contextmenu', ev => ev.preventDefault()); // phones: no copy menu on a long press
             e.card.addEventListener('click', ev => {
                 const act = ev.target.closest('[data-act]');
                 if (act && act.dataset.act === 'fold') { ecSearch.folded = !ecSearch.folded; ecSearchRenderCard(); return; }
