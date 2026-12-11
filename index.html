@@ -6800,6 +6800,7 @@
             flex: 1 1 auto;
             min-width: 0;
             height: 100%;
+            line-height: 38px !important; /* the box's inside height (40px less its border), so the text sits in the middle */
             border: 0;
             outline: 0;
             background: transparent;
@@ -6807,13 +6808,25 @@
             font: inherit;
             font-size: 15px;
             font-weight: 600;
+            white-space: nowrap;   /* one line, like an input */
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: text;
+            -webkit-user-select: text;
+            user-select: text;
+            caret-color: #f2b705;
         }
+        .ec-search-input:focus { text-overflow: clip; }
+        .ec-search-input br { display: none; }
+        .ec-search-input:empty::before { content: attr(data-placeholder); color: #9aa4b8; font-weight: 500; pointer-events: none; }
+        body.light-mode .ec-search-input:empty::before { color: #7a8394 !important; }
+        /* the bar's hidden parts stay hidden (the card's display:flex was beating the hidden attribute, so the empty
+           card showed as a thin dark line under the bar) */
+        .ec-search [hidden] { display: none !important; }
         .ec-search .ec-search-input,
         .ec-search .ec-search-input:focus,
         body.light-mode .ec-search .ec-search-input,
         body:not(.light-mode) .ec-search .ec-search-input:focus { outline: none !important; border: 0 !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; }
-        .ec-search-input::placeholder { color: #9aa4b8; font-weight: 500; }
-        .ec-search-input::-webkit-search-cancel-button { display: none; }
         .ec-search-x {
             flex: none;
             width: 30px;
@@ -6940,6 +6953,7 @@
         @media (min-width: 1200px) and (min-height: 560px) {
             .ec-search { top: 12px; left: 12px; right: auto; width: 380px; }
             .ec-search-box { height: 44px; }
+            .ec-search-input { line-height: 42px !important; }
         }
         body.modal-open .ec-search { display: none; }
 
@@ -6948,7 +6962,6 @@
         body.light-mode .ec-search-box:focus-within { border-color: #d9a000 !important; box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.3), 0 3px 12px rgba(15, 31, 58, 0.18); }
         body.light-mode .ec-search-ico { stroke: #c08a00; }
         body.light-mode .ec-search-input { color: #0f1f3a !important; }
-        body.light-mode .ec-search-input::placeholder { color: #7a8394 !important; }
         body.light-mode .ec-search-x,
         body.light-mode .ec-sc-fold { background: rgba(15, 31, 58, 0.08) !important; color: #0f1f3a !important; }
         body.light-mode .ec-search-list,
@@ -7162,12 +7175,11 @@
                 <div id="ecSearch" class="ec-search" role="search">
                     <div class="ec-search-box">
                         <svg class="ec-search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-                        <!-- Keep the browser's own saved-address popup ("Manage addresses...") off this box (Justin, 2026-12-10):
-                             Chrome ignores autocomplete="off" for addresses and guesses an address box from words such as
-                             "address" in the placeholder / label, so the box and its label just say "Search the map" ("street" and "city" count as address words too),
-                             and autocomplete is a made-up word Chrome does not know (it then offers nothing). The data-*
-                             attributes ask password managers (1Password, LastPass, Dashlane) to stay off it too. -->
-                        <input id="ecSearchInput" name="ec-map-find" class="ec-search-input" type="search" placeholder="Search the map" autocomplete="ec-map-find" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search the map" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ecSearchList" data-1p-ignore="true" data-lpignore="true" data-form-type="other">
+                        <!-- Not an <input> on purpose (Justin, 2026-12-10): Chrome kept showing its own saved addresses
+                             ("Manage addresses...") over the Google suggestions even with autocomplete off, a made-up autocomplete
+                             word and no "address" in the label. Chrome only autofills form fields (input / select / textarea), so this
+                             is a one-line plain-text editable box instead; the script gives it .value like an input (ecSearchSetupBox). -->
+                        <div id="ecSearchInput" class="ec-search-input" contenteditable="plaintext-only" role="combobox" tabindex="0" data-placeholder="Search the map" aria-label="Search the map" aria-autocomplete="list" aria-expanded="false" aria-controls="ecSearchList" aria-multiline="false" enterkeyhint="search" inputmode="search" spellcheck="false" autocorrect="off" autocapitalize="off" translate="no"></div>
                         <span id="ecSearchSpin" class="ec-search-spin" hidden></span>
                         <button type="button" id="ecSearchClear" class="ec-search-x" aria-label="Clear the search" title="Clear" hidden>&#10005;</button>
                     </div>
@@ -13713,9 +13725,48 @@
                 new google.maps.Polyline({ path: t.path, map: map, strokeColor: color, strokeOpacity: 0.95, strokeWeight: 5, zIndex: 51, clickable: false })
             ];
         }
+        // The box is an editable <div> (Chrome can't autofill it); give it .value like an input, keep it to one line of plain text
+        function ecSearchSetupBox(el) {
+            if (!el || el._ecBox) return;
+            el._ecBox = true;
+            // browsers without contenteditable="plaintext-only" (older Firefox) fall back to plain editing; pastes are made plain below
+            if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+            const clean = t => String(t || '').replace(/[\r\n\t]+/g, ' ');
+            Object.defineProperty(el, 'value', {
+                configurable: true,
+                get() { return clean(el.textContent); },
+                set(v) { el.textContent = clean(v); }
+            });
+            el.addEventListener('paste', ev => {
+                ev.preventDefault();
+                const t = clean((ev.clipboardData || window.clipboardData).getData('text'));
+                if (document.queryCommandSupported && document.queryCommandSupported('insertText')) document.execCommand('insertText', false, t);
+                else el.textContent += t;
+            });
+            el.addEventListener('drop', ev => ev.preventDefault());
+            el.addEventListener('input', () => {
+                if (/[\r\n]/.test(el.textContent) || el.querySelector('*')) {
+                    el.textContent = clean(el.textContent);
+                    ecSearchCaretToEnd(el);
+                }
+                if (!el.textContent) el.textContent = ''; // empty again -> placeholder shows (no stray <br>)
+            }, true);
+            el.addEventListener('blur', () => { el.scrollLeft = 0; });
+        }
+        function ecSearchCaretToEnd(el) {
+            try {
+                const r = document.createRange();
+                r.selectNodeContents(el);
+                r.collapse(false);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(r);
+            } catch (e) {}
+        }
         (function ecSearchWire() {
             const e = ecSearchEls();
             if (!e.input) return;
+            ecSearchSetupBox(e.input);
             e.input.addEventListener('input', ecSearchOnInput);
             e.input.addEventListener('keydown', ecSearchOnKey);
             e.input.addEventListener('focus', () => { if (e.input.value.trim().length >= EC_SEARCH_MIN_CHARS && !ecSearch.place) ecSearchOnInput(); });
