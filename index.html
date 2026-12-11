@@ -7077,6 +7077,8 @@
         /* while the panel is open on a phone, the mic steps aside (the sheet covers that corner) */
         @media (max-width: 760px) { body.ec-place-open .ec-voice-btn, body.ec-place-open .ec-voice-caption { display: none; } }
         body.modal-open .ec-place { display: none; }
+        /* closed = gone. Without this the panel's display:flex beat the hidden attribute and an empty dark box stayed on the map */
+        .ec-place[hidden] { display: none !important; }
         /* light mode */
         body.light-mode .ec-place { background: rgba(255, 255, 255, 0.99) !important; border-color: #d6dbe4 !important; box-shadow: 0 12px 34px rgba(15, 31, 58, 0.22); }
         body.light-mode .ecpl-name, body.light-mode .ecpl-rate b, body.light-mode .ecpl-rt, body.light-mode .ecpl-week .is-today { color: #0f1f3a !important; }
@@ -14042,7 +14044,17 @@
         function ecPlaceClose() {
             ecPlace.open = false;
             ecPlace.seq++;
+            ecPlace.data = null;
+            const el = ecPlaceEl();
+            if (el) el.classList.remove('is-tall');
             ecPlaceRender();
+        }
+        // the person closed the panel (X, Escape, a tap on empty map): like Google Maps, a place picked off the map
+        // goes with it (pin + its name in the bar). A searched place keeps its pin and bar text.
+        function ecPlaceDismiss() {
+            if (!ecPlace.open) return;
+            ecPlaceClose();
+            if (ecSearch.place && ecSearch.place.fromMap && !ecSearch.withVans) ecSearchClear();
         }
         function ecPlaceRender() {
             const el = ecPlaceEl();
@@ -14150,7 +14162,7 @@
                 const a = ev.target.closest('[data-act]');
                 if (!a) return;
                 const act = a.dataset.act;
-                if (act === 'close') ecPlaceClose();
+                if (act === 'close') ecPlaceDismiss();
                 else if (act === 'hours') { ecPlace.hoursOpen = !ecPlace.hoursOpen; ecPlaceRender(); }
                 else if (act === 'grow') el.classList.toggle('is-tall');
                 else if (act === 'vans') {
@@ -14161,16 +14173,19 @@
                     ecSearchOpenVans();
                 }
             });
-            document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ecPlace.open) ecPlaceClose(); });
+            document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ecPlace.open) ecPlaceDismiss(); });
             // shop / place icons on the main map: our panel instead of Google's small bubble
             const hook = setInterval(() => {
                 if (!map) return;
                 clearInterval(hook);
                 map.addListener('click', ev => {
-                    if (!ev || !ev.placeId || ecPoints.adding || ecPoints.edit) return;
+                    if (!ev || ecPoints.adding || ecPoints.edit) return;
+                    // a tap on empty map (no shop / place icon) just closes the panel
+                    if (!ev.placeId) { if (ecPlace.open) ecPlaceDismiss(); return; }
                     ev.stop(); // no Google bubble
                     const lat = ev.latLng ? ev.latLng.lat() : NaN, lng = ev.latLng ? ev.latLng.lng() : NaN;
                     ecSearchShow({ name: 'Place', addr: '', lat, lng }, false, true);
+                    if (ecSearch.place) ecSearch.place.fromMap = true;
                     ecPlaceOpen({ name: '', addr: '', lat, lng }, ev.placeId);
                     ecPlaceFetch(ev.placeId).then(d => {
                         if (ecSearch.place && ecSearch.place.lat === lat) {
