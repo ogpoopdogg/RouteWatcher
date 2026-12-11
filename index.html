@@ -7102,6 +7102,100 @@
         body.light-mode .ecpl-x { background: rgba(15, 31, 58, 0.72) !important; border: 0 !important; color: #fff !important; }
         body.light-mode .ecpl-copy { background: transparent !important; border: 0 !important; box-shadow: none !important; }
         body.light-mode .ecpl-hours { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+
+        /* ===== SPEED PASS (2026-12): same look, far less work for the computer =====
+           Only transform and opacity are animated here: the graphics card runs those by itself, smoothly at the
+           screen's full rate, without the page redrawing anything. */
+
+        /* Pulse rings around Online vans (see PULSE RINGS in the script) */
+        .ec-pulse { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+        .ec-pulse-ring {
+            position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px;
+            border-radius: 50%; pointer-events: none; will-change: transform;
+            animation: ecPulseRing 1256.5ms cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+        }
+        .ec-pulse-ring::before, .ec-pulse-ring::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
+        .ec-pulse-ring::before { background: var(--ec-ring, #f7c948); opacity: 0.2; }
+        .ec-pulse-ring::after { inset: -1px; border: 2px solid var(--ec-ring, #f7c948); opacity: 0.6; }
+        @keyframes ecPulseRing { from { transform: scale(0.7); } to { transform: scale(1.3); } }
+        /* nothing to see: the driver window or track view covers the main map, or the page is asleep (5 min idle) */
+        body.modal-open #dispatch-map .ec-pulse-ring,
+        body:has(#ecIdleBanner.visible) .ec-pulse-ring { animation-play-state: paused; }
+
+        /* Driver cards: they are solid (95-100%), so their own blur could not be seen, but it made the computer
+           re-blur the map under every card on every frame the map changed. The panel behind them keeps its blur. */
+        .driver-badge,
+        #driverBadges .driver-badge { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+        /* Same for the name chips over the map on phones (solid when Online, 92% otherwise) */
+        #mapDriverControl .driver-entry,
+        body:not(.light-mode) #mapDriverControl .driver-entry,
+        body.light-mode #mapDriverControl .driver-entry { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+        /* Driver window: the dimmed map behind it was also blurred. The window covers all but a 16 px edge (all of
+           it on phones), yet the blur made the computer re-blur the whole screen on every frame anything moved,
+           which dropped the window to a few frames a second in tests. The edge is now just dimmed a bit more. */
+        .driver-modal,
+        body:not(.light-mode) .driver-modal { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+        body:not(.light-mode) .driver-modal { background: rgba(5, 6, 10, 0.8); }
+
+        /* LIVE emblem: same glow, sweep and ripple as before, drawn as layers that only fade, slide or grow
+           (the old version repainted the header on every frame) */
+        #app > header .badge,
+        body.light-mode #app > header .badge,
+        body:not(.light-mode) #app > header .badge {
+            z-index: 0;
+            animation: none;
+            background: linear-gradient(180deg, #0f4a2c, #07301c) !important;
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 0 6px rgba(46, 230, 128, 0.25);
+        }
+        #app > header .badge::before,
+        body:not(.light-mode) #app > header .badge::before { display: none; }
+        #app > header .badge::after {
+            content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+            box-shadow: 0 0 14px rgba(46, 230, 128, 0.6);
+            opacity: 0; will-change: opacity;
+            animation: ecLiveGlowFade 2s ease-in-out infinite;
+        }
+        @keyframes ecLiveGlowFade { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+        #app > header .badge .ec-live-sheen {
+            position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none;
+        }
+        #app > header .badge .ec-live-sheen::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 250%;
+            background: linear-gradient(100deg, transparent 35%, rgba(150, 255, 195, 0.28) 50%, transparent 65%);
+            transform: translateX(-96%); will-change: transform;
+            animation: ecLiveSheen 4s linear infinite;
+        }
+        @keyframes ecLiveSheen { 0% { transform: translateX(-96%); } 60%, 100% { transform: translateX(36%); } }
+        #app > header .badge .ec-live-dot {
+            position: relative; flex: none; width: 8px; height: 8px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #d4ffe6 0, #2ee680 55%, #13a957 100%);
+            box-shadow: 0 0 6px #2ee680;
+        }
+        #app > header .badge .ec-live-dot::before,
+        #app > header .badge .ec-live-dot::after {
+            content: ''; position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none;
+            opacity: 0; will-change: transform, opacity;
+        }
+        /* the two rings of the old ripple: 6 px and 11 px out from the 8 px dot */
+        #app > header .badge .ec-live-dot::before { width: 20px; height: 20px; margin: -10px 0 0 -10px; background: rgba(46, 230, 128, 0.75); animation: ecLiveRipple1 2s ease-out infinite; }
+        #app > header .badge .ec-live-dot::after { width: 30px; height: 30px; margin: -15px 0 0 -15px; background: rgba(46, 230, 128, 0.45); animation: ecLiveRipple2 2s ease-out infinite; z-index: -1; }
+        @keyframes ecLiveRipple1 { 0% { transform: scale(0.4); opacity: 1; } 70%, 100% { transform: scale(1); opacity: 0; } }
+        @keyframes ecLiveRipple2 { 0% { transform: scale(0.267); opacity: 1; } 70%, 100% { transform: scale(1); opacity: 0; } }
+        body:has(#ecOfflineBanner.visible) #app > header .badge { box-shadow: none; background: rgba(255, 255, 255, 0.08) !important; }
+        body:has(#ecOfflineBanner.visible) #app > header .badge::after,
+        body:has(#ecOfflineBanner.visible) #app > header .badge .ec-live-sheen,
+        body:has(#ecOfflineBanner.visible) #app > header .badge .ec-live-dot::before,
+        body:has(#ecOfflineBanner.visible) #app > header .badge .ec-live-dot::after { display: none; }
+        body:has(#ecOfflineBanner.visible) #app > header .badge .ec-live-dot { background: #6b7080; box-shadow: none; }
+        body:has(#ecIdleBanner.visible) #app > header .badge::after,
+        body:has(#ecIdleBanner.visible) #app > header .badge .ec-live-sheen::before,
+        body:has(#ecIdleBanner.visible) #app > header .badge .ec-live-dot::before,
+        body:has(#ecIdleBanner.visible) #app > header .badge .ec-live-dot::after { animation-play-state: paused; }
+        @media (prefers-reduced-motion: reduce) {
+            #app > header .badge::after, #app > header .badge .ec-live-sheen::before,
+            #app > header .badge .ec-live-dot::before, #app > header .badge .ec-live-dot::after { animation: none !important; }
+        }
     </style>
 </head>
 <body>
@@ -7205,7 +7299,7 @@
             <div style="display: flex; align-items: center; gap: 10px; flex-shrink:0;">
                 <span class="ec-logo"><img src="icon3.png" onerror="this.onerror=null;this.src='icon2.png'" onclick="toggleTheme()" class="header-logo" style="height:32px; width:auto; cursor:pointer;" alt="Logo" title="Switch between light and dark mode" /></span>
                 <span class="header-title" style="font-size:16px; font-weight:700; color:var(--text);">E&amp;C GPS</span>
-                <span class="badge">LIVE</span>
+                <span class="badge"><i class="ec-live-sheen" aria-hidden="true"></i><i class="ec-live-dot" aria-hidden="true"></i>LIVE</span>
             </div>
             <div id="headerGroupToggles" style="flex:1; display:flex; justify-content:center; align-items:center; gap:6px; flex-wrap:wrap;"></div>
             <div class="header-controls">
@@ -9202,13 +9296,11 @@
         let map, driverMarkers = {};
         let driverModalMap = null;
         let activeModalDriverId = null;
-        let pulseAnimationId = null;
         let driverPulseCircles = {};
         let modalPulseCircle = null;
         let modalDriverMarker = null;      // the van's dot in the driver window (moved live)
         let workdayStart = '06:00';        // Settings > Workday (master_config/workday_start)
         let workdayEnd = '18:00';          // Settings > Workday (master_config/workday_end)
-        let modalPulseAnimationId = null;
         let dashboardLoaded = false;
         let settingsOpen = false;
         let currentUserId = null;
@@ -11807,16 +11899,7 @@
                     }
                     if (circle.getMap() !== map) circle.setMap(map);
                 } else {
-                    circle = new google.maps.Circle({
-                        center: pos,
-                        radius: 15,
-                        fillColor: color,
-                        fillOpacity: 0.2,
-                        strokeColor: color,
-                        strokeOpacity: 0.6,
-                        strokeWeight: 2,
-                        map: map
-                    });
+                    circle = ecNewPulseRing(pos, color, map); // breathes by itself (PULSE RINGS)
                     circle._color = color;
                     driverPulseCircles[id] = circle;
                 }
@@ -11833,12 +11916,6 @@
                 if (!liveDriverIds.has(id)) { driverPulseCircles[id].setMap(null); delete driverPulseCircles[id]; }
             }
 
-            if (Object.keys(driverPulseCircles).length > 0) {
-                if (!pulseAnimationId) startPulseAnimation();
-            } else if (pulseAnimationId) {
-                cancelAnimationFrame(pulseAnimationId);
-                pulseAnimationId = null;
-            }
         }
 
         // Marker name colour has to follow the theme: white text is invisible on the light map
@@ -11856,9 +11933,11 @@
         // ===== SMOOTH GLIDE =====
         // A new GPS fix slides the van (and its ring) to the new spot over about a second, instead of
         // jumping. Big jumps (over 3 km, e.g. a GPS glitch or the first fix after a long gap), a hidden
-        // tab and "reduce motion" snap straight there. Steps on the same ~22 per second clock as the
-        // pulse rings, because every step makes Google Maps redraw.
+        // tab and "reduce motion" snap straight there. It used to step only ~22 times a second because the
+        // pulse rings already made Google Maps redraw that often; the rings no longer do (PULSE RINGS), so the
+        // glide now steps on every screen frame (at most ~60 a second on 120-144 Hz screens) and looks smooth.
         const EC_GLIDE_MS = 1000;
+        const EC_GLIDE_STEP_MS = 15;
         const EC_GLIDE_MAX_M = 3000;
         const ecGlides = {}; // driverId -> { from, to, start }
         let ecGlideFrame = null;
@@ -11866,7 +11945,8 @@
         function ecStartGlide(id, from, to) {
             const marker = driverMarkers[id];
             if (!marker) return;
-            if (document.hidden || ecReducedMotion() ||
+            // (no glide either while the driver window or track view covers the main map: nobody sees it)
+            if (document.hidden || ecReducedMotion() || document.body.classList.contains('modal-open') || historicalOverlayOpen ||
                 haversineDistance(from.lat, from.lng, to.lat, to.lng) > EC_GLIDE_MAX_M) {
                 delete ecGlides[id];
                 ecPlaceDriver(id, to);
@@ -11886,7 +11966,7 @@
             ecGlideFrame = null;
             const ids = Object.keys(ecGlides);
             if (!ids.length) return;
-            if (time - ecGlideLastStep >= EC_PULSE_STEP_MS) {
+            if (time - ecGlideLastStep >= EC_GLIDE_STEP_MS) {
                 ecGlideLastStep = time;
                 ids.forEach(function(id) {
                     const g = ecGlides[id];
@@ -12756,10 +12836,13 @@
         }
         // Flames out the back of a van going EC_FAST_KMH or more (drawn pointing down = behind a nose-up icon;
         // side = turned to point left, behind an icon drawn facing right). They flicker where the browser animates them.
+        // The flicker steps 6 times per 0.45 s (about 13 a second) instead of on every screen frame: an animated
+        // picture inside a map marker is redrawn whole on each change, and at 60 a second one flaming van alone
+        // cost about a fifth of a computer core in tests. Same wobble (values sampled from the old smooth one).
         function ecFlamesSvg(len, side) {
             const tongue = (sc, fill) => `<path transform="scale(${sc})" d="M-8 0 C-9 8 -5 12 -6.5 18 C-3 15.5 -2 20 0 27 C2 20 3 15.5 6.5 18 C5 12 9 8 8 0 Z" fill="${fill}"/>`;
             return `<g transform="${side ? 'rotate(90) ' : ''}translate(0 ${len - 4}) scale(0.8)"><g>` +
-                `<animateTransform attributeName="transform" type="scale" values="1 1;1.1 0.86;0.92 1.12;1 1" dur="0.45s" repeatCount="indefinite"/>` +
+                `<animateTransform attributeName="transform" type="scale" values="1 1;1.05 0.93;1.1 0.86;1.01 0.99;0.92 1.12;0.96 1.06" calcMode="discrete" dur="0.45s" repeatCount="indefinite"/>` +
                 tongue(1.05, '#dc2626') + tongue(0.78, '#f97316') + tongue(0.5, '#fde047') +
                 `<circle cx="-7" cy="25" r="1.4" fill="#f97316"/><circle cx="6" cy="29" r="1.1" fill="#facc15"/><circle cx="1" cy="33" r="0.9" fill="#ef4444"/>` +
                 `</g></g>`;
@@ -12859,42 +12942,73 @@
             window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
         }
 
-        // Each pulse step makes Google Maps redraw the map (and re-blur the glass panels over it), so the
-        // rings step about 20 times a second instead of at the screen's full 60-120 Hz (each step is about
-        // 1 pixel, so the pulse still looks smooth)
-        const EC_PULSE_STEP_MS = 45; // every 3rd frame on a 60 Hz screen
-
-        function startPulseAnimation() {
-            if (pulseAnimationId) cancelAnimationFrame(pulseAnimationId);
-            let startTime = performance.now();
-            let lastStepAt = 0;
-            const pulseMapWrapper = document.getElementById('mainMapWrapper');
-
-            function animate(time) {
-                // Map hidden, covered by the driver window or the track overlay, or paused for inactivity:
-                // skip the Maps API redraws
-                if ((pulseMapWrapper && pulseMapWrapper.classList.contains('hidden')) ||
-                    document.body.classList.contains('modal-open') || historicalOverlayOpen || ecIdlePaused ||
-                    time - lastStepAt < EC_PULSE_STEP_MS) {
-                    pulseAnimationId = requestAnimationFrame(animate);
-                    return;
+        // ===== PULSE RINGS (speed-up, 2026-12) =====
+        // The ring around an Online van used to be a Google Maps Circle whose radius a script changed ~22 times a
+        // second. Every change made Google Maps redraw the map (and re-blur the panels over it), which was most of the
+        // page's work and still looked steppy. Now each ring is a small round element on its own map layer, sized once
+        // and breathing with a CSS animation the graphics card runs by itself, at the screen's full rate, with no
+        // script and no map redraw. Same look: about 20 px across at the old metre clamps (5 m to 5 km), growing and
+        // shrinking 30% every 2.5 s, 20% fill, 60% edge in the van's colour, under the van. All rings breathe in step.
+        // Only what the code used of google.maps.Circle is copied: setCenter / getCenter / setMap / getMap / setOptions.
+        const EC_PULSE_PX = 20;            // ring radius the old code aimed for (in metres at the equator scale, see below)
+        const EC_PULSE_CYCLE_MS = 2513;    // 1 + 0.3 * sin(2.5 t): one full breath every 2pi / 2.5 s
+        let EcPulseRing = null;
+        function ecPulseRingClass() {
+            if (EcPulseRing) return EcPulseRing;
+            EcPulseRing = class extends google.maps.OverlayView {
+                constructor(opts) {
+                    super();
+                    this._center = null;
+                    this._color = '';
+                    this._el = document.createElement('div');
+                    this._el.className = 'ec-pulse';
+                    this._ring = document.createElement('div');
+                    this._ring.className = 'ec-pulse-ring';
+                    // every ring at the same point of its breath, whenever it was made
+                    this._ring.style.animationDelay = (-(performance.now() % EC_PULSE_CYCLE_MS)) + 'ms';
+                    this._el.appendChild(this._ring);
+                    this._r = -1;
+                    this.setOptions(opts || {});
+                    if (opts && opts.center) this.setCenter(opts.center);
+                    if (opts && opts.map) this.setMap(opts.map);
                 }
-                lastStepAt = time;
-                const elapsed = (time - startTime) / 1000;
-                const zoom = map ? map.getZoom() : 10;
-                const metersPerPixel = 156000 / Math.pow(2, zoom);
-                const desiredPixelRadius = 20;
-                let radius = desiredPixelRadius * metersPerPixel;
-                radius = Math.min(radius, 5000);
-                radius = Math.max(radius, 5);
-                const pulse = 1 + 0.3 * Math.sin(elapsed * 2.5);
-                const finalRadius = radius * pulse;
-                for (let id in driverPulseCircles) {
-                    if (driverPulseCircles[id]) driverPulseCircles[id].setRadius(finalRadius);
+                onAdd() { const panes = this.getPanes(); if (panes) panes.overlayLayer.appendChild(this._el); }
+                onRemove() { if (this._el.parentNode) this._el.parentNode.removeChild(this._el); }
+                setOptions(o) {
+                    const c = o.strokeColor || o.fillColor || o.color;
+                    if (c && c !== this._color) { this._color = c; this._ring.style.setProperty('--ec-ring', c); }
                 }
-                pulseAnimationId = requestAnimationFrame(animate);
-            }
-            pulseAnimationId = requestAnimationFrame(animate);
+                setRadius() {} // the CSS animation does the breathing
+                getCenter() { return this._center; }
+                setCenter(c) {
+                    this._center = (c instanceof google.maps.LatLng) ? c : new google.maps.LatLng(Number(c.lat), Number(c.lng));
+                    this.draw();
+                }
+                draw() {
+                    const proj = this.getProjection();
+                    const m = this.getMap();
+                    if (!proj || !m || !this._center) return;
+                    const p = proj.fromLatLngToDivPixel(this._center);
+                    if (!p) return;
+                    this._el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)';
+                    // Same size the old Circle had: 20 x the (equator) metres per pixel, kept between 5 m and 5 km,
+                    // drawn at true size for this latitude
+                    const z = m.getZoom() || 10;
+                    const metres = Math.max(5, Math.min(5000, EC_PULSE_PX * 156000 / Math.pow(2, z)));
+                    const groundRes = 156543.034 * Math.cos(this._center.lat() * Math.PI / 180) / Math.pow(2, z);
+                    const r = Math.max(2, Math.round(metres / groundRes));
+                    if (r !== this._r) {
+                        this._r = r;
+                        this._ring.style.width = this._ring.style.height = (2 * r) + 'px';
+                        this._ring.style.margin = (-r) + 'px 0 0 ' + (-r) + 'px';
+                    }
+                }
+            };
+            return EcPulseRing;
+        }
+        function ecNewPulseRing(center, color, onMap) {
+            const C = ecPulseRingClass();
+            return new C({ center: center, strokeColor: color, map: onMap });
         }
 
         // ===== IN USE: who is punched in on each vehicle (E&C Time Clock) =====
@@ -14689,7 +14803,6 @@
 
             if (modalPulseCircle) { modalPulseCircle.setMap(null);
                 modalPulseCircle = null; }
-            if (modalPulseAnimationId) cancelAnimationFrame(modalPulseAnimationId);
 
             document.getElementById('historyStart').value = ecToLocalInput(ecTodayAt(workdayStart).getTime()); // Settings > Workday
             document.getElementById('historyEnd').value = ecToLocalInput(ecTodayAt(workdayEnd).getTime());
@@ -14785,17 +14898,7 @@
                     container._markers.push(mk);
                     modalDriverMarker = mk;
 
-                    modalPulseCircle = new google.maps.Circle({
-                        center: { lat: drv.lastLocation.lat, lng: drv.lastLocation.lng },
-                        radius: 15,
-                        fillColor: color,
-                        fillOpacity: 0.2,
-                        strokeColor: color,
-                        strokeOpacity: 0.6,
-                        strokeWeight: 2,
-                        map: driverModalMap
-                    });
-                    startModalPulse(modalPulseCircle);
+                    modalPulseCircle = ecNewPulseRing({ lat: drv.lastLocation.lat, lng: drv.lastLocation.lng }, color, driverModalMap);
                 }
 
                 updateDriverModalTrack(driverId);
@@ -14810,32 +14913,6 @@
                 }
 
             }, 200);
-        }
-
-        function startModalPulse(circle) {
-            if (modalPulseAnimationId) cancelAnimationFrame(modalPulseAnimationId);
-            let startTime = performance.now();
-            let lastStepAt = 0;
-
-            function animate(time) {
-                if (time - lastStepAt < EC_PULSE_STEP_MS || historicalOverlayOpen || ecIdlePaused) { // see startPulseAnimation
-                    modalPulseAnimationId = requestAnimationFrame(animate);
-                    return;
-                }
-                lastStepAt = time;
-                const elapsed = (time - startTime) / 1000;
-                const zoom = driverModalMap ? driverModalMap.getZoom() : 10;
-                const metersPerPixel = 156000 / Math.pow(2, zoom);
-                const desiredPixelRadius = 20;
-                let radius = desiredPixelRadius * metersPerPixel;
-                radius = Math.min(radius, 5000);
-                radius = Math.max(radius, 5);
-                const pulse = 1 + 0.3 * Math.sin(elapsed * 2.5);
-                const finalRadius = radius * pulse;
-                if (circle) circle.setRadius(finalRadius);
-                modalPulseAnimationId = requestAnimationFrame(animate);
-            }
-            modalPulseAnimationId = requestAnimationFrame(animate);
         }
 
         function fitDriverMapToStops(mapInstance, driverId) {
@@ -14860,7 +14937,6 @@
             ecRouteOff();
             if (modalPulseCircle) { modalPulseCircle.setMap(null);
                 modalPulseCircle = null; }
-            if (modalPulseAnimationId) cancelAnimationFrame(modalPulseAnimationId);
             if (driverModalMap && driverModalMap._infoWindow) {
                 driverModalMap._infoWindow.close();
                 driverModalMap._infoWindow = null;
