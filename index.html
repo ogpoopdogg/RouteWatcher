@@ -6993,6 +6993,113 @@
         body.light-mode .ec-sc-row:hover { background: #f4f6f9 !important; }
         body.light-mode .ec-sc-row.is-on { background: color-mix(in srgb, var(--drv, #f2b705) 14%, #fff) !important; }
         body.light-mode .ec-sc-row.is-best .ec-sc-min { color: #15803d !important; }
+
+        /* =====================================================================
+           PLACE INFO PANEL (2026-12, Justin): Google Maps style details for a business / place.
+           lay-side = computer, down the left under the search bar; lay-sheet = phone, up from the bottom;
+           lay-card = the small card under the search bar (the other look on offer).
+           ===================================================================== */
+        .ec-place {
+            position: absolute;
+            z-index: 28;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(14, 18, 30, 0.97);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+            color: #fff;
+            font-size: 13.5px;
+        }
+        .ec-place.lay-side { left: 12px; width: 380px; top: var(--ec-place-top, 64px); bottom: var(--ec-place-bottom, 140px); overflow-y: auto; }
+        .ec-place.lay-card { left: 12px; width: 380px; top: var(--ec-place-top, 64px); max-height: calc(100% - var(--ec-place-top, 64px) - var(--ec-place-bottom, 140px)); overflow-y: auto; }
+        .ec-place.lay-sheet {
+            position: fixed;
+            z-index: 950; /* over the driver buttons, under the driver window */
+            left: 0; right: 0; bottom: 0;
+            max-height: 52vh;
+            border-radius: 18px 18px 0 0;
+            border-bottom: 0;
+            overflow-y: auto;
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.5);
+        }
+        .ec-place.lay-sheet.is-tall { max-height: 86vh; }
+        @media (max-width: 760px) {
+            .ec-place.lay-card { left: 6px; right: 6px; width: auto; }
+        }
+        .ecpl-grab { flex: none; width: 44px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: rgba(255, 255, 255, 0.3); cursor: pointer; }
+        .ecpl-x { position: absolute; top: 10px; right: 10px; z-index: 2; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 14px; cursor: pointer; }
+        .ecpl-photo { position: relative; flex: none; height: 170px; background: #1d2333; overflow: hidden; }
+        .lay-sheet .ecpl-photo { height: 120px; margin: 4px 0 6px; border-radius: 12px; }
+        .ecpl-photo img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.3s; }
+        .ecpl-photo.is-in img { opacity: 1; }
+        .ecpl-photo.is-wait { animation: ecplPulse 1.2s ease-in-out infinite; }
+        @keyframes ecplPulse { 50% { opacity: 0.55; } }
+        .ecpl-by { position: absolute; left: 8px; bottom: 6px; padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, 0.6); color: #fff !important; font-size: 10.5px; text-decoration: none; }
+        .ecpl-body { position: relative; padding: 12px 14px 10px; }
+        .lay-card .ecpl-body { padding-right: 46px; }
+        .ecpl-thumb { float: right; width: 84px; height: 84px; margin: 2px -32px 6px 10px; border-radius: 10px; object-fit: cover; }
+        .ecpl-name { margin: 0 34px 2px 0; font-size: 20px; font-weight: 800; line-height: 1.2; }
+        .lay-card .ecpl-name { font-size: 17px; margin-right: 0; }
+        .ecpl-rate { display: flex; align-items: center; gap: 5px; font-size: 13.5px; }
+        .ecpl-stars { color: #fbbc04; letter-spacing: 1px; }
+        .ecpl-stars .half { background: linear-gradient(90deg, #fbbc04 50%, #5f6577 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .ecpl-stars .off { color: #5f6577; }
+        .ecpl-n, .ecpl-sub { color: #a6aec0; }
+        .ecpl-sub { font-size: 13px; margin-top: 2px; }
+        .ecpl-wait { animation: ecplPulse 1.2s ease-in-out infinite; }
+        .ecpl-open { margin-top: 3px; font-size: 13.5px; color: #c9cfdb; }
+        .ecpl-open .yes { color: #34d399; }
+        .ecpl-open .no { color: #f87171; }
+        .ecpl-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 6px; clear: both; }
+        .ecpl-act { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: #e9edf5 !important; font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
+        .ecpl-act svg { width: 16px; height: 16px; fill: currentColor; }
+        .ecpl-act.is-main { background: #f2b705; border-color: #f2b705; color: #1a1300 !important; }
+        .ecpl-rows { margin-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+        .ecpl-row { display: flex; align-items: flex-start; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+        .ecpl-ri svg { width: 18px; height: 18px; fill: #8fa3c7; margin-top: 1px; }
+        .ecpl-rt { flex: 1 1 auto; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+        .ecpl-rt a { color: #7cc4ff; text-decoration: none; }
+        .ecpl-row.is-mono .ecpl-rt { font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+        .ecpl-copy { flex: none; width: 28px; height: 28px; margin: -4px 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+        .ecpl-copy svg { width: 16px; height: 16px; fill: #8a93a5; }
+        .ecpl-copy:hover { background: rgba(255, 255, 255, 0.08); }
+        .ecpl-hours { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+        .ecpl-hours span { font-size: 10px; color: #8a93a5; }
+        .ecpl-week { margin-top: 6px; display: grid; gap: 3px; color: #a6aec0; font-size: 12.5px; }
+        .ecpl-week .is-today { color: #fff; font-weight: 700; }
+        .ecpl-attr { margin-top: 10px; font-size: 11px; color: #8a93a5; }
+        .ecpl-g { font-family: Roboto, Arial, sans-serif; font-weight: 500; color: #c9cfdb; }
+        /* while the panel is open on a phone, the mic steps aside (the sheet covers that corner) */
+        @media (max-width: 760px) { body.ec-place-open .ec-voice-btn, body.ec-place-open .ec-voice-caption { display: none; } }
+        body.modal-open .ec-place { display: none; }
+        /* light mode */
+        body.light-mode .ec-place { background: rgba(255, 255, 255, 0.99) !important; border-color: #d6dbe4 !important; box-shadow: 0 12px 34px rgba(15, 31, 58, 0.22); }
+        body.light-mode .ecpl-name, body.light-mode .ecpl-rate b, body.light-mode .ecpl-rt, body.light-mode .ecpl-week .is-today { color: #0f1f3a !important; }
+        body.light-mode .ecpl-n, body.light-mode .ecpl-sub, body.light-mode .ecpl-week, body.light-mode .ecpl-open { color: #5b6476 !important; }
+        body.light-mode .ecpl-open .yes { color: #15803d !important; }
+        body.light-mode .ecpl-open .no { color: #dc2626 !important; }
+        body.light-mode .ecpl-stars { color: #f4a300 !important; }
+        body.light-mode .ecpl-stars .off { color: #cfd5df !important; }
+        body.light-mode .ecpl-stars .half { color: transparent !important; background: linear-gradient(90deg, #f4a300 50%, #cfd5df 50%); -webkit-background-clip: text; background-clip: text; }
+        body.light-mode .ecpl-act { background: #f4f6f9 !important; border-color: #d6dbe4 !important; color: #0f1f3a !important; }
+        body.light-mode .ecpl-act.is-main { background: #f2b705 !important; border-color: #f2b705 !important; color: #1a1300 !important; }
+        body.light-mode .ecpl-act * { color: inherit !important; }
+        body.light-mode .ecpl-rows, body.light-mode .ecpl-row { border-color: #edf0f4 !important; }
+        body.light-mode .ecpl-ri svg { fill: #5f7aa8; }
+        body.light-mode .ecpl-rt a { color: #1a64c8 !important; }
+        body.light-mode .ecpl-attr { color: #7a8394 !important; }
+        body.light-mode .ecpl-g { color: #3c4043 !important; }
+        body.light-mode .ecpl-grab { background: rgba(0, 0, 0, 0.2); }
+        body.light-mode .ecpl-photo { background: #e9edf3; }
+        body.light-mode .ecpl-by { color: #fff !important; }
+        body.light-mode .ecpl-x { background: rgba(15, 31, 58, 0.72) !important; border: 0 !important; color: #fff !important; }
+        body.light-mode .ecpl-copy { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+        body.light-mode .ecpl-hours { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
     </style>
 </head>
 <body>
@@ -7186,6 +7293,8 @@
                     <div id="ecSearchList" class="ec-search-list" role="listbox" hidden></div>
                     <div id="ecSearchCard" class="ec-search-card" hidden></div>
                 </div>
+                <!-- Place info (like Google Maps): business details from Google, coordinates, plus code (see PLACE INFO PANEL) -->
+                <div id="ecPlace" class="ec-place" role="dialog" aria-label="Place details" hidden></div>
                 <!-- Driver names + addresses: a plain page element (not a Google Maps control) so it shows as soon as driver data arrives -->
                 <div id="mapDriverControl" class="map-driver-control map-driver-overlay"></div>
             </div>
@@ -13469,17 +13578,23 @@
             try {
                 const place = pred.toPlace();
                 // Essentials fields only (the name comes from the suggestion: displayName is a Pro field)
-                await place.fetchFields({ fields: ['location', 'viewport', 'formattedAddress'] });
+                await place.fetchFields({ fields: ['location', 'viewport', 'formattedAddress', 'plusCode'] });
                 ecTrackApi('places__details', true);
                 ecSearch.token = null; // the session ends with the pick
                 if (seq !== ecSearch.seq) return;
                 if (!place.location) throw new Error('no-location');
+                const types = Array.isArray(pred.types) ? pred.types : [];
+                const plus = place.plusCode ? (place.plusCode.compoundCode || place.plusCode.globalCode || '') : '';
                 ecSearchShow({
                     name: name,
                     addr: String(place.formattedAddress || (pred.secondaryText && pred.secondaryText.text) || ''),
                     lat: place.location.lat(), lng: place.location.lng(),
-                    viewport: place.viewport || null
+                    viewport: place.viewport || null,
+                    placeId: pred.placeId || '', plus: plus,
+                    biz: types.includes('establishment') || types.includes('point_of_interest')
                 }, !!withVans);
+                // tapped a business: its info panel opens (a street address: only when its pin is tapped)
+                if (!withVans && ecSearch.place && ecSearch.place.biz) ecPlaceOpenForSearch();
             } catch (err) {
                 if (!(err && err.message === 'no-location')) ecTrackApi('places__details', false);
                 ecSearch.token = null;
@@ -13496,10 +13611,12 @@
                 '<circle cx="20" cy="18.5" r="6.5" fill="#fff"/></svg>';
             return { url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg), scaledSize: new google.maps.Size(40, 52), anchor: new google.maps.Point(20, 49) };
         }
-        function ecSearchShow(pl, withVans) {
+        // noMove: leave the map where it is (a place icon tapped on the map)
+        function ecSearchShow(pl, withVans, noMove) {
             ecSearchClearMap();
+            if (ecPlace.open) ecPlaceClose(); // a new place: the old one's panel goes
             ecSearch.withVans = !!withVans;
-            ecSearch.place = { name: pl.name, addr: pl.addr, lat: pl.lat, lng: pl.lng };
+            ecSearch.place = { name: pl.name, addr: pl.addr, lat: pl.lat, lng: pl.lng, placeId: pl.placeId || '', plus: pl.plus || '', biz: !!pl.biz };
             ecSearch.etas = {};
             ecSearch.picked = null;
             ecSearch.folded = false;
@@ -13507,13 +13624,14 @@
             if (map) {
                 ecSearch.pin = new google.maps.Marker({
                     position: { lat: pl.lat, lng: pl.lng }, map: map, icon: ecSearchPinIcon(),
-                    title: (pl.addr || pl.name) + ' (tap for van ETAs)', zIndex: 100000, animation: google.maps.Animation.DROP
+                    title: (pl.addr || pl.name) + ' (tap for details)', zIndex: 100000, animation: noMove ? null : google.maps.Animation.DROP
                 });
-                ecSearch.pin.addListener('click', ecSearchOpenVans);
+                ecSearch.pin.addListener('click', ecPlaceOpenForSearch);
                 // a street address: close up; a town or big area: the whole of it
                 const vp = pl.viewport;
-                const big = vp && haversineDistance(vp.getNorthEast().lat(), vp.getNorthEast().lng(), vp.getSouthWest().lat(), vp.getSouthWest().lng()) > 1500;
+                const big = !noMove && vp && haversineDistance(vp.getNorthEast().lat(), vp.getNorthEast().lng(), vp.getSouthWest().lat(), vp.getSouthWest().lng()) > 1500;
                 if (big) map.fitBounds(vp, ecSearchPadding());
+                else if (noMove) { /* stay */ }
                 else {
                     map.setZoom(16);
                     map.setCenter({ lat: pl.lat, lng: pl.lng });
@@ -13525,9 +13643,15 @@
             ecSearchSyncClear();
             if (ecSearch.withVans) ecSearchEtaClosest();
         }
-        // tap the red pin: the closest vans card (again)
+        // tap the red pin: the place's info panel (its "Van ETAs" button opens the vans card)
+        function ecPlaceOpenForSearch() {
+            const p = ecSearch.place;
+            if (!p) return;
+            ecPlaceOpen({ name: p.name, addr: p.addr, lat: p.lat, lng: p.lng, plus: p.plus }, p.biz ? p.placeId : '');
+        }
         function ecSearchOpenVans() {
             if (!ecSearch.place) return;
+            ecPlaceClose();
             if (ecSearch.withVans) { ecSearch.folded = false; ecSearchRenderCard(); return; }
             ecSearch.withVans = true;
             ecSearch.folded = false;
@@ -13575,6 +13699,7 @@
             ecSearchClearMap();
             ecSearch.place = null;
             ecSearch.withVans = false;
+            if (typeof ecPlaceClose === 'function' && ecPlace.open) ecPlaceClose();
             ecSearch.etas = {};
             ecSearch.picked = null;
             ecSearch.token = null;
@@ -13812,6 +13937,250 @@
             });
             // tap outside closes the suggestions (the result card stays until ✕)
             document.addEventListener('pointerdown', ev => { if (e.root && !e.root.contains(ev.target)) ecSearchCloseList(); }, true);
+        })();
+
+        // ===== PLACE INFO PANEL (like Google Maps) =====
+        // Tap a business in the search suggestions, a shop / place icon on the main map, or the red search pin ->
+        // a panel with the place's details from Google (Places API (New), Place Details):
+        //   photo (with its author credit), name, rating + count, type, open now / next opening (Brandon time), Van ETAs,
+        //   Call, Website, Google Maps, address, phone, website, hours, coordinates, plus code, and "Google Maps" credit.
+        // Street addresses (not a business) show only address, coordinates and plus code, which come free with the pick.
+        // Cost: a business costs one Place Details Enterprise request + one photo (each 1,000 free a month), so the result
+        // is kept for the rest of the visit (ecPlace.cache) and asked for only when the panel opens.
+        // Layout: computer = a panel down the left side under the search bar ('side'); phone = a sheet from the bottom ('sheet').
+        // 'card' (a small card under the search bar) is the other look on offer (ecPlace.layout).
+        const EC_PLACE_FIELDS = ['displayName', 'formattedAddress', 'location', 'plusCode', 'primaryTypeDisplayName', 'rating',
+            'userRatingCount', 'regularOpeningHours', 'nationalPhoneNumber', 'websiteURI', 'photos', 'googleMapsURI', 'businessStatus'];
+        const ecPlace = { open: false, seq: 0, cache: {}, data: null, layout: null, hoursOpen: false };
+        function ecPlaceEl() { return document.getElementById('ecPlace'); }
+        function ecPlaceLayout() {
+            if (ecPlace.layout) return ecPlace.layout;
+            return ecHeaderDriversMq.matches ? 'side' : 'sheet';
+        }
+        // open now? from regularOpeningHours.periods ({open:{day,hour,minute}, close:{...}|null}), in Brandon time
+        function ecPlaceOpenText(hours) {
+            const periods = hours && Array.isArray(hours.periods) ? hours.periods : null;
+            if (!periods || !periods.length) return null;
+            if (periods.length === 1 && periods[0].open && !periods[0].close) return { open: true, text: '24 hours' };
+            const W = 7 * 1440;
+            const z = ecWall(ecServerNow());
+            const now = z.dow * 1440 + z.hh * 60 + z.mm;
+            const fmt = (h, m) => { const ap = h >= 12 ? 'PM' : 'AM'; const hh = h % 12 || 12; return hh + (m ? ':' + String(m).padStart(2, '0') : '') + ' ' + ap; };
+            const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            let nextOpen = null;
+            for (const p of periods) {
+                if (!p.open) continue;
+                const o = p.open.day * 1440 + (p.open.hour || 0) * 60 + (p.open.minute || 0);
+                let c = p.close ? p.close.day * 1440 + (p.close.hour || 0) * 60 + (p.close.minute || 0) : o + 1440;
+                if (c <= o) c += W;
+                for (const t of [now, now + W]) {
+                    if (t >= o && t < c) return { open: true, text: 'Closes ' + fmt(p.close ? p.close.hour : 0, p.close ? p.close.minute : 0) };
+                }
+                let wait = o - now; if (wait <= 0) wait += W;
+                if (!nextOpen || wait < nextOpen.wait) nextOpen = { wait, p };
+            }
+            if (!nextOpen) return null;
+            const o = nextOpen.p.open;
+            const sameDay = o.day === z.dow && nextOpen.wait < 1440;
+            return { open: false, text: 'Opens ' + fmt(o.hour || 0, o.minute || 0) + (sameDay ? '' : ' ' + DAYS[o.day]) };
+        }
+        function ecPlaceStars(r) {
+            let out = '';
+            for (let i = 1; i <= 5; i++) out += r >= i - 0.25 ? '★' : (r >= i - 0.75 ? '<span class="half">★</span>' : '<span class="off">★</span>');
+            return out;
+        }
+        function ecPlaceCopy(text, what) {
+            const done = () => { if (typeof ecShowNotice === 'function') ecShowNotice(what + ' copied'); };
+            try { navigator.clipboard.writeText(text).then(done, () => {}); } catch (e) {}
+        }
+        // details for a place id (business), cached for the visit
+        async function ecPlaceFetch(placeId) {
+            if (ecPlace.cache[placeId]) return ecPlace.cache[placeId];
+            const lib = await ecSearchLib();
+            const pl = new lib.Place({ id: placeId });
+            try {
+                await pl.fetchFields({ fields: EC_PLACE_FIELDS });
+                ecTrackApi('places__info', true);
+            } catch (e) { ecTrackApi('places__info', false); throw e; }
+            const ph = pl.photos && pl.photos[0];
+            const d = {
+                id: placeId, biz: true,
+                name: pl.displayName || '', addr: pl.formattedAddress || '',
+                lat: pl.location ? pl.location.lat() : NaN, lng: pl.location ? pl.location.lng() : NaN,
+                plus: pl.plusCode ? (pl.plusCode.compoundCode || pl.plusCode.globalCode || '') : '',
+                type: pl.primaryTypeDisplayName || '', rating: pl.rating, count: pl.userRatingCount,
+                hours: pl.regularOpeningHours || null, phone: pl.nationalPhoneNumber || '', web: pl.websiteURI || '',
+                maps: pl.googleMapsURI || '', status: pl.businessStatus || '',
+                photo: ph ? ph.getURI({ maxWidth: 800 }) : '',
+                photoBy: ph && ph.authorAttributions && ph.authorAttributions[0]
+                    ? { name: ph.authorAttributions[0].displayName || '', uri: ph.authorAttributions[0].uri || '' } : null
+            };
+            ecPlace.cache[placeId] = d;
+            return d;
+        }
+        // base = what we already know (name, address, lat/lng, plus code); placeId = a business to look up
+        async function ecPlaceOpen(base, placeId) {
+            const seq = ++ecPlace.seq;
+            ecPlace.open = true;
+            ecPlace.hoursOpen = false;
+            ecPlace.data = Object.assign({ biz: !!placeId, loading: !!placeId }, base);
+            // the van card and this panel share the top left: only one at a time
+            if (ecSearch.withVans) { ecSearch.withVans = false; ecSearchRenderCard(); }
+            ecPlaceRender();
+            if (!placeId) return;
+            try {
+                const d = await ecPlaceFetch(placeId);
+                if (seq !== ecPlace.seq || !ecPlace.open) return;
+                ecPlace.data = Object.assign({}, base, d, { name: d.name || base.name, loading: false });
+            } catch (err) {
+                console.warn('Place details error:', err);
+                if (seq !== ecPlace.seq) return;
+                ecPlace.data = Object.assign({}, base, { biz: false, loading: false, err: true });
+            }
+            ecPlaceRender();
+        }
+        function ecPlaceClose() {
+            ecPlace.open = false;
+            ecPlace.seq++;
+            ecPlaceRender();
+        }
+        function ecPlaceRender() {
+            const el = ecPlaceEl();
+            if (!el) return;
+            const d = ecPlace.data;
+            document.body.classList.toggle('ec-place-open', ecPlace.open && !!d);
+            if (!ecPlace.open || !d) { el.hidden = true; el.innerHTML = ''; return; }
+            const lay = ecPlaceLayout();
+            el.className = 'ec-place lay-' + lay;
+            const I = {
+                pin: '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>',
+                phone: '<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
+                web: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.95a15.7 15.7 0 0 0-1.38-3.56A8 8 0 0 1 18.9 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14a8.2 8.2 0 0 1 0-4h3.38a16.5 16.5 0 0 0 0 4zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A8 8 0 0 1 5.08 16zm2.95-8H5.08a8 8 0 0 1 4.33-3.56A15.7 15.7 0 0 0 8.03 8zM12 19.96A14.1 14.1 0 0 1 10.09 16h3.82A14.1 14.1 0 0 1 12 19.96zM14.34 14H9.66a14.7 14.7 0 0 1 0-4h4.68a14.7 14.7 0 0 1 0 4zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8 8 0 0 1-4.33 3.56zM16.36 14a16.5 16.5 0 0 0 0-4h3.38a8.2 8.2 0 0 1 0 4z"/></svg>',
+                clock: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>',
+                gps: '<svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A9 9 0 0 0 13 3.06V1h-2v2.06A9 9 0 0 0 3.06 11H1v2h2.06A9 9 0 0 0 11 20.94V23h2v-2.06A9 9 0 0 0 20.94 13H23v-2zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>',
+                plus: '<svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm11-2h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg>',
+                van: '<svg viewBox="0 0 24 24"><path d="M3 6h11v9h1.5l1.2-5H20l2 3v4h-1.5a2.5 2.5 0 0 1-5 0h-5a2.5 2.5 0 0 1-5 0H3zm15 9.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-11 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
+                maps: '<svg viewBox="0 0 24 24"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9a.5.5 0 0 0-.36.48V20.5a.5.5 0 0 0 .5.5l.16-.03L9 18.9l6 2.1 5.64-1.9a.5.5 0 0 0 .36-.48V3.5a.5.5 0 0 0-.5-.5zM15 19l-6-2.11V5l6 2.11z"/></svg>',
+                copy: '<svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></svg>'
+            };
+            const coords = isFinite(d.lat) && isFinite(d.lng) ? d.lat.toFixed(6) + ', ' + d.lng.toFixed(6) : '';
+            const open = d.biz && !d.loading ? ecPlaceOpenText(d.hours) : null;
+            const closedForGood = d.status === 'CLOSED_PERMANENTLY' ? 'Closed for good' : d.status === 'CLOSED_TEMPORARILY' ? 'Closed for now' : '';
+            const row = (icon, html, copy, what, cls) => '<div class="ecpl-row' + (cls ? ' ' + cls : '') + '"><span class="ecpl-ri">' + icon + '</span><span class="ecpl-rt">' + html + '</span>' +
+                (copy ? '<button type="button" class="ecpl-copy" data-copy="' + ecEsc(copy) + '" data-what="' + ecEsc(what) + '" title="Copy" aria-label="Copy ' + ecEsc(what) + '">' + I.copy + '</button>' : '') + '</div>';
+            let h = '';
+            if (lay === 'sheet') h += '<div class="ecpl-grab" data-act="grow"></div>';
+            h += '<button type="button" class="ecpl-x" data-act="close" aria-label="Close">&#10005;</button>';
+            // the photo: on top in the side panel; under the name and buttons in the phone sheet (like Google Maps)
+            let photo = '';
+            if (d.biz && lay !== 'card') {
+                photo = d.photo
+                    ? '<div class="ecpl-photo"><img src="' + ecEsc(d.photo) + '" alt="" referrerpolicy="no-referrer" onload="this.parentNode.classList.add(\'is-in\')">' +
+                      (d.photoBy && d.photoBy.name ? '<a class="ecpl-by" href="' + ecEsc(d.photoBy.uri || '#') + '" target="_blank" rel="noopener">Photo: ' + ecEsc(d.photoBy.name) + '</a>' : '') + '</div>'
+                    : (d.loading ? '<div class="ecpl-photo is-wait"></div>' : '');
+            }
+            if (lay === 'side') h += photo;
+            h += '<div class="ecpl-body">';
+            if (d.biz && lay === 'card' && d.photo) h += '<img class="ecpl-thumb" src="' + ecEsc(d.photo) + '" alt="" referrerpolicy="no-referrer">';
+            h += '<h3 class="ecpl-name">' + ecEsc(d.name || 'Dropped pin') + '</h3>';
+            if (d.loading) h += '<div class="ecpl-sub ecpl-wait">Getting the details from Google…</div>';
+            if (d.biz && !d.loading) {
+                if (isFinite(d.rating)) h += '<div class="ecpl-rate"><b>' + Number(d.rating).toFixed(1) + '</b> <span class="ecpl-stars">' + ecPlaceStars(Number(d.rating)) + '</span> <span class="ecpl-n">(' + Number(d.count || 0).toLocaleString('en-CA') + ')</span></div>';
+                if (d.type) h += '<div class="ecpl-sub">' + ecEsc(d.type) + '</div>';
+                if (closedForGood) h += '<div class="ecpl-open"><b class="no">' + closedForGood + '</b></div>';
+                else if (open) h += '<div class="ecpl-open"><b class="' + (open.open ? 'yes' : 'no') + '">' + (open.open ? 'Open' : 'Closed') + '</b> · ' + ecEsc(open.text) + '</div>';
+            }
+            if (!d.biz && !d.loading && d.addr && d.addr !== d.name) h += '<div class="ecpl-sub">' + ecEsc(d.addr) + '</div>';
+            // actions
+            h += '<div class="ecpl-acts">';
+            h += '<button type="button" class="ecpl-act is-main" data-act="vans">' + I.van + '<span>Van ETAs</span></button>';
+            if (d.phone) h += '<a class="ecpl-act" href="tel:' + ecEsc(d.phone.replace(/[^\d+]/g, '')) + '">' + I.phone + '<span>Call</span></a>';
+            if (d.web) h += '<a class="ecpl-act" href="' + ecEsc(d.web) + '" target="_blank" rel="noopener">' + I.web + '<span>Website</span></a>';
+            const mapsUrl = d.maps || (coords ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(coords) : '');
+            if (mapsUrl) h += '<a class="ecpl-act" href="' + ecEsc(mapsUrl) + '" target="_blank" rel="noopener">' + I.maps + '<span>Maps</span></a>';
+            h += '</div>';
+            if (lay === 'sheet') h += photo;
+            // details
+            h += '<div class="ecpl-rows">';
+            if (d.addr) h += row(I.pin, ecEsc(d.addr), d.addr, 'Address');
+            if (d.phone) h += row(I.phone, '<a href="tel:' + ecEsc(d.phone.replace(/[^\d+]/g, '')) + '">' + ecEsc(d.phone) + '</a>', d.phone, 'Phone number');
+            if (d.web && lay !== 'card') h += row(I.web, '<a href="' + ecEsc(d.web) + '" target="_blank" rel="noopener">' + ecEsc(d.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')) + '</a>');
+            const days = d.hours && Array.isArray(d.hours.weekdayDescriptions) ? d.hours.weekdayDescriptions : null;
+            if (days && days.length === 7) {
+                // Google lists Monday first; Brandon's today (0 = Sunday) -> index
+                const today = (ecWall(ecServerNow()).dow + 6) % 7;
+                const short = s => String(s).replace(/^(\w{3})\w*:/, '$1:');
+                if (lay === 'card') h += row(I.clock, ecEsc(short(days[today])));
+                else h += row(I.clock, '<button type="button" class="ecpl-hours" data-act="hours" aria-expanded="' + ecPlace.hoursOpen + '">' + ecEsc(short(days[today])) + ' <span>' + (ecPlace.hoursOpen ? '&#9650;' : '&#9660;') + '</span></button>' +
+                    (ecPlace.hoursOpen ? '<div class="ecpl-week">' + days.map((s, i) => '<div' + (i === today ? ' class="is-today"' : '') + '>' + ecEsc(s) + '</div>').join('') + '</div>' : ''), '', '', 'is-hours');
+            }
+            if (coords) h += row(I.gps, ecEsc(coords), coords, 'Coordinates', 'is-mono');
+            if (d.plus) h += row(I.plus, ecEsc(d.plus), d.plus, 'Plus code', 'is-mono');
+            h += '</div>';
+            if (d.err) h += '<div class="ecpl-sub">Google\'s business details could not be loaded right now.</div>';
+            // Google's credit for Places data (shown wherever Places details are shown)
+            h += '<div class="ecpl-attr">Details from <span class="ecpl-g">Google Maps</span></div>';
+            h += '</div>';
+            el.innerHTML = h;
+            el.hidden = false;
+            if (d.photo && d.biz && !el._ecPhotoCounted) { el._ecPhotoCounted = d.photo; ecTrackApi('places__photo', true); }
+            else if (el._ecPhotoCounted && el._ecPhotoCounted !== d.photo && d.photo) { el._ecPhotoCounted = d.photo; ecTrackApi('places__photo', true); }
+            ecPlacePlace();
+        }
+        // computer side panel: from under the search bar down to just above the driver cards
+        function ecPlacePlace() {
+            const el = ecPlaceEl(), wrap = document.getElementById('mainMapWrapper'), root = ecSearchEls().root;
+            if (!el || !wrap || !root) return;
+            const w = wrap.getBoundingClientRect();
+            const box = root.querySelector('.ec-search-box');
+            const top = Math.round((box ? box.getBoundingClientRect().bottom : w.top + 56) - w.top) + 8;
+            let bottom = 12;
+            const dock = document.getElementById('driverBadges');
+            if (dock && getComputedStyle(dock).position === 'absolute') bottom = Math.max(12, Math.round(w.bottom - dock.getBoundingClientRect().top) + 10);
+            wrap.style.setProperty('--ec-place-top', top + 'px');
+            wrap.style.setProperty('--ec-place-bottom', bottom + 'px');
+        }
+        window.addEventListener('resize', () => { if (ecPlace.open) ecPlaceRender(); });
+        (function ecPlaceWire() {
+            const el = ecPlaceEl();
+            if (!el) return;
+            el.addEventListener('click', ev => {
+                const c = ev.target.closest('.ecpl-copy');
+                if (c) { ecPlaceCopy(c.dataset.copy, c.dataset.what || 'Text'); return; }
+                const a = ev.target.closest('[data-act]');
+                if (!a) return;
+                const act = a.dataset.act;
+                if (act === 'close') ecPlaceClose();
+                else if (act === 'hours') { ecPlace.hoursOpen = !ecPlace.hoursOpen; ecPlaceRender(); }
+                else if (act === 'grow') el.classList.toggle('is-tall');
+                else if (act === 'vans') {
+                    const d = ecPlace.data;
+                    if (!d) return;
+                    if (!ecSearch.place && isFinite(d.lat)) ecSearchShow({ name: d.name, addr: d.addr, lat: d.lat, lng: d.lng }, false, true);
+                    ecPlaceClose();
+                    ecSearchOpenVans();
+                }
+            });
+            document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ecPlace.open) ecPlaceClose(); });
+            // shop / place icons on the main map: our panel instead of Google's small bubble
+            const hook = setInterval(() => {
+                if (!map) return;
+                clearInterval(hook);
+                map.addListener('click', ev => {
+                    if (!ev || !ev.placeId || ecPoints.adding || ecPoints.edit) return;
+                    ev.stop(); // no Google bubble
+                    const lat = ev.latLng ? ev.latLng.lat() : NaN, lng = ev.latLng ? ev.latLng.lng() : NaN;
+                    ecSearchShow({ name: 'Place', addr: '', lat, lng }, false, true);
+                    ecPlaceOpen({ name: '', addr: '', lat, lng }, ev.placeId);
+                    ecPlaceFetch(ev.placeId).then(d => {
+                        if (ecSearch.place && ecSearch.place.lat === lat) {
+                            ecSearch.place.name = d.name; ecSearch.place.addr = d.addr;
+                            const inp = ecSearchEls().input; if (inp) inp.value = d.name;
+                            ecSearchSyncClear();
+                        }
+                    }).catch(() => {});
+                });
+            }, 500);
         })();
 
         // ----- Long-press handling (mouse + touch) -----
