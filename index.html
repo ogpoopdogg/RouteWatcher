@@ -17682,6 +17682,7 @@
             const t = ' ' + words.join(' ') + ' ';
             const has = re => re.test(t);
             if (has(/ (help|what can i (say|ask)|commands?|what do i say) /)) return 'help';
+            if (ecVoiceIsAlert(words)) return 'alert';
             if (has(/ (dark mode|night mode) /)) return 'dark';
             if (has(/ (light mode|day mode) /)) return 'light';
             if (has(/ (hide|close) (the )?map /)) return 'hideMap';
@@ -17706,6 +17707,9 @@
 
         // Answers one question: { text, choices?: [{ label, q }], action?: fn }
         async function ecVoiceAnswer(raw) {
+            // "Alert me when Sheldon is 10 minutes from Brandon" (Android app): before dates and times are taken out
+            const alertAns = await ecVoiceAlertCommand(raw);
+            if (alertAns) return alertAns;
             // A day ("on November 1st, 2026") and times ("from 5 p.m. to 10 p.m.") are taken out first,
             // so their numbers aren't read as vehicle names
             const date = ecVoiceDate(raw);
@@ -17980,6 +17984,373 @@
             applyNicknameChange(id, value);
         }
 
+        // ----- Driver alerts by voice: "Alert me when Sheldon is 10 minutes away from Brandon" -----
+        // Everything the Alerts screen can do, said in your own words. The Alerts screen (and so this) only exists in the
+        // E&C GPS Android app for the alerts accounts (window.ecDriverAlerts, made by the DRIVER ALERTS script at the end).
+        //   Make:    "alert me when Sheldon is 10 minutes from Brandon", "let me know when 21 is within 5 km of the shop",
+        //            "notify me 15 minutes before van 10 gets to Virden", "ping me when Sheldon gets to Brandon" (= inside the
+        //            point's circle), "set an alert for Matt, half an hour from the shop", "1 hour 30 minutes", "800 metres"
+        //   Change:  "change Sheldon's alert to 20 minutes", "make it 5 km", "change the Brandon alert to Virden" / "to Matt"
+        //   On/off:  "turn off Sheldon's alert", "turn my alerts back on", "pause the Brandon alert"
+        //   Delete:  "delete Sheldon's alert", "remove all my alerts"
+        //   See:     "show my alerts", "what alerts do I have"
+        // The van can be a nickname, the vehicle name/number or the Time Clock name (same as every voice question); the place
+        // is a saved point by name, or the shop. After each one the Alerts screen opens with the alert lit up.
+        const EC_VA_UNITS = {
+            minute: 'min', minutes: 'min', min: 'min', mins: 'min', mn: 'min', hour: 'h', hours: 'h', hr: 'h', hrs: 'h',
+            km: 'km', kms: 'km', k: 'km', kilometre: 'km', kilometres: 'km', kilometer: 'km', kilometers: 'km', klick: 'km', klicks: 'km',
+            click: 'km', clicks: 'km', metre: 'm', metres: 'm', meter: 'm', meters: 'm', m: 'm', mile: 'mi', miles: 'mi'
+        };
+        // Command words, never part of a van or point name here ("alert" is close to "Albert")
+        const EC_VA_FILLER = new Set(('alert alerts notify notification notifications ping remind warn warning heads up let know tell text message ' +
+            'buzz set make create add new put give send turn switch shut on off enable disable activate reactivate deactivate pause resume restart ' +
+            'mute silence delete remove erase clear cancel get rid trash change update edit adjust modify move all every everything ' +
+            'within away out before after when once if as soon close closer near nearby around gets get arrives arrive arrived reaches reach ' +
+            'makes pulls into toward towards is are be being minute minutes min mins hour hours km kms kilometre kilometres kilometer kilometers ' +
+            'half one an a again back please show open see list view check read any have got that this these those its latest last newest ' +
+            'there his her their goes go comes come up more than less under about mine').split(' '));
+        const EC_VA_FOLLOW_MS = 3 * 60 * 1000; // "make it 3 km" counts as about the alert for this long after one
+        const EC_VA_SPLIT = ['from', 'of', 'to', 'at', 'near', 'around', 'reaches', 'reach', 'into', 'toward', 'towards', 'outside'];
+
+        function ecVoiceAlertsApi() {
+            const api = window.ecDriverAlerts;
+            return api && typeof api.ready === 'function' && api.ready() ? api : null;
+        }
+        // Words of the question with decimals kept ("2.5 km" -> "2p5", "km")
+        function ecVoiceAlertWords(raw) {
+            return ecVoiceNorm(String(raw || '').replace(/(\d)\.(\d)/g, '$1p$2'));
+        }
+        // The distance or drive time said: { mode: 'min' | 'km', value, start, end (word positions) },
+        // { bare: [positions of numbers said without a unit] } or null
+        function ecVoiceAlertAmount(w) {
+            const num = t => /^\d+(p\d+)?$/.test(t || '') ? Number(String(t).replace('p', '.')) : null;
+            const unit = t => (t && Object.prototype.hasOwnProperty.call(EC_VA_UNITS, t)) ? EC_VA_UNITS[t] : null;
+            const andHalf = i => w[i] === 'and' && w[i + 1] === 'a' && w[i + 2] === 'half';
+            const bare = [];
+            for (let i = 0; i < w.length; i++) {
+                let n = null, u = null, j = i + 1;
+                const glued = /^(\d+(?:p\d+)?)([a-z]+)$/.exec(w[i]); // "10km", "15mins"
+                if (w[i] === 'half' && (w[i + 1] === 'an' || w[i + 1] === 'a') && unit(w[i + 2]) === 'h') { n = 0.5; u = 'h'; j = i + 3; }
+                else if (w[i] === 'half' && unit(w[i + 1]) === 'h') { n = 0.5; u = 'h'; j = i + 2; }
+                else if (glued && unit(glued[2])) { n = num(glued[1]); u = unit(glued[2]); }
+                else {
+                    n = num(w[i]);
+                    if (n === null && (w[i] === 'a' || w[i] === 'an') && unit(w[i + 1])) n = 1; // "an hour", "a kilometre"
+                    if (n === null) continue;
+                    if (andHalf(j)) { n += 0.5; j += 3; } // "1 and a half hours"
+                    u = unit(w[j]);
+                    if (!u) { if (num(w[i]) !== null) bare.push(i); continue; }
+                    j++;
+                }
+                if (u === 'h' && andHalf(j)) { n += 0.5; j += 3; } // "an hour and a half"
+                let min = u === 'h' ? n * 60 : u === 'min' ? n : null;
+                if (u === 'h') { // "1 hour 30 minutes", "an hour and 15 minutes"
+                    const k = w[j] === 'and' ? j + 1 : j;
+                    const extra = num(w[k]);
+                    if (extra !== null && unit(w[k + 1]) === 'min') { min += extra; j = k + 2; }
+                }
+                const value = min !== null ? min : u === 'm' ? n / 1000 : u === 'mi' ? n * 1.609344 : n;
+                return { mode: min !== null ? 'min' : 'km', value: Math.round(value * 10) / 10, start: i, end: j };
+            }
+            return bare.length ? { bare: bare } : null;
+        }
+        // Is this about driver alerts?
+        function ecVoiceIsAlert(w) {
+            const t = ' ' + w.join(' ') + ' ';
+            if (/ (alert|alerts|notify|notification|notifications|ping|remind|warn) /.test(t) || / heads up /.test(t) || / let me know /.test(t)) return true;
+            const a = ecVoiceAlertAmount(w);
+            if (/ (tell|text|message|buzz) me (when|once|if|as soon as) /.test(t)) return !!(a && a.mode);
+            // Right after an alert command: "make it 3 km", "turn it off", "delete that one", "change it to Virden"
+            if (Date.now() - (ecVoice.alertAt || 0) < EC_VA_FOLLOW_MS && / (it|that|them|this one|that one) /.test(t) &&
+                ((a && a.mode) || / (turn|switch|delete|remove|cancel|pause|change|make|set) /.test(t))) return true;
+            return false;
+        }
+        // Where a van's name sits in the words: { at, len } (to leave it out when looking for the place)
+        function ecVoiceNameSpan(w, id) {
+            let best = { s: 0, at: -1, len: 0 };
+            ecVoiceNamesFor(id).forEach(n => {
+                const m = ecVoicePhraseMatch(w, n.w);
+                if (m.s > best.s || (m.s === best.s && m.s > 0 && n.w.length > best.len)) best = { s: m.s, at: m.at, len: n.w.length };
+            });
+            return best;
+        }
+        // How well a place name is in the words. Everyday words are left out of the name ("Brandon Shop" -> brandon), unless
+        // that leaves nothing ("Shop"); saying the whole name ("Brandon shop") beats a shorter point that is only part of it.
+        function ecVoicePlaceScore(w, name) {
+            const full = ecVoiceNorm(name);
+            let core = full.filter(x => !EC_VOICE_STOP.has(x));
+            if (!core.length) core = full;
+            if (!core.length) return 0;
+            const s = ecVoicePhraseScore(w, core);
+            if (s < 0.8) return 0;
+            return s + (full.length > core.length && ecVoicePhraseScore(w, full) >= 0.8 ? 0.1 + full.length * 0.01 : core.length * 0.01);
+        }
+        // A saved point (or the shop) named in the words: { name, lat, lng, radius } or null
+        function ecVoiceAlertPoint(w) {
+            let best = null;
+            (typeof ecPointsSorted === 'function' ? ecPointsSorted() : []).forEach(p => {
+                const s = ecVoicePlaceScore(w, p.name);
+                if (s && (!best || s > best.s)) best = { s: s, name: p.name, lat: p.lat, lng: p.lng, radius: p.radius };
+            });
+            if (best) return best;
+            if (w.some(x => ['shop', 'office', 'depot', 'base', 'yard'].includes(x))) {
+                const sh = ecVoiceShop();
+                return { name: 'the shop', lat: sh.lat, lng: sh.lng, radius: START_POINT_RADIUS_M, shop: true };
+            }
+            return null;
+        }
+        // The van named in the words: { id } | { ask: [ids] } | null
+        function ecVoiceAlertDriver(w) {
+            const found = ecVoiceFindDrivers(w.filter(x => !EC_VA_FILLER.has(x) || x === 'van'));
+            if (!found.length) return null;
+            const top = found[0];
+            const close = found.filter(f => f.id !== top.id && f.at === top.at && top.score - f.score < 0.05 && f.score < 1);
+            if (top.score < 1 && close.length) return { ask: [top.id].concat(close.map(f => f.id)).slice(0, 4) };
+            return { id: top.id };
+        }
+        // "10 minutes driving", "1 hour 30 minutes driving", "2.5 km"
+        function ecVoiceAlertLimit(mode, value) {
+            if (mode !== 'min') return value + ' km';
+            const h = Math.floor(value / 60), m = Math.round((value - h * 60) * 10) / 10;
+            const hs = h ? h + (h === 1 ? ' hour' : ' hours') : '';
+            const ms = m ? m + (m === 1 ? ' minute' : ' minutes') : '';
+            return (hs && ms ? hs + ' ' + ms : hs || ms) + ' driving';
+        }
+        function ecVoiceAlertText(a) {
+            return ecVoiceLabel(a.driverId) + ', within ' + ecVoiceAlertLimit(a.mode, Number(a.value)) + ' of ' + a.pointName;
+        }
+
+        // Returns an answer { text, choices } for an alerts question, or null when it isn't one
+        async function ecVoiceAlertCommand(raw, forcedId) {
+            const all = ecVoiceAlertWords(raw);
+            if (!forcedId && !ecVoiceIsAlert(all)) return null;
+            if (!window.ecDriverAlerts) {
+                return { text: 'Driver alerts are made in the E&C GPS Android app. Ask me there and I\'ll set it up.' };
+            }
+            const api = ecVoiceAlertsApi();
+            if (!api) return { text: 'Driver alerts aren\'t turned on for this account.' };
+            ecVoice.alertPrevAt = ecVoice.alertAt || 0; // when the command before this one was
+            ecVoice.alertAt = Date.now();
+            await Promise.all([ecVoiceLoadClaims(), ecVoiceLoadShop()]);
+            const t = ' ' + all.join(' ') + ' ';
+            const amount = ecVoiceAlertAmount(all);
+            const amt = amount && amount.mode ? amount : null;
+            const w = amt ? all.slice(0, amt.start).concat(all.slice(amt.end)) : all.slice(); // the words without the amount
+            const again = extra => () => ecVoiceAlertCommand(raw + ' ' + extra, forcedId);
+
+            let action = 'create';
+            if (/ (delete|remove|erase|clear|cancel|trash) /.test(t) || / get rid of /.test(t)) action = 'del';
+            else if (/ (turn|switch|shut|put) (\w+ ){0,5}?off /.test(t) || / (disable|deactivate|pause|mute|silence) /.test(t)) action = 'off';
+            else if (/ (turn|switch|put) (\w+ ){0,5}?on /.test(t) || / (enable|reactivate|activate|resume|restart) /.test(t) || / back on /.test(t)) action = amt ? 'create' : 'on';
+            else if (/ (change|update|edit|adjust|modify|move) /.test(t) || / (set|make) (?!a |an |new |me |up )(\w+ ){1,3}?alerts? to /.test(t) ||
+                / make (it|that|this|the|my|his|her|their) /.test(t)) action = 'change';
+            else if (/ (show|open|see|list|view|check|read|what|which|how many|any|do i have) /.test(t) && !amt) action = 'list';
+
+            if (action === 'create') return ecVoiceAlertCreate(raw, api, w, amt, amount, forcedId, again);
+            return ecVoiceAlertManage(api, action, all, forcedId);
+        }
+
+        function ecVoiceAlertCreate(raw, api, w, amt, amount, forcedId, again) {
+            // Split at the last "from / of / to / at ...": the van comes before it, the place after it
+            let cut = -1;
+            w.forEach((x, i) => { if (EC_VA_SPLIT.includes(x)) cut = i; });
+            const head = cut > 0 ? w.slice(0, cut) : w;
+            const tail = cut >= 0 ? w.slice(cut + 1) : [];
+            let id = forcedId || null;
+            if (!id) {
+                let d = ecVoiceAlertDriver(head);
+                if (!d && cut >= 0) d = ecVoiceAlertDriver(w);
+                if (d && d.ask) {
+                    return { text: 'Which one: ' + d.ask.map(ecVoiceLabel).join(' or ') + '?',
+                        choices: d.ask.map(x => ({ label: ecVoiceLabel(x), then: () => ecVoiceAlertCommand(raw, x) })) };
+                }
+                if (d) id = d.id;
+                else if (w.some(x => ['he', 'she', 'they', 'him', 'her', 'them'].includes(x)) && ecVoice.lastId && ecVoiceDriver(ecVoice.lastId)) id = ecVoice.lastId;
+            }
+            // The place: after the split word first, then anywhere except where the van's name is
+            let point = tail.length ? ecVoiceAlertPoint(tail) : null;
+            if (!point) {
+                const span = id ? ecVoiceNameSpan(w, id) : { at: -1, len: 0 };
+                point = ecVoiceAlertPoint(span.at >= 0 ? w.slice(0, span.at).concat(w.slice(span.at + span.len)) : w);
+            }
+            if (!id && !point && !amt) return ecVoiceAlertManage(api, 'list', w, null); // "alerts", "any alerts?"
+            if (!id) {
+                const ids = ecVoiceAllIds().sort((a, b) => (ecVoiceStatus(a) === 'online' ? 0 : 1) - (ecVoiceStatus(b) === 'online' ? 0 : 1)).slice(0, 6);
+                return { text: 'Which van should I watch? Say it like "alert me when Sheldon is 10 minutes from ' + (point ? point.name : 'Brandon') + '".',
+                    choices: ids.map(x => ({ label: ecVoiceLabel(x), then: () => ecVoiceAlertCommand(raw, x) })) };
+            }
+            ecVoice.lastId = id;
+            if (!point) {
+                const pts = (typeof ecPointsSorted === 'function' ? ecPointsSorted() : []).slice(0, 8);
+                return { text: 'Which saved point, or the shop, for ' + ecVoiceLabel(id) + '?',
+                    choices: pts.map(p => ({ label: p.name, then: again('from ' + p.name) }))
+                        .concat([{ label: 'The shop', then: again('from the shop') }]) };
+            }
+            let mode, value, arrive = false;
+            if (amt) { mode = amt.mode; value = amt.value; }
+            else if (/ (gets? (to|back|there|into|in)|arrives?|arrived|reach|reaches|makes it|pulls? (in|into)|is at|enters|is back|back at|gets) /.test(' ' + w.join(' ') + ' ')) {
+                // "when Sheldon gets to Brandon": inside the point's circle
+                mode = 'km'; value = Math.max(0.1, Math.round(ecPointRadius(point.radius) / 100) / 10); arrive = true;
+            } else if (amount && amount.bare) {
+                // a number said without minutes or km (and not the van's own number): ask which
+                const vs = ecVoiceNameSpan(w, id);
+                const at = amount.bare.find(i => !(vs.at >= 0 && i >= vs.at && i < vs.at + vs.len));
+                const n = at === undefined ? 0 : Number(String(w[at]).replace('p', '.'));
+                if (n > 0) {
+                    return { text: n + ' minutes driving, or ' + n + ' km?',
+                        choices: [{ label: n + ' minutes driving', then: again('within ' + n + ' minutes') }, { label: n + ' km', then: again('within ' + n + ' km') }] };
+                }
+            }
+            if (!mode) {
+                return { text: 'How close to ' + point.name + '? Say minutes driving or km.',
+                    choices: [5, 10, 15, 30].map(v => ({ label: v + ' min', then: again('within ' + v + ' minutes') }))
+                        .concat([5, 10].map(v => ({ label: v + ' km', then: again('within ' + v + ' km') }))) };
+            }
+            if (!(value > 0)) return { text: 'That needs to be more than zero.' };
+            if (mode === 'min' && value > 1440) return { text: 'Drive time alerts go up to 24 hours (1440 minutes).' };
+            if (mode === 'km' && value > 2000) return { text: 'Distance alerts go up to 2000 km.' };
+            const pName = String(point.name).slice(0, 60);
+            const same = api.list().find(([, a]) => a.driverId === id && String(a.pointName || '').toLowerCase() === pName.toLowerCase() &&
+                a.mode === mode && Number(a.value) === value);
+            const what = ecVoiceLabel(id) + (arrive ? ' gets to ' + pName : ' is within ' + ecVoiceAlertLimit(mode, value) + ' of ' + pName);
+            ecVoice.alertIds = same ? [same[0]] : [];
+            if (same && same[1].on === true) {
+                api.show([same[0]], 'Already on.');
+                return { text: 'You already have that alert on: ' + what + '.' };
+            }
+            if (same) {
+                api.setOn(same[0], true);
+                api.show([same[0]], 'Turned back on.');
+                return { text: 'Turned your alert back on. You\'ll get a notification when ' + what + '.' };
+            }
+            const newId = api.create({ driverId: id, pointName: pName, lat: point.lat, lng: point.lng, mode: mode, value: value });
+            if (!newId) return { text: 'I couldn\'t save the alert. Check the connection and try again.' };
+            ecVoice.alertIds = [newId];
+            api.show([newId], 'Made by voice: ' + what + '.');
+            return { text: 'Alert on. You\'ll get a notification when ' + what + '.' };
+        }
+
+        // Change, turn on or off, delete or list existing alerts
+        function ecVoiceAlertManage(api, action, all, forcedId) {
+            const mine = api.list(); // newest first: [[id, alert]]
+            if (!mine.length) {
+                api.show([], '');
+                return { text: action === 'list' ? 'You have no driver alerts yet. Say something like "alert me when Sheldon is 10 minutes from Brandon".' : 'You have no driver alerts yet.' };
+            }
+            // For a change, what comes after the last "to" is the new setting: "change Sheldon's 10 minute alert to 20 minutes"
+            let pickAll = all, afterAll = [];
+            if (action === 'change') {
+                const k = all.lastIndexOf('to');
+                if (k >= 0) { pickAll = all.slice(0, k); afterAll = all.slice(k + 1); }
+            }
+            const cutAmt = ws => {
+                const a = ecVoiceAlertAmount(ws);
+                return a && a.mode ? { a: a, rest: ws.slice(0, a.start).concat(ws.slice(a.end)) } : { a: null, rest: ws };
+            };
+            let target = cutAmt(pickAll), newer = cutAmt(afterAll);
+            if (action === 'change' && !afterAll.length && target.a) { newer = target; target = { a: null, rest: target.rest }; } // "make it 5 km"
+            const amt = target.a;
+            const filterWords = target.rest.filter(x => !EC_VA_FILLER.has(x) || x === 'van');
+            // Which alerts: by van, by place, by amount (not for a change, where the amount is the new one)
+            let list = mine;
+            let byDriver = forcedId || null;
+            if (!byDriver) {
+                // a van with alerts first; a van named that has none finds nothing (never the wrong alert)
+                const ids = new Set(mine.map(([, a]) => a.driverId));
+                const found = ecVoiceFindDrivers(filterWords);
+                const withAlerts = found.filter(f => ids.has(f.id));
+                if (withAlerts.length) byDriver = withAlerts[0].id;
+                else if (found.length && !found[0].weak) byDriver = found[0].id;
+            }
+            if (byDriver) list = list.filter(([, a]) => a.driverId === byDriver);
+            const span = byDriver ? ecVoiceNameSpan(filterWords, byDriver) : { at: -1, len: 0 };
+            const placeWords = span.at >= 0 ? filterWords.slice(0, span.at).concat(filterWords.slice(span.at + span.len)) : filterWords;
+            let bestPlace = 0;
+            const scored = list.map(([id, a]) => [id, a, ecVoicePlaceScore(placeWords, a.pointName || '')]);
+            scored.forEach(x => { if (x[2] > bestPlace) bestPlace = x[2]; });
+            if (bestPlace) list = scored.filter(x => x[2] === bestPlace).map(x => [x[0], x[1]]);
+            if (amt) {
+                const exact = list.filter(([, a]) => a.mode === amt.mode && Number(a.value) === amt.value);
+                if (exact.length) list = exact;
+            }
+            if (action === 'on') { const off = list.filter(([, a]) => a.on !== true); if (off.length) list = off; }
+            if (action === 'off') { const on = list.filter(([, a]) => a.on === true); if (on.length) list = on; }
+            const t = ' ' + all.join(' ') + ' ';
+            const many = / (all|every|everything|alerts|them|both) /.test(t);
+            const named = byDriver || bestPlace || amt;
+
+            if (action === 'list') {
+                const show = named ? list : mine;
+                const on = show.filter(([, a]) => a.on === true), off = show.filter(([, a]) => a.on !== true);
+                api.show(show.map(([id]) => id), '');
+                if (!show.length) return { text: 'I couldn\'t find ' + (byDriver ? 'an alert for ' + ecVoiceLabel(byDriver) : 'an alert like that') + '. Here are your alerts.' };
+                let text = 'You have ' + show.length + (show.length === 1 ? ' alert' : ' alerts') + (named ? ' like that' : '') + '.';
+                if (on.length) text += ' On: ' + on.map(([, a]) => ecVoiceAlertText(a)).join('; ') + '.';
+                if (off.length) text += ' Off: ' + off.map(([, a]) => ecVoiceAlertText(a)).join('; ') + '.';
+                return { text: text };
+            }
+            if (!list.length) {
+                api.show([], '');
+                return { text: 'I couldn\'t find ' + (byDriver ? 'an alert for ' + ecVoiceLabel(byDriver) : 'that alert') + '. Here are your alerts.' };
+            }
+            if (list.length > 1 && !many) {
+                if (/ (it|that|this|last|latest|newest) /.test(t)) {
+                    // "it" = the alert the last voice command was about (a few minutes ago), else the newest
+                    const recent = Date.now() - (ecVoice.alertPrevAt || 0) < EC_VA_FOLLOW_MS ? (ecVoice.alertIds || []) : [];
+                    const hit = list.filter(([id]) => recent.includes(id));
+                    list = hit.length ? hit : [list[0]];
+                }
+                else {
+                    return { text: 'Which alert?', choices: list.slice(0, 4).map(([id, a]) => ({
+                        label: ecVoiceAlertText(a), then: () => ecVoiceAlertDo(api, action, [[id, a]], newer) })) };
+                }
+            }
+            return ecVoiceAlertDo(api, action, list, newer);
+        }
+        function ecVoiceAlertDo(api, action, list, newer) {
+            const ids = list.map(([id]) => id);
+            ecVoice.alertIds = action === 'del' ? [] : ids;
+            const n = list.length;
+            const one = n === 1 ? ecVoiceAlertText(list[0][1]) : '';
+            if (action === 'del') {
+                const names = list.map(([, a]) => ecVoiceAlertText(a));
+                ids.forEach(id => api.remove(id));
+                api.show([], n === 1 ? 'Deleted: ' + names[0] + '.' : 'Deleted ' + n + ' alerts.');
+                return { text: n === 1 ? 'Deleted the alert for ' + names[0] + '.' : 'Deleted ' + n + ' alerts.' };
+            }
+            if (action === 'on' || action === 'off') {
+                ids.forEach(id => api.setOn(id, action === 'on'));
+                api.show(ids, 'Turned ' + action + ' by voice' + (n === 1 ? ': ' + one : ': ' + n + ' alerts') + '.');
+                return { text: (n === 1 ? 'Turned ' + action + ' the alert for ' + one : 'Turned ' + action + ' ' + n + ' alerts') + '.' };
+            }
+            // Change: a new amount, place and/or van (from the words after "to", or the amount said anywhere)
+            const upd = {};
+            const newAmt = newer.a;
+            if (newAmt) {
+                if (newAmt.mode === 'min' && newAmt.value > 1440) return { text: 'Drive time alerts go up to 24 hours (1440 minutes).' };
+                if (newAmt.mode === 'km' && newAmt.value > 2000) return { text: 'Distance alerts go up to 2000 km.' };
+                if (!(newAmt.value > 0)) return { text: 'That needs to be more than zero.' };
+                upd.mode = newAmt.mode; upd.value = newAmt.value;
+            }
+            const rest = newer.rest.filter(x => !EC_VA_FILLER.has(x));
+            if (rest.length) {
+                const place = ecVoiceAlertPoint(rest);
+                if (place) { upd.pointName = String(place.name).slice(0, 60); upd.lat = place.lat; upd.lng = place.lng; }
+                else {
+                    const d = ecVoiceAlertDriver(rest);
+                    if (d && d.id) upd.driverId = d.id;
+                }
+            }
+            if (!Object.keys(upd).length) {
+                api.show(ids, '');
+                return { text: 'What should it change to? Say it like "change ' + (n === 1 ? 'the alert' : 'them') + ' to 20 minutes", "to 5 km" or "to Virden".' };
+            }
+            ids.forEach(id => api.change(id, upd));
+            const after1 = n === 1 ? ecVoiceAlertText(Object.assign({}, list[0][1], upd)) : '';
+            api.show(ids, n === 1 ? 'Changed by voice: ' + after1 + '.' : '');
+            return { text: n === 1 ? 'Changed. The alert is now ' + after1 + ', and it\'s on.' : 'Changed ' + n + ' alerts, and they\'re on.' };
+        }
+
         // ----- "Show track for Sheldon": open the driver window and press Show Track -----
         // Today: From/To are the punch in the driver window already finds in the Time Clock (or Workday hours).
         // "Yesterday": the first punch in yesterday on this GPS, plus 12 hours (or yesterday's Workday hours).
@@ -18173,6 +18544,11 @@
                 b.addEventListener('click', e => {
                     e.stopPropagation();
                     if (ch.run) { ch.run(); ecVoiceShow('Undone.'); return; }
+                    if (ch.then) { // a follow-up answer ("Which van?" -> the alert is made)
+                        Promise.resolve().then(ch.then).then(a => { if (a && a.text) ecVoiceShow(a.text, a.choices); })
+                            .catch(err => { console.warn('Voice step failed:', err); ecVoiceShow('Something went wrong. Please try again.'); });
+                        return;
+                    }
                     ecVoiceAsk([ch.q], ch.id, ch.intent);
                 });
                 box.appendChild(b);
@@ -18320,7 +18696,9 @@
             const v = vId ? String(ecVoiceDriver(vId).name).trim() : '21';
             return 'You can ask: Where is ' + p + '? Where\'s ' + v + '? How far is ' + p + ' from the shop? How long until ' + p +
                 ' gets to the shop? Who\'s closest to me? Who\'s online? Who\'s driving ' + v + '? Show track for ' + p +
-                ' from 5 PM to 10 PM on November 1st. ' + v + ' nickname ' + p + '. Open ' + p + '.';
+                ' from 5 PM to 10 PM on November 1st. ' + v + ' nickname ' + p + '. Open ' + p + '.' +
+                (ecVoiceAlertsApi() ? ' Alert me when ' + p + ' is 10 minutes from ' + ((typeof ecPointsSorted === 'function' && ecPointsSorted()[0]) ? ecPointsSorted()[0].name : 'the shop') +
+                    '. Turn off ' + p + '\'s alert. Show my alerts.' : '');
         }
         document.addEventListener('click', function(e) {
             const c = ecVoiceEl('ecVoiceCaption');
@@ -18414,6 +18792,8 @@
         // Everything in this block runs ONLY inside the E&C GPS Android app (android-app/ folder, built with
         // Capacitor, which opens this same page). In a browser or an installed PWA it stops at the first line and
         // the page is exactly as before.
+        // Voice: "alert me when Sheldon is 10 minutes from Brandon", "turn off Sheldon's alert", "make it 5 km" ... use
+        // window.ecDriverAlerts below (see ecVoiceAlertCommand) and open this list with the alert lit up.
         // In the app: a bell beside the saved points pin opens "Driver alerts": pick a van, a saved point and
         // "km away" or "minutes driving", switch it on, and the phone gets a notification when the van is inside
         // it, even with the app closed. The server checks once a minute (gps-functions driverAlerts + alerts.js).
@@ -18435,7 +18815,8 @@
             const MIN_CHOICES = [15, 30, 60, 120];
             const st = {
                 open: false, form: false, uid: null, token: null, perm: 'unknown', alerts: {}, ref: null,
-                draft: { driverId: '', pointId: '', mode: 'km', value: 50 }, msgTimer: null
+                draft: { driverId: '', pointId: '', mode: 'km', value: 50 }, msgTimer: null,
+                flash: {}, note: null // alerts lit up and the line under them, after a voice command
             };
 
             const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18464,6 +18845,10 @@
                 #dispatch-map .ec-alerts-btn { position: relative; }
                 #dispatch-map .ec-alerts-btn .eca-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #2ee66b; box-shadow: 0 0 0 2px #111; }
                 body.ec-alerts-open .ec-voice-btn, body.ec-alerts-open .ec-voice-caption { display: none; }
+                #ecAlertsPanel .eca-row.is-new, body.light-mode #ecAlertsPanel .eca-row.is-new { border-color: #f7c948; box-shadow: 0 0 0 2px rgba(247, 201, 72, 0.45); animation: ecaFlash 0.9s ease-in-out 3; }
+                body.light-mode #ecAlertsPanel .eca-row.is-new { border-color: #d9a800; }
+                @keyframes ecaFlash { 50% { background: rgba(247, 201, 72, 0.22); } }
+                @media (prefers-reduced-motion: reduce) { #ecAlertsPanel .eca-row.is-new { animation: none; } }
                 #ecAlertsPanel .eca-notice { flex: none; margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(247, 201, 72, 0.5); background: rgba(247, 201, 72, 0.1); font-size: 13.5px; line-height: 1.35; }
                 #ecAlertsPanel .eca-notice button { margin-top: 8px; height: 36px; padding: 0 14px; border-radius: 9px; border: none !important; background: #f7c948 !important; color: #111 !important; font-weight: 800; font-size: 14px; }
                 #ecAlertsPanel .eca-form { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -18567,13 +18952,15 @@
                     '<h3>Driver alerts</h3><button type="button" class="ecp-close" data-act="close" aria-label="Close driver alerts" title="Close">✕</button></div>';
                 panel.classList.toggle('is-form', st.form);
                 if (st.form) { panel.innerHTML = head + noticeHtml() + formHtml() + '<div class="ecp-msg" id="ecaMsg"></div>'; return; }
+                const now = Date.now();
+                const note = st.note && st.note.until > now ? st.note.text : '';
                 const rows = myAlerts();
                 let list = '';
                 if (!rows.length) list = '<div class="ecp-empty">No alerts yet. Press New alert, pick a van and a saved point, and this phone gets a notification when the van gets close.</div>';
                 rows.forEach(([id, a]) => {
                     const s = statusLine(a);
                     const limit = a.mode === 'min' ? a.value + ' min drive' : a.value + ' km';
-                    list += '<div class="eca-row' + (a.on === true ? ' is-live' : '') + '" data-id="' + esc(id) + '">' +
+                    list += '<div class="eca-row' + (a.on === true ? ' is-live' : '') + ((st.flash[id] || 0) > now ? ' is-new' : '') + '" data-id="' + esc(id) + '">' +
                         '<div class="eca-txt"><div class="eca-t">' + esc(driverShort(a.driverId, a.driverLabel)) + ' · within ' + esc(limit) + ' of ' + esc(a.pointName) + '</div>' +
                         '<div class="eca-s ' + s.cls + '">' + esc(s.text) + '</div></div>' +
                         '<button type="button" class="eca-sw" role="switch" aria-checked="' + (a.on === true) + '" data-act="toggle" aria-label="Alert on or off"></button>' +
@@ -18581,7 +18968,7 @@
                 });
                 panel.innerHTML = head + noticeHtml() +
                     '<button type="button" class="ecp-new" data-act="new"><span>+</span>New alert</button>' +
-                    '<div class="ecp-list">' + list + '</div><div class="ecp-msg" id="ecaMsg"></div>';
+                    '<div class="ecp-list">' + list + '</div><div class="ecp-msg" id="ecaMsg">' + esc(note) + '</div>';
             }
 
             function formHtml() {
@@ -18645,7 +19032,9 @@
             function toggle(id) {
                 const a = st.alerts[id];
                 if (!a) return;
-                const on = a.on !== true;
+                setOn(id, a.on !== true);
+            }
+            function setOn(id, on) {
                 // Turning it back on starts fresh: the last result and drive time are cleared
                 const upd = on ? { on: true, firedAt: null, firedTitle: null, sentTo: null, lastRouteAt: null, lastMin: null, lastError: null } : { on: false };
                 db.ref(ALERTS + '/' + id).update(upd).catch(err => { console.warn('Alert switch failed:', err); msg('Could not change the alert. Try again.'); });
@@ -18654,6 +19043,48 @@
 
             function del(id) {
                 db.ref(ALERTS + '/' + id).remove().catch(err => { console.warn('Alert delete failed:', err); msg('Could not delete the alert. Try again.'); });
+            }
+
+            // ----- For voice commands ("alert me when Sheldon is 10 minutes from Brandon", see ecVoiceAlertCommand) -----
+            window.ecDriverAlerts = {
+                ready: () => !!st.uid,
+                list: () => myAlerts(), // newest first: [[id, alert]]
+                // { driverId, pointName, lat, lng, mode, value } -> the new alert's id (saved like the New alert form)
+                create: function (a) {
+                    if (!st.uid || !drivers || !drivers[a.driverId]) return null;
+                    const ref = db.ref(ALERTS).push();
+                    ref.set({
+                        uid: st.uid, driverId: a.driverId, driverLabel: driverShort(a.driverId), pointName: String(a.pointName).slice(0, 60),
+                        lat: a.lat, lng: a.lng, mode: a.mode, value: a.value, on: true,
+                        createdAt: firebase.database.ServerValue.TIMESTAMP
+                    }).catch(err => { console.warn('Alert save failed:', err); showNote([], 'Could not save the alert. Check the connection and try again.'); });
+                    askPermission();
+                    return ref.key;
+                },
+                setOn: function (id, on) { if (st.alerts[id]) { setOn(id, on); if (on) askPermission(); } },
+                // New amount, place and/or van; the alert is switched on and starts fresh
+                change: function (id, upd) {
+                    if (!st.alerts[id]) return;
+                    const u = Object.assign({}, upd, { on: true, firedAt: null, firedTitle: null, sentTo: null, lastRouteAt: null, lastMin: null, lastKm: null, lastError: null });
+                    if (upd.driverId) u.driverLabel = driverShort(upd.driverId);
+                    db.ref(ALERTS + '/' + id).update(u).catch(err => { console.warn('Alert change failed:', err); showNote([], 'Could not change the alert. Try again.'); });
+                    askPermission();
+                },
+                remove: function (id) { if (st.alerts[id]) del(id); },
+                show: function (ids, text) { showNote(ids, text); }
+            };
+            // Opens the list (not the form), lights up these alerts for 8 seconds and shows the line under them
+            function showNote(ids, text) {
+                const until = Date.now() + 8000;
+                st.flash = {}; // only the alerts of this command light up
+                (ids || []).forEach(id => { st.flash[id] = until; });
+                st.note = text ? { text: text, until: until } : null;
+                if (!st.open) openPanel();
+                st.form = false;
+                render();
+                const row = ids && ids.length ? panel.querySelector('.eca-row.is-new') : null;
+                if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+                setTimeout(() => { if (st.open && !st.form) render(); }, 8100);
             }
 
             panel.addEventListener('click', function (e) {
