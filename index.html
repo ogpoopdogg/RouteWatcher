@@ -6680,6 +6680,7 @@
         .ecpr-fchip.on { border-color: #6366f1; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; }
         .ecpr-fchip-n { font-size: 11px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: rgba(148, 163, 184, .22); }
         .ecpr-fchip.on .ecpr-fchip-n { background: rgba(255, 255, 255, .25); }
+        .ecpr-fchip.is-zero:not(.on) { opacity: .55; }
         .ecpr-fempty { font-size: 12.5px; color: var(--muted); }
         .ecpr-fsort { display: flex; align-items: center; gap: 10px; }
         .ecpr-fsort label { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; color: var(--text); }
@@ -12694,6 +12695,7 @@
         // and a day that lands on Saturday or Sunday moves to Monday (no weekend deliveries; Justin, Dec 16 2026).
         // List shows the stops under the route; Map draws it on this tab's own map (made the first time Map is pressed).
         const EC_PR_FIRST_DAY = '2026-11-13';
+        const EC_PR_DB_URL = 'https://eandccourier-36fcc-default-rtdb.firebaseio.com'; // same as databaseURL above
         const EC_PR_NEXT_DAY_FROM_HOUR = 12;
         const EC_PR_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6', '#f97316', '#6366f1', '#84cc16'];
         const ecPr = { mode: 'delivery', drvSel: [], f: null, drivers: null, results: [], seq: 0, loaded: false, quick: 0, openList: {}, shownId: null,
@@ -12740,14 +12742,31 @@
             for (const [id, drv] of Object.entries(drivers || {})) {
                 const nick = getDriverNickname(id).toLowerCase();
                 const first = String((drv && drv.name) || '').trim().split(/\s+/)[0].toLowerCase();
-                if ((nick && nick === key) || (first && first === key)) return (drv && drv.color) || EC_PR_COLORS[i % EC_PR_COLORS.length];
+                if ((nick && nick === key.toLowerCase()) || (first && first === key.toLowerCase())) return (drv && drv.color) || EC_PR_COLORS[i % EC_PR_COLORS.length];
             }
             return EC_PR_COLORS[i % EC_PR_COLORS.length];
         }
         // Route Planner drivers (its Settings) and anyone with a stop list
+        // Every driver with a saved route: the names under route_history (keys only, read with the database's REST
+        // "shallow" option so no route is downloaded), plus Route Planner's Settings drivers. Before Dec 17 2026 this used
+        // only Settings drivers and stop lists, so a driver who saved routes but wasn't in either was missing (Justin).
+        async function ecPrHistoryKeys() {
+            const user = auth.currentUser;
+            if (!user) return [];
+            const token = await user.getIdToken();
+            const res = await fetch(EC_PR_DB_URL + '/developer/route_planner/route_history.json?shallow=true&auth=' + encodeURIComponent(token));
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            return data && typeof data === 'object' ? Object.keys(data) : [];
+        }
         async function ecPrLoadDrivers() {
-            const keys = new Set(Object.keys(ecContactLists || {}));
+            const keys = new Set();
             const names = {};
+            try { (await ecPrHistoryKeys()).forEach(k => keys.add(k)); }
+            catch (e) {
+                console.warn('Past routes: driver names not read, using Route Planner Settings and stop lists:', e && e.message);
+                Object.keys(ecContactLists || {}).forEach(k => keys.add(k));
+            }
             try {
                 const snap = await db.ref('developer/route_planner/settings/drivers').once('value');
                 const all = snap.val() || {};
@@ -12756,7 +12775,8 @@
                     if (all[k] && all[k].name) names[k] = String(all[k].name);
                 });
             } catch (e) { console.warn('Past routes: Route Planner drivers not loaded:', e && e.message); }
-            const list = Array.from(keys).map(k => String(k).toLowerCase()).filter((k, i, a) => k && !/[.#$\[\]\/]/.test(k) && a.indexOf(k) === i)
+            const seen = new Set(); // keys kept exactly as saved (a query needs the exact key); one per name ignoring case
+            const list = Array.from(keys).map(String).filter(k => { const l = k.toLowerCase(); if (!k || /[.#$\[\]\/]/.test(k) || seen.has(l)) return false; seen.add(l); return true; })
                 .map(k => { const n = names[k] || k; return { key: k, label: n.charAt(0).toUpperCase() + n.slice(1) }; })
                 .sort((x, y) => x.label.localeCompare(y.label));
             list.forEach((d, i) => { d.color = ecPrVanColor(d.key, i); });
@@ -12766,19 +12786,30 @@
         function ecPrRenderDrivers() {
             const box = document.getElementById('ecPrDrivers');
             if (!box) return;
-            const list = ecPr.drivers || [];
+            // Only drivers who have a route on the picked days (Justin, Dec 17: names that aren't real drivers showed up,
+            // because the list came from Route Planner Settings and stop lists). The number is their routes on those days.
             const sel = ecPr.drvSel;
+            const counts = {}, seen = new Set();
+            ecPr.results.forEach(r => { // newest first; with Latest save only, one per driver and day
+                const k = r.driver + '|' + ecPrDelivery(r.at);
+                if (ecPr.f && ecPr.f.latest) { if (seen.has(k)) return; seen.add(k); }
+                counts[r.driver] = (counts[r.driver] || 0) + 1;
+            });
+            const list = (ecPr.drivers || []).filter(d => counts[d.key] || sel.includes(d.key));
+            Object.keys(counts).forEach(k => { if (!list.some(d => d.key === k)) list.push({ key: k, label: ecPrLabel(k), color: ecPrColor(k) }); });
+            list.sort((x, y) => x.label.localeCompare(y.label));
+            if (!ecPr.loaded || ecPr.loading) { box.innerHTML = '<span class="ecpr-fempty">Loading drivers…</span>'; return; }
+            if (!list.length) { box.innerHTML = ''; return; }
             box.innerHTML = `<button type="button" class="ecpr-drv ecpr-all${sel.length ? '' : ' on'}" data-k="" style="--c:#f2b705" aria-pressed="${sel.length ? 'false' : 'true'}"><span class="ecpr-av"></span>All drivers</button>` +
                 list.map(d => `<button type="button" class="ecpr-drv${sel.includes(d.key) ? ' on' : ''}" data-k="${ecEsc(d.key)}" style="--c:${ecEsc(d.color)}" aria-pressed="${sel.includes(d.key) ? 'true' : 'false'}">` +
-                    `<span class="ecpr-av">${ecEsc(d.label.charAt(0))}</span>${ecEsc(d.label)}</button>`).join('');
+                    `<span class="ecpr-av">${ecEsc(d.label.charAt(0))}</span>${ecEsc(d.label)}<span class="ecpr-fchip-n">${counts[d.key] || 0}</span></button>`).join('');
             // Tap drivers to pick one or more; All drivers clears the pick
             box.querySelectorAll('.ecpr-drv').forEach(b => b.onclick = () => {
                 const k = b.dataset.k;
                 if (!k) ecPr.drvSel = [];
                 else if (ecPr.drvSel.includes(k)) ecPr.drvSel = ecPr.drvSel.filter(x => x !== k);
                 else ecPr.drvSel = ecPr.drvSel.concat(k);
-                ecPrRenderDrivers();
-                ecPrLoad();
+                ecPrRender(); // the routes are already loaded for every driver: this only narrows them
             });
         }
         function ecPrSetLimits() {
@@ -12792,6 +12823,14 @@
         }
         function ecPrOpen() {
             ecPrMapClose();
+            if (ecPr.manualVans === undefined) { // vans with no GPS (Time Clock admin), for the Van filter
+                ecPr.manualVans = [];
+                db.ref('timeclock/vans').once('value').then(snap => {
+                    const all = snap.val() || {};
+                    ecPr.manualVans = Object.keys(all).map(k => String((all[k] && all[k].name) || '').trim()).filter(Boolean);
+                    ecPrRenderFilters();
+                }, () => {});
+            }
             ecPrSetLimits();
             if (!ecPr.drivers) { ecPr.drivers = []; ecPrRenderDrivers(); ecPrLoadDrivers().then(() => { if (!ecPr.loaded) ecPrQuick(0); }); }
             else if (!ecPr.loaded) ecPrQuick(0);
@@ -12835,13 +12874,15 @@
             const start = byDelivery ? ecPrDayStartMs(ecPrAddDays(fromStr, -3)) + EC_PR_NEXT_DAY_FROM_HOUR * 3600000 : ecPrDayStartMs(fromStr);
             const end = (byDelivery ? ecPrDayStartMs(toStr) + EC_PR_NEXT_DAY_FROM_HOUR * 3600000 : ecPrDayStartMs(ecPrAddDays(toStr, 1))) - 1;
             if (!isFinite(start) || !isFinite(end)) { statusEl.textContent = 'Pick a From and To day.'; statusEl.classList.add('is-error'); return; }
-            const keys = ecPr.drvSel.length ? ecPr.drvSel.slice() : (ecPr.drivers || []).map(d => d.key);
+            const keys = (ecPr.drivers || []).map(d => d.key); // every driver; the driver chips narrow them after
             const seq = ++ecPr.seq;
             ecPr.loaded = true;
+            ecPr.loading = true;
+            ecPrRenderDrivers();
             statusEl.classList.remove('is-error');
             statusEl.textContent = 'Loading routes…';
             document.getElementById('ecPrResults').innerHTML = '';
-            if (!keys.length) { statusEl.textContent = 'No Route Planner drivers found yet.'; return; }
+            if (!keys.length) { ecPr.loading = false; ecPrRenderDrivers(); statusEl.textContent = 'No Route Planner drivers found yet.'; return; }
             try {
                 const lists = await Promise.all(keys.map(k =>
                     db.ref('developer/route_planner/route_history/' + k).orderByKey().startAt(String(start)).endAt(String(end)).once('value').then(snap => {
@@ -12858,11 +12899,14 @@
                     .filter(r => !byDelivery || (ecPrDelivery(r.at) >= fromStr && ecPrDelivery(r.at) <= toStr))
                     .sort((a, b) => b.at - a.at);
                 ecPr.openList = {};
+                ecPr.loading = false;
                 ecPrRender();
                 ecPrLoadHours();
             } catch (err) {
                 if (seq !== ecPr.seq) return;
                 ecPr.results = [];
+                ecPr.loading = false;
+                ecPrRenderDrivers();
                 statusEl.textContent = 'Could not load routes: ' + ((err && err.message) || err) + (navigator.onLine ? '' : ' (no internet)');
                 statusEl.classList.add('is-error');
             }
@@ -12874,8 +12918,10 @@
         // Route Planner name -> Time Clock person: their sign-in before the @ (matt@ec.com saves as "matt"), then first name.
         function ecPrPerson(key) {
             const people = ecPr.people || [];
-            return people.find(p => String(p.ek).split('@')[0].toLowerCase() === key) ||
-                people.find(p => String(p.name || '').trim().split(/\s+/)[0].toLowerCase() === key) || null;
+            const k = String(key).toLowerCase(), squash = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            return people.find(p => String(p.ek).split('@')[0].toLowerCase() === k) ||
+                people.find(p => String(p.name || '').trim().split(/\s+/)[0].toLowerCase() === k) ||
+                people.find(p => squash(p.name) === squash(k) || squash(String(p.ek).split('@')[0]) === squash(k)) || null;
         }
         // The van's name as the driver picked it in the Time Clock (saved with the shift: vehicleName), else this GPS's name
         function ecPrVanName(id, savedName) {
@@ -13024,7 +13070,11 @@
                 const stops = item.route.stops;
                 Object.keys(stops).forEach(id => { const c = ecPrCity(stops[id]); if (c) { const k = ecPrCityKey(c); cities[k] = cities[k] || { v: c, n: 0 }; cities[k].n++; } });
             });
-            const byCount = (a, b) => b.n - a.n || a.v.localeCompare(b.v);
+            // Every van the Time Clock offers, used in these routes or not (0 = not used on these days): GPS units with a
+            // Device ID (as the Time Clock lists them) and vans with no GPS (timeclock/vans)
+            Object.entries(drivers || {}).forEach(([id, drv]) => { if (ecTcHasDevice(drv)) { const n = ecTcGpsName(drv); if (!(n in vans)) vans[n] = 0; } });
+            (ecPr.manualVans || []).forEach(n => { if (!(n in vans)) vans[n] = 0; });
+            const byCount = (a, b) => b.n - a.n || a.v.localeCompare(b.v, undefined, { numeric: true });
             return {
                 vans: Object.keys(vans).map(v => ({ v: v, n: vans[v] })).sort(byCount),
                 cities: Object.keys(cities).map(k => ({ v: cities[k].v, k: k, n: cities[k].n })).sort(byCount)
@@ -13042,8 +13092,8 @@
             html += sec('🔍', 'Search in', EC_PR_SCOPES.map(([v, l]) => ecPrChip('scope', v, l, f.scope === v)).join(''));
             html += sec('📦', 'Stop type', EC_PR_TYPES.map(([v, l]) => ecPrChip('types', v, l, f.types.includes(v))).join(''));
             if (ecPr.people) {
-                const vans = ch.vans.map(x => ecPrChip('vans', x.v, x.v, f.vans.includes(x.v), x.n)).join('');
-                html += sec('🚐', 'Van driven', vans || '<span class="ecpr-fempty">No van in the Time Clock for these days yet.</span>', 'From the Time Clock: the van each driver picked that day.');
+                const vans = ch.vans.map(x => ecPrChip('vans', x.v, x.v, f.vans.includes(x.v), String(x.n)).replace('class="ecpr-fchip', x.n ? 'class="ecpr-fchip' : 'class="ecpr-fchip is-zero')).join('');
+                html += sec('🚐', 'Van driven', vans || '<span class="ecpr-fempty">No vans found.</span>', 'From the Time Clock: the van each driver picked that day. The number is how many routes on these days; 0 = not driven on these days.');
             }
             html += sec('🏙️', 'City', ch.cities.slice(0, 24).map(x => ecPrChip('cities', x.k, x.v, f.cities.includes(x.k), x.n)).join('') || '<span class="ecpr-fempty">No cities in these routes.</span>');
             html += sec('🔢', 'Stops in the route', EC_PR_SIZES.map(([v, l]) => ecPrChip('size', v, l, f.size === v)).join(''));
@@ -13100,6 +13150,7 @@
             const groups = [];
             const groupOf = {};
             ecPr.results.forEach(item => { // newest first
+                if (ecPr.drvSel.length && !ecPr.drvSel.includes(item.driver)) return;
                 const stops = item.route.stops, order = ecPrOrder(item.route);
                 const day = byDelivery ? ecPrDelivery(item.at) : ecPrDayStr(item.at);
                 if (f.latest) { // the newest save of this driver for this day only
@@ -13167,6 +13218,7 @@
             else statusEl.textContent = `${shown} saved route${shown === 1 ? '' : 's'}.` + (f.latest ? '' : ' A route saved more than once shows each time.');
             ecPrRenderActive();
             ecPrRenderFilters();
+            ecPrRenderDrivers();
         }
         // Draws one route on this tab's map. Phones: the map opens full screen over the list.
         async function ecPrShowMap(id) {
