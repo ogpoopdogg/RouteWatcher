@@ -12972,7 +12972,7 @@
         // Stop filters (search, search-in, stop type, city) pick stops: a route stays when any stop passes all of them,
         // and those stops show under it. Route filters (van, stop count, Time Clock, latest save) keep or drop whole routes.
         function ecPrNewFilters() {
-            return { scope: 'all', types: [], cities: [], vans: [], size: '', clock: '', latest: false, sort: 'new' };
+            return { scope: 'all', types: [], cities: [], vans: [], size: '', clock: '', latest: true, sort: 'new' }; // latest on (Justin, Dec 17)
         }
         ecPr.f = ecPrNewFilters();
         const EC_PR_SCOPES = [['all', 'Everything'], ['name', 'Customer name'], ['addr', 'Address & city'], ['notes', 'Notes']];
@@ -12992,7 +12992,7 @@
         // How many filters are on (search text not counted: it has its own box)
         function ecPrFilterCount() {
             const f = ecPr.f;
-            return (f.scope !== 'all' ? 1 : 0) + f.types.length + f.cities.length + f.vans.length + (f.size ? 1 : 0) + (f.clock ? 1 : 0) + (f.latest ? 1 : 0);
+            return (f.scope !== 'all' ? 1 : 0) + f.types.length + f.cities.length + f.vans.length + (f.size ? 1 : 0) + (f.clock ? 1 : 0) + (f.latest ? 0 : 1);
         }
         function ecPrToggleFilters(open) {
             const panel = document.getElementById('ecPrFilters'), btn = document.getElementById('ecPrFilterBtn');
@@ -13050,7 +13050,7 @@
             html += sec('🏙️', 'City', ch.cities.slice(0, 24).map(x => ecPrChip('cities', x.k, x.v, f.cities.includes(x.k), x.n)).join('') || '<span class="ecpr-fempty">No cities in these routes.</span>');
             html += sec('🔢', 'Stops in the route', EC_PR_SIZES.map(([v, l]) => ecPrChip('size', v, l, f.size === v)).join(''));
             if (ecPr.people) html += sec('⏱️', 'Time Clock', EC_PR_CLOCK.map(([v, l]) => ecPrChip('clock', v, l, f.clock === v)).join(''));
-            html += sec('⭐', 'Saves', ecPrChip('latest', '1', 'Latest save of each route only', f.latest), 'A route saved 3 times shows 3 cards. Turn this on to see only the last one for each driver and day.');
+            html += sec('⭐', 'Saves', ecPrChip('latest', '1', 'Latest save of each route only', f.latest), 'On: one card per driver and day, their last save. Off: every save shows, so a route saved 3 times shows 3 cards.');
             html += `<div class="ecpr-fsec ecpr-fsort"><label for="ecPrSort"><span aria-hidden="true">↕️</span> Sort</label><select id="ecPrSort">${EC_PR_SORTS.map(([v, l]) => `<option value="${v}"${f.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`;
             panel.innerHTML = html;
             panel.querySelectorAll('.ecpr-fchip').forEach(b => b.onclick = () => ecPrSetFilter(b.dataset.k, b.dataset.v));
@@ -13070,7 +13070,7 @@
             f.cities.forEach(k => { const c = ecPrChoices().cities.find(x => x.k === k); out.push(['cities', k, '🏙️ ' + (c ? c.v : k)]); });
             if (f.size) out.push(['size', f.size, lab(EC_PR_SIZES, f.size) + ' stops']);
             if (f.clock) out.push(['clock', f.clock, '⏱️ ' + lab(EC_PR_CLOCK, f.clock)]);
-            if (f.latest) out.push(['latest', '1', '⭐ Latest save only']);
+            if (!f.latest) out.push(['latest', '1', '⭐ Every save shown']);
             const n = ecPrFilterCount();
             if (btnN) { btnN.textContent = n ? String(n) : ''; btnN.hidden = !n; }
             box.hidden = !out.length;
