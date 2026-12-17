@@ -6626,6 +6626,114 @@
         .settings-modal[data-tab="view"] #ecSetView,
         .settings-modal[data-tab="vehicles"] #ecSetVehicles { display: block; }
         .settings-modal[data-tab="view"] #ecSettingsSave { display: none; }
+
+        /* ===== SETTINGS: Past routes tab (Dec 2026) ===== */
+        .settings-modal[data-tab="past"] #ecSetPast { display: block; }
+        .settings-modal[data-tab="past"] #ecSettingsSave { display: none; }
+        .settings-modal[data-tab="past"] .settings-card { max-width: 1120px; }
+        .ecpr { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 18px; align-items: start; }
+        .ecpr-side { min-width: 0; }
+        .ecpr-seg { display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: var(--card2); border: 1px solid var(--border); margin-bottom: 12px; }
+        .ecpr-seg-btn { flex: 1; border: 0; border-radius: 10px; padding: 10px 8px; font: inherit; font-weight: 800; font-size: 14px; color: var(--muted); background: transparent; cursor: pointer; min-height: 42px; }
+        .ecpr-seg-btn.on[data-mode="delivery"] { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35); }
+        .ecpr-seg-btn.on[data-mode="saved"] { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #fff; box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35); }
+        .ecpr-quick { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+        .ecpr-q { --q: #64748b; border: 1.5px solid color-mix(in srgb, var(--q) 55%, transparent); background: color-mix(in srgb, var(--q) 14%, transparent); color: var(--text);
+            border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; min-height: 38px; }
+        .ecpr-q.on { background: var(--q); border-color: var(--q); color: #fff; box-shadow: 0 3px 12px color-mix(in srgb, var(--q) 45%, transparent); }
+        .ecpr-q.q-tom { --q: #8b5cf6; } .ecpr-q.q-today { --q: #10b981; } .ecpr-q.q-yest { --q: #3b82f6; }
+        .ecpr-q.q-week { --q: #f59e0b; } .ecpr-q.q-month { --q: #ec4899; } .ecpr-q.q-all { --q: #64748b; }
+        .ecpr-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        .ecpr-dates label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+        .ecpr-dates input { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font: inherit; font-size: 15px; min-height: 44px; color-scheme: dark; }
+        body.light-mode .ecpr-dates input { color-scheme: light; }
+        .ecpr-drivers { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+        .ecpr-drv { --c: #94a3b8; display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--border); background: var(--card2); color: var(--text);
+            border-radius: 999px; padding: 6px 13px 6px 7px; font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; min-height: 38px; }
+        .ecpr-drv .ecpr-av { width: 24px; height: 24px; font-size: 12px; }
+        .ecpr-drv.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, var(--card2)); box-shadow: 0 0 0 1px var(--c) inset; }
+        .ecpr-drv.ecpr-all .ecpr-av { background: conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ef4444); }
+        .ecpr-av { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%;
+            background: var(--c); color: #fff; font-weight: 900; font-size: 17px; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+        .ecpr-search { position: relative; margin-bottom: 10px; }
+        .ecpr-search-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 15px; pointer-events: none; }
+        .ecpr-search input { width: 100%; padding: 11px 12px 11px 38px; border-radius: 12px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font: inherit; font-size: 15px; min-height: 44px; }
+        .ecpr-search input:focus, .ecpr-dates input:focus { outline: none; border-color: #f2b705; box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.18); }
+        .ecpr-status { font-size: 13px; color: var(--muted); margin: 4px 2px 10px; min-height: 18px; }
+        .ecpr-status.is-error { color: #f87171; font-weight: 700; }
+        .ecpr-day { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; color: var(--text); }
+        .ecpr-day::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--dc, #3b82f6); }
+        .ecpr-day::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+        .ecpr-day .ecpr-day-n { order: 2; white-space: nowrap; font-size: 11px; font-weight: 800; color: var(--muted); background: var(--card2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; text-transform: none; letter-spacing: 0; }
+        .ecpr-card { --c: #94a3b8; position: relative; border: 1px solid var(--border); border-left: 5px solid var(--c); border-radius: 16px; padding: 12px 12px 12px 12px; margin-bottom: 10px;
+            background: linear-gradient(100deg, color-mix(in srgb, var(--c) 13%, var(--card2)) 0%, var(--card2) 55%); transition: transform .15s ease, box-shadow .15s ease; }
+        .ecpr-card:hover { box-shadow: 0 6px 22px rgba(0,0,0,.22); }
+        .ecpr-card.is-shown { box-shadow: 0 0 0 2px var(--c), 0 6px 22px rgba(0,0,0,.25); }
+        .ecpr-top { display: flex; align-items: center; gap: 12px; }
+        .ecpr-info { flex: 1; min-width: 0; }
+        .ecpr-who { font-size: 16px; font-weight: 900; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ecpr-line { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+        .ecpr-line b { color: var(--text); }
+        .ecpr-count { flex: 0 0 auto; text-align: center; min-width: 54px; padding: 6px 8px; border-radius: 12px; background: color-mix(in srgb, var(--c) 22%, transparent); }
+        .ecpr-count b { display: block; font-size: 20px; line-height: 1; color: var(--text); }
+        .ecpr-count span { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+        .ecpr-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+        .ecpr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 11px; padding: 9px 10px; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; min-height: 42px; color: #fff; }
+        .ecpr-btn.b-list { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+        .ecpr-btn.b-map { background: linear-gradient(135deg, #10b981, #059669); }
+        .ecpr-btn.on { box-shadow: 0 0 0 2px #fff inset, 0 0 0 2px var(--c); }
+        .ecpr-btn:active { transform: scale(.97); }
+        .ecpr-stops { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+        .ecpr-stop { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); }
+        .ecpr-stop.is-match { border-color: #f2b705; background: color-mix(in srgb, #f2b705 12%, var(--card)); }
+        .ecpr-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--c); color: #fff; font-size: 12.5px; font-weight: 900; }
+        .ecpr-stop-txt { min-width: 0; flex: 1; }
+        .ecpr-stop-name { font-weight: 800; font-size: 14px; color: var(--text); }
+        .ecpr-stop-sub { font-size: 12.5px; color: var(--muted); }
+        .ecpr-pill { display: inline-block; font-size: 10.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; margin-right: 5px; vertical-align: 1px; }
+        .ecpr-pill.p-pickup { background: rgba(16,185,129,.18); color: #10b981; }
+        .ecpr-pill.p-delivery { background: rgba(59,130,246,.18); color: #3b82f6; }
+        .ecpr-pill.p-both { background: rgba(139,92,246,.2); color: #8b5cf6; }
+        .ecpr-mapbox { position: sticky; top: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; background: var(--card2); }
+        .ecpr-map-head { --c: #64748b; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 20%, var(--card2)), var(--card2)); }
+        .ecpr-map-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); flex: 0 0 auto; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
+        .ecpr-map-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .ecpr-map-title b { font-size: 15px; color: var(--text); }
+        .ecpr-map-title span { font-size: 12px; color: var(--muted); }
+        .ecpr-map-x { display: none; border: 0; background: var(--card); color: var(--text); width: 38px; height: 38px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+        .ecpr-map { height: 62vh; min-height: 360px; position: relative; }
+        .ecpr-map-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 14px; text-align: center; padding: 20px; }
+        .ecpr-map-empty span { font-size: 46px; }
+        .ecpr-map-note { font-size: 12.5px; color: var(--muted); padding: 8px 12px; }
+        .ecpr-map-note:empty { display: none; }
+        /* Phones and narrow windows: one column; the map opens over the list, full screen */
+        @media (max-width: 860px) {
+            .ecpr { display: block; }
+            .ecpr-mapbox { display: none; position: fixed; inset: 0; z-index: 10050; border-radius: 0; border: 0; }
+            .ecpr-mapbox.is-open { display: flex; }
+            .ecpr-map { flex: 1; height: auto; min-height: 0; }
+            .ecpr-map-x { display: inline-flex; align-items: center; justify-content: center; }
+            .ecpr-map-head { padding-top: max(10px, env(safe-area-inset-top)); }
+            .ecpr-q, .ecpr-drv { min-height: 36px; padding-top: 6px; padding-bottom: 6px; font-size: 13px; }
+            .ecpr-seg-btn { min-height: 40px; padding: 8px 6px; }
+            .ecpr-day { font-size: 12px; }
+        }
+        body.light-mode .ecpr-seg, body.light-mode .ecpr-dates input, body.light-mode .ecpr-search input, body.light-mode .ecpr-drv,
+        body.light-mode .ecpr-card, body.light-mode .ecpr-mapbox { background-color: #f8fafc; }
+        body.light-mode .ecpr-card { background: linear-gradient(100deg, color-mix(in srgb, var(--c) 12%, #ffffff) 0%, #ffffff 55%); }
+        body.light-mode .ecpr-stop { background: #ffffff; }
+        /* Light mode greys every button (body.light-mode button !important); keep this tab's colours */
+        body.light-mode .ecpr-seg-btn { background: transparent !important; border: 0 !important; color: #4b5563 !important; }
+        body.light-mode .ecpr-seg-btn.on[data-mode="delivery"] { background: linear-gradient(135deg, #2563eb, #1d4ed8) !important; color: #fff !important; }
+        body.light-mode .ecpr-seg-btn.on[data-mode="saved"] { background: linear-gradient(135deg, #7c3aed, #6d28d9) !important; color: #fff !important; }
+        body.light-mode .ecpr-q { background: color-mix(in srgb, var(--q) 12%, #ffffff) !important; border: 1.5px solid color-mix(in srgb, var(--q) 55%, transparent) !important; color: #111827 !important; }
+        body.light-mode .ecpr-q.on { background: var(--q) !important; border-color: var(--q) !important; color: #ffffff !important; }
+        body.light-mode .ecpr-drv { background: #ffffff !important; border: 1.5px solid #d1d5db !important; color: #111827 !important; }
+        body.light-mode .ecpr-drv.on { background: color-mix(in srgb, var(--c) 16%, #ffffff) !important; border-color: var(--c) !important; }
+        body.light-mode .ecpr-btn { border: 0 !important; color: #ffffff !important; }
+        body.light-mode .ecpr-btn.b-list { background: linear-gradient(135deg, #0ea5e9, #0284c7) !important; }
+        body.light-mode .ecpr-btn.b-map { background: linear-gradient(135deg, #10b981, #059669) !important; }
+        body.light-mode .ecpr-map-x { background: #ffffff !important; border: 1px solid #d1d5db !important; color: #111827 !important; }
         /* Not an admin (Gil): only each vehicle's colour; no adding/removing, names, Device IDs, GPS refresh or PAJ */
         .settings-modal:not(.ec-set-admin) .ec-admin-only { display: none !important; }
         .settings-modal.ec-set-admin #ecColorOnlyNote { display: none; }
@@ -7513,6 +7621,7 @@
                 <div class="ec-set-tabs" id="ecSetTabs" role="tablist">
                     <button type="button" role="tab" class="ec-set-tab" data-tab="view" onclick="ecSetTab('view')">Your view</button>
                     <button type="button" role="tab" class="ec-set-tab" data-tab="vehicles" onclick="ecSetTab('vehicles')">Vehicles</button>
+                    <button type="button" role="tab" class="ec-set-tab" data-tab="past" onclick="ecSetTab('past')">Past routes</button>
                 </div>
             </div>
 
@@ -7566,6 +7675,47 @@
             </div>
 
             </div><!-- /#ecSetVehicles -->
+
+            <!-- Past routes: every route saved in Route Planner (developer/route_planner/route_history), by day and driver. Read-only. -->
+            <div class="ec-set-pane" id="ecSetPast">
+                <div class="ecpr">
+                    <div class="ecpr-side">
+                        <p class="ec-cz-note">Every route saved in Route Planner since Nov 13. Pick the days and a driver, then press <b>List</b> or <b>Map</b> on a route.</p>
+                        <div class="ecpr-seg" role="radiogroup" aria-label="Search by">
+                            <button type="button" role="radio" class="ecpr-seg-btn on" data-mode="delivery" aria-checked="true" onclick="ecPrMode('delivery')"><span aria-hidden="true">🚚</span> Delivery day</button>
+                            <button type="button" role="radio" class="ecpr-seg-btn" data-mode="saved" aria-checked="false" onclick="ecPrMode('saved')"><span aria-hidden="true">💾</span> Saved day</button>
+                        </div>
+                        <div class="ecpr-quick" role="group" aria-label="Quick days">
+                            <button type="button" class="ecpr-q q-tom" data-q="-1" onclick="ecPrQuick(-1)">Tomorrow</button>
+                            <button type="button" class="ecpr-q q-today" data-q="0" onclick="ecPrQuick(0)">Today</button>
+                            <button type="button" class="ecpr-q q-yest" data-q="1" onclick="ecPrQuick(1)">Yesterday</button>
+                            <button type="button" class="ecpr-q q-week" data-q="7" onclick="ecPrQuick(7)">Last 7 days</button>
+                            <button type="button" class="ecpr-q q-month" data-q="30" onclick="ecPrQuick(30)">Last 30 days</button>
+                            <button type="button" class="ecpr-q q-all" data-q="all" onclick="ecPrQuick('all')">Everything</button>
+                        </div>
+                        <div class="ecpr-dates">
+                            <label><span>From</span><input type="date" id="ecPrFrom" onchange="ecPrDatesChanged()"></label>
+                            <label><span>To</span><input type="date" id="ecPrTo" onchange="ecPrDatesChanged()"></label>
+                        </div>
+                        <div class="ecpr-drivers" id="ecPrDrivers" role="group" aria-label="Driver"></div>
+                        <div class="ecpr-search">
+                            <span class="ecpr-search-ico" aria-hidden="true">🔍</span>
+                            <input type="search" id="ecPrSearch" placeholder="Find a customer or address" autocomplete="off" oninput="ecPrRender()">
+                        </div>
+                        <div class="ecpr-status" id="ecPrStatus" aria-live="polite"></div>
+                        <div class="ecpr-results" id="ecPrResults"></div>
+                    </div>
+                    <div class="ecpr-mapbox" id="ecPrMapBox">
+                        <div class="ecpr-map-head">
+                            <span class="ecpr-map-dot" id="ecPrMapDot"></span>
+                            <div class="ecpr-map-title"><b id="ecPrMapTitle">Map</b><span id="ecPrMapSub">Press Map on a route to see it here.</span></div>
+                            <button type="button" class="ecpr-map-x" onclick="ecPrMapClose()" aria-label="Close the map" title="Close the map">✕</button>
+                        </div>
+                        <div class="ecpr-map" id="ecPrMap"><div class="ecpr-map-empty"><span aria-hidden="true">🗺️</span><div>Press <b>Map</b> on a route to see it here.</div></div></div>
+                        <div class="ecpr-map-note" id="ecPrMapNote"></div>
+                    </div>
+                </div>
+            </div><!-- /#ecSetPast -->
 
             <div class="settings-actions">
                 <button class="save-btn" id="ecSettingsSave" onclick="saveSettings()">Save</button>
@@ -11411,7 +11561,18 @@
             ecRouteClearLayers(which);
             if (!map || !plan) return;
             const layers = which === 'overlay' ? ecRoute.overlayLayers : ecRoute.modalLayers;
-            const shop = ecRoute.shop || EC_DEPOT;
+            const bounds = ecPlanPaint(map, plan, layers, ecRoute.shop || EC_DEPOT, EC_PLAN_COLOR, function(marker, s) { ecRouteOpenInfo(map, which, marker, s); });
+            if (fit && !bounds.isEmpty()) {
+                const track = historicalTracks[ecRoute.driverId];
+                if (isHistoricalMode[ecRoute.driverId] && track) track.forEach(function(p) { bounds.extend({ lat: p.lat, lng: p.lng }); });
+                map.fitBounds(bounds);
+            }
+        }
+
+        // Draws a saved route the way the route planner does: the blue road line with two arrows per leg, the shop pin and a
+        // pin per stop labelled "number. customer name" (pinColor). Adds everything to layers; returns the bounds.
+        // Used by Show route and Settings > Past routes.
+        function ecPlanPaint(map, plan, layers, shop, pinColor, onStopClick) {
             const located = plan.stops.filter(function(s) { return s.lat !== null; });
             let legs;
             if (plan.path && plan.path.length > 1) legs = ecRouteSplitLegs(plan.path, located);
@@ -11467,19 +11628,15 @@
                 const marker = new google.maps.Marker({
                     position: pos,
                     map: map,
-                    icon: { path: google.maps.SymbolPath.CIRCLE, scale: 14, fillColor: EC_PLAN_COLOR, fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 },
+                    icon: { path: google.maps.SymbolPath.CIRCLE, scale: 14, fillColor: pinColor || EC_PLAN_COLOR, fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 },
                     label: { text: s.planNum + '. ' + s.name, color: '#00b32d', fontSize: '12px', fontWeight: 'bold', className: 'ec-plan-label' },
                     title: 'Planned stop ' + s.planNum + ': ' + s.name,
                     zIndex: 500 + i // below the Show Track stop signs (1000+)
                 });
-                marker.addListener('click', function() { ecRouteOpenInfo(map, which, marker, s); });
+                if (onStopClick) marker.addListener('click', function() { onStopClick(marker, s); });
                 layers.push(marker);
             });
-            if (fit && !bounds.isEmpty()) {
-                const track = historicalTracks[ecRoute.driverId];
-                if (isHistoricalMode[ecRoute.driverId] && track) track.forEach(function(p) { bounds.extend({ lat: p.lat, lng: p.lng }); });
-                map.fitBounds(bounds);
-            }
+            return bounds;
         }
 
         // Draws on whichever maps show this driver; fit = zoom the map in front to the route
@@ -12483,6 +12640,306 @@
                 b.classList.toggle('active', on);
                 b.setAttribute('aria-selected', on ? 'true' : 'false');
             });
+            if (tab === 'past') ecPrOpen();
+        }
+
+        // ===== SETTINGS > PAST ROUTES (Dec 2026) =====
+        // Every route saved in Route Planner, for the dispatcher: developer/route_planner/route_history/<driver>/<save time ms>,
+        // a copy of every Save that is never overwritten (starts with the Nov 13 2026 update). Read-only: nothing here changes a route.
+        // Same rules as Route Planner's Past routes: a save at noon or later is for the next day, one before noon is for that day,
+        // and a day that lands on Saturday or Sunday moves to Monday (no weekend deliveries; Justin, Dec 16 2026).
+        // List shows the stops under the route; Map draws it on this tab's own map (made the first time Map is pressed).
+        const EC_PR_FIRST_DAY = '2026-11-13';
+        const EC_PR_NEXT_DAY_FROM_HOUR = 12;
+        const EC_PR_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6', '#f97316', '#6366f1', '#84cc16'];
+        const ecPr = { mode: 'delivery', driver: '', drivers: null, results: [], seq: 0, loaded: false, quick: 0, openList: {}, shownId: null,
+            map: null, layers: [], info: null };
+        function ecPrDayStr(ms) { return ecDayKey(ms); }
+        function ecPrAddDays(str, n) {
+            const [y, m, d] = str.split('-').map(Number);
+            const t = new Date(Date.UTC(y, m - 1, d + n));
+            return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0');
+        }
+        function ecPrDayStartMs(str) {
+            const [y, m, d] = String(str).split('-').map(Number);
+            return (y && m && d) ? ecFromWall(y, m, d, 0, 0, 0) : NaN;
+        }
+        function ecPrDelivery(ms) {
+            const z = ecWall(ms);
+            let out = ecPrDayStr(ms);
+            if (z.hh >= EC_PR_NEXT_DAY_FROM_HOUR) out = ecPrAddDays(out, 1);
+            const [y, m, d] = out.split('-').map(Number);
+            const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+            if (wd === 6) out = ecPrAddDays(out, 2);
+            else if (wd === 0) out = ecPrAddDays(out, 1);
+            return out;
+        }
+        function ecPrToday() { return ecPrDayStr(Date.now()); }
+        function ecPrNice(str, long) {
+            const opts = long ? { weekday: 'long', month: 'long', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' };
+            if (str.slice(0, 4) !== ecPrToday().slice(0, 4)) opts.year = 'numeric';
+            return ecFormat(ecPrDayStartMs(str) + 12 * 3600000, opts);
+        }
+        function ecPrLabel(key) {
+            const d = ecPr.drivers && ecPr.drivers.find(x => x.key === key);
+            return d ? d.label : key.charAt(0).toUpperCase() + key.slice(1);
+        }
+        function ecPrColor(key) {
+            const d = ecPr.drivers && ecPr.drivers.find(x => x.key === key);
+            if (d) return d.color;
+            let h = 0;
+            for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+            return EC_PR_COLORS[h % EC_PR_COLORS.length];
+        }
+        // The colour of this driver's van here (GPS nickname or first name matches their Route Planner name), else one of the set colours
+        function ecPrVanColor(key, i) {
+            for (const [id, drv] of Object.entries(drivers || {})) {
+                const nick = getDriverNickname(id).toLowerCase();
+                const first = String((drv && drv.name) || '').trim().split(/\s+/)[0].toLowerCase();
+                if ((nick && nick === key) || (first && first === key)) return (drv && drv.color) || EC_PR_COLORS[i % EC_PR_COLORS.length];
+            }
+            return EC_PR_COLORS[i % EC_PR_COLORS.length];
+        }
+        // Route Planner drivers (its Settings) and anyone with a stop list
+        async function ecPrLoadDrivers() {
+            const keys = new Set(Object.keys(ecContactLists || {}));
+            const names = {};
+            try {
+                const snap = await db.ref('developer/route_planner/settings/drivers').once('value');
+                const all = snap.val() || {};
+                Object.keys(all).forEach(k => {
+                    keys.add(k);
+                    if (all[k] && all[k].name) names[k] = String(all[k].name);
+                });
+            } catch (e) { console.warn('Past routes: Route Planner drivers not loaded:', e && e.message); }
+            const list = Array.from(keys).map(k => String(k).toLowerCase()).filter((k, i, a) => k && !/[.#$\[\]\/]/.test(k) && a.indexOf(k) === i)
+                .map(k => { const n = names[k] || k; return { key: k, label: n.charAt(0).toUpperCase() + n.slice(1) }; })
+                .sort((x, y) => x.label.localeCompare(y.label));
+            list.forEach((d, i) => { d.color = ecPrVanColor(d.key, i); });
+            ecPr.drivers = list;
+            ecPrRenderDrivers();
+        }
+        function ecPrRenderDrivers() {
+            const box = document.getElementById('ecPrDrivers');
+            if (!box) return;
+            const list = ecPr.drivers || [];
+            box.innerHTML = `<button type="button" class="ecpr-drv ecpr-all${ecPr.driver ? '' : ' on'}" data-k="" style="--c:#f2b705"><span class="ecpr-av"></span>All drivers</button>` +
+                list.map(d => `<button type="button" class="ecpr-drv${ecPr.driver === d.key ? ' on' : ''}" data-k="${ecEsc(d.key)}" style="--c:${ecEsc(d.color)}">` +
+                    `<span class="ecpr-av">${ecEsc(d.label.charAt(0))}</span>${ecEsc(d.label)}</button>`).join('');
+            box.querySelectorAll('.ecpr-drv').forEach(b => b.onclick = () => { ecPr.driver = b.dataset.k; ecPrRenderDrivers(); ecPrLoad(); });
+        }
+        function ecPrSetLimits() {
+            const today = ecPrToday(), delivery = ecPr.mode === 'delivery';
+            ['ecPrFrom', 'ecPrTo'].forEach(id => { const el = document.getElementById(id); el.min = EC_PR_FIRST_DAY; el.max = delivery ? ecPrAddDays(today, 1) : today; });
+            const tom = document.querySelector('.ecpr-q.q-tom');
+            if (tom) tom.hidden = !delivery;
+        }
+        function ecPrMarkQuick() {
+            document.querySelectorAll('.ecpr-q').forEach(b => b.classList.toggle('on', String(ecPr.quick) === b.dataset.q));
+        }
+        function ecPrOpen() {
+            ecPrMapClose();
+            ecPrSetLimits();
+            if (!ecPr.drivers) { ecPr.drivers = []; ecPrRenderDrivers(); ecPrLoadDrivers().then(() => { if (!ecPr.loaded) ecPrQuick(0); }); }
+            else if (!ecPr.loaded) ecPrQuick(0);
+        }
+        function ecPrMode(mode) {
+            ecPr.mode = mode === 'saved' ? 'saved' : 'delivery';
+            document.querySelectorAll('.ecpr-seg-btn').forEach(b => { const on = b.dataset.mode === ecPr.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+            ecPrSetLimits();
+            const to = document.getElementById('ecPrTo'), from = document.getElementById('ecPrFrom');
+            if (to.value > to.max) { to.value = to.max; if (ecPr.quick === -1) { ecPrQuick(0); return; } }
+            if (from.value > to.value) from.value = to.value;
+            ecPrLoad();
+        }
+        // -1 tomorrow, 0 today, 1 yesterday, 7 / 30 last days, 'all' since the first day kept
+        function ecPrQuick(days) {
+            const today = ecPrToday();
+            let from = today, to = today;
+            if (days === -1) from = to = ecPrAddDays(today, 1);
+            else if (days === 1) from = to = ecPrAddDays(today, -1);
+            else if (days === 'all') { from = EC_PR_FIRST_DAY; if (ecPr.mode === 'delivery') to = ecPrAddDays(today, 1); }
+            else if (days > 1) from = ecPrAddDays(today, -(days - 1));
+            document.getElementById('ecPrFrom').value = from;
+            document.getElementById('ecPrTo').value = to;
+            ecPr.quick = days;
+            ecPrMarkQuick();
+            ecPrLoad();
+        }
+        function ecPrDatesChanged() {
+            ecPr.quick = null;
+            ecPrMarkQuick();
+            ecPrLoad();
+        }
+        async function ecPrLoad() {
+            const statusEl = document.getElementById('ecPrStatus');
+            const fromEl = document.getElementById('ecPrFrom'), toEl = document.getElementById('ecPrTo');
+            let fromStr = fromEl.value || EC_PR_FIRST_DAY, toStr = toEl.value || ecPrToday();
+            if (fromStr > toStr) { const t = fromStr; fromStr = toStr; toStr = t; fromEl.value = fromStr; toEl.value = toStr; }
+            // Delivery day: saves from noon three days before From (Monday's route can be saved Friday afternoon) to just
+            // before noon on To, kept only if their delivery day fits. Saved day: saves made on those days.
+            const byDelivery = ecPr.mode === 'delivery';
+            const start = byDelivery ? ecPrDayStartMs(ecPrAddDays(fromStr, -3)) + EC_PR_NEXT_DAY_FROM_HOUR * 3600000 : ecPrDayStartMs(fromStr);
+            const end = (byDelivery ? ecPrDayStartMs(toStr) + EC_PR_NEXT_DAY_FROM_HOUR * 3600000 : ecPrDayStartMs(ecPrAddDays(toStr, 1))) - 1;
+            if (!isFinite(start) || !isFinite(end)) { statusEl.textContent = 'Pick a From and To day.'; statusEl.classList.add('is-error'); return; }
+            const keys = ecPr.driver ? [ecPr.driver] : (ecPr.drivers || []).map(d => d.key);
+            const seq = ++ecPr.seq;
+            ecPr.loaded = true;
+            statusEl.classList.remove('is-error');
+            statusEl.textContent = 'Loading routes…';
+            document.getElementById('ecPrResults').innerHTML = '';
+            if (!keys.length) { statusEl.textContent = 'No Route Planner drivers found yet.'; return; }
+            try {
+                const lists = await Promise.all(keys.map(k =>
+                    db.ref('developer/route_planner/route_history/' + k).orderByKey().startAt(String(start)).endAt(String(end)).once('value').then(snap => {
+                        const out = [];
+                        snap.forEach(child => {
+                            const route = child.val();
+                            const at = Number(child.key) || Number(route && route.timestamp) || 0;
+                            if (route && typeof route === 'object' && route.stops && at) out.push({ id: k + '/' + child.key, driver: k, at: at, route: route });
+                        });
+                        return out;
+                    })));
+                if (seq !== ecPr.seq) return;
+                ecPr.results = [].concat(...lists)
+                    .filter(r => !byDelivery || (ecPrDelivery(r.at) >= fromStr && ecPrDelivery(r.at) <= toStr))
+                    .sort((a, b) => b.at - a.at);
+                ecPr.openList = {};
+                ecPrRender();
+            } catch (err) {
+                if (seq !== ecPr.seq) return;
+                ecPr.results = [];
+                statusEl.textContent = 'Could not load routes: ' + ((err && err.message) || err) + (navigator.onLine ? '' : ' (no internet)');
+                statusEl.classList.add('is-error');
+            }
+        }
+        function ecPrOrder(route) {
+            const stops = route.stops && typeof route.stops === 'object' ? route.stops : {};
+            const order = (Array.isArray(route.order) ? route.order : Object.values(route.order || {})).filter(id => stops[id]);
+            Object.keys(stops).forEach(id => { if (!order.includes(id)) order.push(id); });
+            return order;
+        }
+        function ecPrStopText(st) {
+            return [st.name, st.pickup_location, st.city, st.other_details].filter(Boolean).join(' ').toLowerCase();
+        }
+        function ecPrStopHtml(st, n, isMatch) {
+            const qty = [['box_qty', 'box', 'boxes'], ['piece_qty', 'piece', 'pieces'], ['envelope_qty', 'envelope', 'envelopes'], ['skid_qty', 'skid', 'skids']]
+                .filter(([k]) => Number(st[k]) > 0).map(([k, one, many]) => Number(st[k]) + ' ' + (Number(st[k]) === 1 ? one : many));
+            if (Number(st.weight_lbs) > 0) qty.push(Number(st.weight_lbs) + ' lbs');
+            const pill = st.type === 'pickup' ? '<span class="ecpr-pill p-pickup">Pickup</span>' : st.type === 'both' ? '<span class="ecpr-pill p-both">Pickup + delivery</span>' :
+                st.type === 'delivery' ? '<span class="ecpr-pill p-delivery">Delivery</span>' : '';
+            const addr = [st.pickup_location, st.city].filter(Boolean).join(', ');
+            const extra = [qty.join(', '), st.other_details].filter(Boolean).join(' · ');
+            return `<li class="ecpr-stop${isMatch ? ' is-match' : ''}"><span class="ecpr-num">${n}</span><div class="ecpr-stop-txt">` +
+                `<div class="ecpr-stop-name">${pill}${ecEsc(st.name || 'No name')}</div>` +
+                (addr ? `<div class="ecpr-stop-sub">${ecEsc(addr)}</div>` : '') + (extra ? `<div class="ecpr-stop-sub">${ecEsc(extra)}</div>` : '') + `</div></li>`;
+        }
+        function ecPrRender() {
+            const statusEl = document.getElementById('ecPrStatus'), box = document.getElementById('ecPrResults');
+            if (!statusEl || !box) return;
+            const qRaw = (document.getElementById('ecPrSearch').value || '').trim(), q = qRaw.toLowerCase();
+            const byDelivery = ecPr.mode === 'delivery';
+            const groups = [];
+            ecPr.results.forEach(item => {
+                const stops = item.route.stops, order = ecPrOrder(item.route);
+                const matches = q ? order.filter(id => ecPrStopText(stops[id]).includes(q)) : [];
+                if (q && !matches.length) return;
+                const day = byDelivery ? ecPrDelivery(item.at) : ecPrDayStr(item.at);
+                let g = groups[groups.length - 1];
+                if (!g || g.day !== day) { g = { day: day, items: [] }; groups.push(g); }
+                g.items.push({ item: item, order: order, matches: matches });
+            });
+            const today = ecPrToday();
+            let html = '', shown = 0;
+            groups.forEach(g => {
+                const tag = g.day === today ? ' · Today' : g.day === ecPrAddDays(today, 1) ? ' · Tomorrow' : g.day === ecPrAddDays(today, -1) ? ' · Yesterday' : '';
+                html += `<div class="ecpr-day" style="--dc:${byDelivery ? '#2563eb' : '#7c3aed'}">${byDelivery ? '🚚' : '💾'} ${ecEsc(ecPrNice(g.day, true) + tag)}<span class="ecpr-day-n">${g.items.length} route${g.items.length === 1 ? '' : 's'}</span></div>`;
+                g.items.forEach(({ item, order, matches }) => {
+                    shown++;
+                    const c = ecPrColor(item.driver), who = item.route.label || ecPrLabel(item.driver);
+                    const open = !!ecPr.openList[item.id]; // the whole list; a search alone shows just the stops it found
+                    const time = formatTimestampTo12h(item.at);
+                    const start = item.route.startTime ? ` · starts <b>${ecEsc(item.route.startTime)}</b>` : '';
+                    html += `<div class="ecpr-card${ecPr.shownId === item.id ? ' is-shown' : ''}" style="--c:${ecEsc(c)}" data-id="${ecEsc(item.id)}">` +
+                        `<div class="ecpr-top"><span class="ecpr-av">${ecEsc(String(who).charAt(0).toUpperCase())}</span><div class="ecpr-info">` +
+                        `<div class="ecpr-who">${ecEsc(who)}</div>` +
+                        `<div class="ecpr-line">🚚 Delivery <b>${ecEsc(ecPrNice(ecPrDelivery(item.at)))}</b>${start}</div>` +
+                        `<div class="ecpr-line">💾 Saved ${ecEsc(ecPrNice(ecPrDayStr(item.at)))}, ${ecEsc(time)}</div></div>` +
+                        `<div class="ecpr-count"><b>${order.length}</b><span>stop${order.length === 1 ? '' : 's'}</span></div></div>` +
+                        `<div class="ecpr-btns"><button type="button" class="ecpr-btn b-list${open ? ' on' : ''}" data-act="list" aria-expanded="${open ? 'true' : 'false'}">📋 ${open ? 'Hide list' : (q ? 'Whole list' : 'List')}</button>` +
+                        `<button type="button" class="ecpr-btn b-map${ecPr.shownId === item.id ? ' on' : ''}" data-act="map">🗺️ Map</button></div>` +
+                        ((open || q) ? `<ol class="ecpr-stops">${order.map((id, i) => (open || matches.includes(id)) ? ecPrStopHtml(item.route.stops[id], i + 1, !!q && matches.includes(id)) : '').join('')}</ol>` : '') +
+                        `</div>`;
+                });
+            });
+            box.innerHTML = html;
+            box.querySelectorAll('.ecpr-btn').forEach(b => b.onclick = () => {
+                const id = b.closest('.ecpr-card').dataset.id;
+                if (b.dataset.act === 'list') { if (ecPr.openList[id]) delete ecPr.openList[id]; else ecPr.openList[id] = true; ecPrRender(); }
+                else ecPrShowMap(id);
+            });
+            statusEl.classList.remove('is-error');
+            if (!ecPr.results.length) statusEl.textContent = byDelivery ? 'No routes for delivery on those days.' : 'No routes were saved on those days.';
+            else if (q) statusEl.textContent = shown ? `${shown} route${shown === 1 ? '' : 's'} with "${qRaw}".` : `No route on those days has "${qRaw}".`;
+            else statusEl.textContent = `${shown} saved route${shown === 1 ? '' : 's'}. A route saved more than once shows each time.`;
+        }
+        // Draws one route on this tab's map. Phones: the map opens full screen over the list.
+        async function ecPrShowMap(id) {
+            const item = ecPr.results.find(r => r.id === id);
+            if (!item) return;
+            const c = ecPrColor(item.driver), who = item.route.label || ecPrLabel(item.driver);
+            const boxEl = document.getElementById('ecPrMapBox');
+            boxEl.querySelector('.ecpr-map-head').style.setProperty('--c', c);
+            document.getElementById('ecPrMapTitle').textContent = who + "'s route";
+            document.getElementById('ecPrMapSub').textContent = 'Delivery ' + ecPrNice(ecPrDelivery(item.at)) + ' · saved ' + ecPrNice(ecPrDayStr(item.at)) + ', ' + formatTimestampTo12h(item.at);
+            boxEl.classList.add('is-open');
+            ecPr.shownId = id;
+            ecPrRender();
+            const noteEl = document.getElementById('ecPrMapNote');
+            if (typeof google === 'undefined' || !google.maps) { noteEl.textContent = 'The map is still loading. Try again in a moment.'; return; }
+            const mapEl = document.getElementById('ecPrMap');
+            if (!ecPr.map) {
+                mapEl.innerHTML = '';
+                ecPr.map = new google.maps.Map(mapEl, {
+                    center: EC_DEPOT, zoom: 12, styles: ecMapStyleNow(), mapTypeId: ecCustom.mapType,
+                    gestureHandling: 'greedy', mapTypeControl: false, streetViewControl: false, keyboardShortcuts: false
+                });
+                ecTrackApi('maps__past_routes');
+            }
+            if (!ecRoute.shop) {
+                try {
+                    const sh = (await db.ref('developer/route_planner/settings/shop').once('value')).val();
+                    ecRoute.shop = (sh && isFinite(Number(sh.lat)) && isFinite(Number(sh.lng))) ? { lat: Number(sh.lat), lng: Number(sh.lng), address: String(sh.address || '') } : null;
+                } catch (e) { /* the built-in shop below */ }
+                if (!ecRoute.shop) ecRoute.shop = { lat: EC_DEPOT.lat, lng: EC_DEPOT.lng, address: '1604 Moreland Ave, Brandon MB' };
+                if (ecPr.shownId !== id) return;
+            }
+            ecPr.layers.forEach(l => l.setMap(null));
+            ecPr.layers.length = 0;
+            if (ecPr.info) { ecPr.info.close(); ecPr.info = null; }
+            const plan = ecRoutePlanFromData(item.route, item.at);
+            if (!plan) { noteEl.textContent = 'This route has no stops.'; return; }
+            const map = ecPr.map;
+            const bounds = ecPlanPaint(map, plan, ecPr.layers, ecRoute.shop, c, (marker, s) => {
+                if (ecPr.info) ecPr.info.close();
+                ecPr.info = new google.maps.InfoWindow({ content:
+                    '<div style="font-family:Inter; padding:4px 8px; color:#000; max-width:240px;">' +
+                    '<div style="font-size:12px; font-weight:700; color:' + ecEsc(c) + ';">Stop ' + s.planNum + ' of ' + plan.stops.length + '</div>' +
+                    '<div style="font-size:14px; font-weight:700;">' + ecEsc(s.name) + '</div>' +
+                    (s.city ? '<div style="font-size:12px; color:#555;">' + ecEsc(s.city) + '</div>' : '') + '</div>' });
+                ecPr.info.open(map, marker);
+            });
+            google.maps.event.trigger(map, 'resize');
+            if (!bounds.isEmpty()) map.fitBounds(bounds);
+            const noLoc = plan.stops.filter(s => s.lat === null).length;
+            const notes = [plan.stops.length + ' stop' + (plan.stops.length === 1 ? '' : 's') + '. Tap a pin for its name.'];
+            if (noLoc) notes.push(noLoc === plan.stops.length ? 'This route is over 30 days old, so its stops have no map spots (Google only lets us keep them 30 days). Press List to see the stops.'
+                : noLoc + ' stop' + (noLoc === 1 ? ' has' : 's have') + ' no map spot.');
+            if (!plan.path && noLoc < plan.stops.length) notes.push('Straight lines between stops (this save has no road line).');
+            noteEl.textContent = notes.join(' ');
+        }
+        function ecPrMapClose() {
+            document.getElementById('ecPrMapBox').classList.remove('is-open');
         }
         // Time Clock names for Driver icons: [{ ek, name }], null = this account can't read the Time Clock
         const ecCz = { people: undefined, loading: false, openEk: null };
