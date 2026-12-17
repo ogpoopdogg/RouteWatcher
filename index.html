@@ -6677,6 +6677,15 @@
         .ecpr-count { flex: 0 0 auto; text-align: center; min-width: 54px; padding: 6px 8px; border-radius: 12px; background: color-mix(in srgb, var(--c) 22%, transparent); }
         .ecpr-count b { display: block; font-size: 20px; line-height: 1; color: var(--text); }
         .ecpr-count span { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+        .ecpr-work { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; padding: 8px 10px; border-radius: 12px;
+            background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); font-size: 13px; color: var(--text); }
+        .ecpr-work.is-live { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.4); }
+        .ecpr-work-time { font-weight: 700; }
+        .ecpr-work-time small { color: var(--muted); font-weight: 600; }
+        .ecpr-work-hrs { font-weight: 900; padding: 2px 9px; border-radius: 999px; background: #f59e0b; color: #1f1300; }
+        .ecpr-work.is-live .ecpr-work-hrs { background: #10b981; color: #052e1f; }
+        .ecpr-work-van { color: var(--muted); font-weight: 700; }
+        .ecpr-work-wait, .ecpr-work-none { background: transparent; border-style: dashed; border-color: var(--border); color: var(--muted); }
         .ecpr-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
         .ecpr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 11px; padding: 9px 10px; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; min-height: 42px; color: #fff; }
         .ecpr-btn.b-list { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
@@ -12653,7 +12662,7 @@
         const EC_PR_NEXT_DAY_FROM_HOUR = 12;
         const EC_PR_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6', '#f97316', '#6366f1', '#84cc16'];
         const ecPr = { mode: 'delivery', driver: '', drivers: null, results: [], seq: 0, loaded: false, quick: 0, openList: {}, shownId: null,
-            map: null, layers: [], info: null };
+            map: null, layers: [], info: null, people: undefined, hours: {}, hoursSeq: 0 };
         function ecPrDayStr(ms) { return ecDayKey(ms); }
         function ecPrAddDays(str, n) {
             const [y, m, d] = str.split('-').map(Number);
@@ -12806,12 +12815,87 @@
                     .sort((a, b) => b.at - a.at);
                 ecPr.openList = {};
                 ecPrRender();
+                ecPrLoadHours();
             } catch (err) {
                 if (seq !== ecPr.seq) return;
                 ecPr.results = [];
                 statusEl.textContent = 'Could not load routes: ' + ((err && err.message) || err) + (navigator.onLine ? '' : ' (no internet)');
                 statusEl.classList.add('is-error');
             }
+        }
+        // ----- Hours worked (Time Clock) on each route card -----
+        // The driver's punches on the route's delivery day, from timeclock/shifts, read the same way as "Drove this van"
+        // (ecWhoShifts: works for Time Clock admins and for Gil). Anyone who can't read the Time Clock just doesn't see the line.
+        // Hours are counted like the Time Clock (shiftMs in tc-core.js): to the minute, from the punch out it counts.
+        // Route Planner name -> Time Clock person: their sign-in before the @ (matt@ec.com saves as "matt"), then first name.
+        function ecPrPerson(key) {
+            const people = ecPr.people || [];
+            return people.find(p => String(p.ek).split('@')[0].toLowerCase() === key) ||
+                people.find(p => String(p.name || '').trim().split(/\s+/)[0].toLowerCase() === key) || null;
+        }
+        function ecPrVanName(id) {
+            if (!id) return '';
+            const drv = drivers && drivers[id];
+            if (drv) return ecTcGpsName(drv); // the vehicle name the Time Clock shows
+            return ecTcIsManual(id) ? 'a van with no GPS' : '';
+        }
+        // { first, last, ms, live, vans: [names] } for one person on one day, or null for no punches
+        function ecPrSummarize(list, dayStr) {
+            const nowMs = ecServerNow();
+            const shifts = (list || []).filter(x => x && typeof x.in === 'number' && ecPrDayStr(x.in) === dayStr).sort((a, b) => a.in - b.in);
+            if (!shifts.length) return null;
+            let ms = 0, live = false;
+            const vans = [];
+            shifts.forEach(sh => {
+                const out = ecWhoCountedOut(sh);
+                if (out === null) live = true;
+                ms += Math.max(0, Math.floor((out === null ? nowMs : out) / 60000) * 60000 - Math.floor(sh.in / 60000) * 60000);
+                const ids = [sh.vehicleId].concat(Object.values(sh.vans && typeof sh.vans === 'object' ? sh.vans : {})
+                    .filter(v => v && v.how !== 'taken' && v.how !== 'shop').sort((a, b) => (a.at || 0) - (b.at || 0)).map(v => v.vehicleId));
+                ids.forEach(id => { const n = ecPrVanName(id); if (n && vans.indexOf(n) === -1) vans.push(n); });
+            });
+            const lastShift = shifts[shifts.length - 1];
+            return { first: shifts[0].in, last: live ? null : ecWhoCountedOut(lastShift), ms: ms, live: live, count: shifts.length, vans: vans };
+        }
+        async function ecPrLoadHours() {
+            const seq = ++ecPr.hoursSeq;
+            if (ecPr.people === undefined) {
+                let people = null;
+                try { people = await ecShiftLoadPeople(); } catch (e) { people = null; }
+                ecPr.people = Array.isArray(people) ? people : null;
+            }
+            if (!ecPr.people || seq !== ecPr.hoursSeq) return; // can't read the Time Clock: no hours line
+            const want = {}; // delivery day -> { key: person }
+            ecPr.results.forEach(r => {
+                const day = ecPrDelivery(r.at), person = ecPrPerson(r.driver);
+                if (!person || ecPr.hours[day + '|' + r.driver] !== undefined) return;
+                (want[day] = want[day] || {})[r.driver] = person;
+            });
+            const days = Object.keys(want);
+            if (!days.length) return;
+            await Promise.all(days.map(async day => {
+                const keys = Object.keys(want[day]);
+                const start = ecPrDayStartMs(day), end = ecPrDayStartMs(ecPrAddDays(day, 1)) - 1;
+                const data = await ecWhoShifts(start, end, keys.map(k => want[day][k]));
+                keys.forEach(k => {
+                    const ek = want[day][k].ek;
+                    ecPr.hours[day + '|' + k] = data === null ? null : ecPrSummarize(data.filter(d => d.ek === ek).map(d => d.shift), day);
+                });
+            }));
+            if (seq === ecPr.hoursSeq) ecPrRender();
+        }
+        function ecPrHoursHtml(item) {
+            if (!ecPr.people) return '';
+            const day = ecPrDelivery(item.at), h = ecPr.hours[day + '|' + item.driver];
+            if (!ecPrPerson(item.driver)) return '';
+            if (h === undefined) return '<div class="ecpr-work ecpr-work-wait">⏱️ Checking the Time Clock…</div>';
+            if (h === null) return '<div class="ecpr-work ecpr-work-none">⏱️ No punch in on ' + ecEsc(ecPrNice(day)) + '</div>';
+            const hm = Math.floor(h.ms / 3600000) + ' h ' + String(Math.floor(h.ms / 60000) % 60).padStart(2, '0') + ' m';
+            return '<div class="ecpr-work' + (h.live ? ' is-live' : '') + '">' +
+                '<span class="ecpr-work-time">⏱️ ' + ecEsc(formatTimestampTo12h(h.first)) + ' – ' + (h.live ? 'now' : ecEsc(formatTimestampTo12h(h.last))) +
+                (h.count > 1 ? ' <small>(' + h.count + ' punches)</small>' : '') + '</span>' +
+                '<span class="ecpr-work-hrs">' + hm + (h.live ? ' so far' : '') + '</span>' +
+                (h.vans.length ? '<span class="ecpr-work-van">🚐 ' + ecEsc(h.vans.join(', ')) + '</span>' : '') + '</div>';
         }
         function ecPrOrder(route) {
             const stops = route.stops && typeof route.stops === 'object' ? route.stops : {};
@@ -12866,6 +12950,7 @@
                         `<div class="ecpr-line">🚚 Delivery <b>${ecEsc(ecPrNice(ecPrDelivery(item.at)))}</b>${start}</div>` +
                         `<div class="ecpr-line">💾 Saved ${ecEsc(ecPrNice(ecPrDayStr(item.at)))}, ${ecEsc(time)}</div></div>` +
                         `<div class="ecpr-count"><b>${order.length}</b><span>stop${order.length === 1 ? '' : 's'}</span></div></div>` +
+                        ecPrHoursHtml(item) +
                         `<div class="ecpr-btns"><button type="button" class="ecpr-btn b-list${open ? ' on' : ''}" data-act="list" aria-expanded="${open ? 'true' : 'false'}">📋 ${open ? 'Hide list' : (q ? 'Whole list' : 'List')}</button>` +
                         `<button type="button" class="ecpr-btn b-map${ecPr.shownId === item.id ? ' on' : ''}" data-act="map">🗺️ Map</button></div>` +
                         ((open || q) ? `<ol class="ecpr-stops">${order.map((id, i) => (open || matches.includes(id)) ? ecPrStopHtml(item.route.stops[id], i + 1, !!q && matches.includes(id)) : '').join('')}</ol>` : '') +
