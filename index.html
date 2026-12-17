@@ -6659,6 +6659,38 @@
         .ecpr-search-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 15px; pointer-events: none; }
         .ecpr-search input { width: 100%; padding: 11px 12px 11px 38px; border-radius: 12px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font: inherit; font-size: 15px; min-height: 44px; }
         .ecpr-search input:focus, .ecpr-dates input:focus { outline: none; border-color: #f2b705; box-shadow: 0 0 0 3px rgba(242, 183, 5, 0.18); }
+        .ecpr-fbtn-n[hidden], .ecpr-active[hidden], .ecpr-filters[hidden] { display: none !important; }
+        .ecpr-frow { display: flex; gap: 8px; margin-bottom: 10px; }
+        .ecpr-fbtn { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid #6366f1; background: color-mix(in srgb, #6366f1 14%, transparent); color: var(--text);
+            border-radius: 12px; padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; min-height: 42px; }
+        .ecpr-fbtn.on { background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; box-shadow: 0 4px 14px rgba(99, 102, 241, .35); }
+        .ecpr-fbtn-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #f2b705; color: #1f1300; font-size: 12px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; }
+        .ecpr-active { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .ecpr-act { border: 1px solid rgba(99, 102, 241, .5); background: rgba(99, 102, 241, .16); color: var(--text); border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; min-height: 32px; }
+        .ecpr-act span { opacity: .7; margin-left: 2px; }
+        .ecpr-act-clear { background: transparent; border-color: var(--border); color: #f87171; }
+        .ecpr-filters { border: 1px solid var(--border); border-radius: 16px; background: var(--card2); padding: 4px 12px; margin-bottom: 12px; }
+        .ecpr-fsec { padding: 10px 0; border-top: 1px solid var(--border); }
+        .ecpr-fsec:first-child { border-top: 0; }
+        .ecpr-fsec-h { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; color: var(--text); margin-bottom: 7px; }
+        .ecpr-fsec-note { font-size: 12px; color: var(--muted); margin: -3px 0 7px; }
+        .ecpr-fchips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .ecpr-fchip { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); border-radius: 999px;
+            padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 34px; }
+        .ecpr-fchip.on { border-color: #6366f1; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; }
+        .ecpr-fchip-n { font-size: 11px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: rgba(148, 163, 184, .22); }
+        .ecpr-fchip.on .ecpr-fchip-n { background: rgba(255, 255, 255, .25); }
+        .ecpr-fempty { font-size: 12.5px; color: var(--muted); }
+        .ecpr-fsort { display: flex; align-items: center; gap: 10px; }
+        .ecpr-fsort label { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; color: var(--text); }
+        .ecpr-fsort select { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: 14px; min-height: 40px; }
+        body.light-mode .ecpr-fbtn { background: #eef2ff !important; border: 1.5px solid #6366f1 !important; color: #1e1b4b !important; }
+        body.light-mode .ecpr-fbtn.on { background: linear-gradient(135deg, #6366f1, #4f46e5) !important; color: #fff !important; }
+        body.light-mode .ecpr-act { background: #eef2ff !important; border: 1px solid #a5b4fc !important; color: #1e1b4b !important; }
+        body.light-mode .ecpr-act-clear { background: #ffffff !important; border: 1px solid #e5e7eb !important; color: #dc2626 !important; }
+        body.light-mode .ecpr-filters { background: #f8fafc; }
+        body.light-mode .ecpr-fchip { background: #ffffff !important; border: 1.5px solid #d1d5db !important; color: #111827 !important; }
+        body.light-mode .ecpr-fchip.on { background: linear-gradient(135deg, #6366f1, #4f46e5) !important; border-color: #6366f1 !important; color: #fff !important; }
         .ecpr-status { font-size: 13px; color: var(--muted); margin: 4px 2px 10px; min-height: 18px; }
         .ecpr-status.is-error { color: #f87171; font-weight: 700; }
         .ecpr-day { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; color: var(--text); }
@@ -7711,6 +7743,11 @@
                             <span class="ecpr-search-ico" aria-hidden="true">🔍</span>
                             <input type="search" id="ecPrSearch" placeholder="Find a customer or address" autocomplete="off" oninput="ecPrRender()">
                         </div>
+                        <div class="ecpr-frow">
+                            <button type="button" class="ecpr-fbtn" id="ecPrFilterBtn" aria-expanded="false" aria-controls="ecPrFilters" onclick="ecPrToggleFilters()"><span aria-hidden="true">🎛️</span> Filters<span class="ecpr-fbtn-n" id="ecPrFilterN" hidden></span></button>
+                        </div>
+                        <div class="ecpr-active" id="ecPrActive" hidden></div>
+                        <div class="ecpr-filters" id="ecPrFilters" hidden></div>
                         <div class="ecpr-status" id="ecPrStatus" aria-live="polite"></div>
                         <div class="ecpr-results" id="ecPrResults"></div>
                     </div>
@@ -12661,7 +12698,7 @@
         const EC_PR_FIRST_DAY = '2026-11-13';
         const EC_PR_NEXT_DAY_FROM_HOUR = 12;
         const EC_PR_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6', '#f97316', '#6366f1', '#84cc16'];
-        const ecPr = { mode: 'delivery', driver: '', drivers: null, results: [], seq: 0, loaded: false, quick: 0, openList: {}, shownId: null,
+        const ecPr = { mode: 'delivery', drvSel: [], f: null, drivers: null, results: [], seq: 0, loaded: false, quick: 0, openList: {}, shownId: null,
             map: null, layers: [], info: null, people: undefined, hours: {}, hoursSeq: 0 };
         function ecPrDayStr(ms) { return ecDayKey(ms); }
         function ecPrAddDays(str, n) {
@@ -12732,10 +12769,19 @@
             const box = document.getElementById('ecPrDrivers');
             if (!box) return;
             const list = ecPr.drivers || [];
-            box.innerHTML = `<button type="button" class="ecpr-drv ecpr-all${ecPr.driver ? '' : ' on'}" data-k="" style="--c:#f2b705"><span class="ecpr-av"></span>All drivers</button>` +
-                list.map(d => `<button type="button" class="ecpr-drv${ecPr.driver === d.key ? ' on' : ''}" data-k="${ecEsc(d.key)}" style="--c:${ecEsc(d.color)}">` +
+            const sel = ecPr.drvSel;
+            box.innerHTML = `<button type="button" class="ecpr-drv ecpr-all${sel.length ? '' : ' on'}" data-k="" style="--c:#f2b705" aria-pressed="${sel.length ? 'false' : 'true'}"><span class="ecpr-av"></span>All drivers</button>` +
+                list.map(d => `<button type="button" class="ecpr-drv${sel.includes(d.key) ? ' on' : ''}" data-k="${ecEsc(d.key)}" style="--c:${ecEsc(d.color)}" aria-pressed="${sel.includes(d.key) ? 'true' : 'false'}">` +
                     `<span class="ecpr-av">${ecEsc(d.label.charAt(0))}</span>${ecEsc(d.label)}</button>`).join('');
-            box.querySelectorAll('.ecpr-drv').forEach(b => b.onclick = () => { ecPr.driver = b.dataset.k; ecPrRenderDrivers(); ecPrLoad(); });
+            // Tap drivers to pick one or more; All drivers clears the pick
+            box.querySelectorAll('.ecpr-drv').forEach(b => b.onclick = () => {
+                const k = b.dataset.k;
+                if (!k) ecPr.drvSel = [];
+                else if (ecPr.drvSel.includes(k)) ecPr.drvSel = ecPr.drvSel.filter(x => x !== k);
+                else ecPr.drvSel = ecPr.drvSel.concat(k);
+                ecPrRenderDrivers();
+                ecPrLoad();
+            });
         }
         function ecPrSetLimits() {
             const today = ecPrToday(), delivery = ecPr.mode === 'delivery';
@@ -12791,7 +12837,7 @@
             const start = byDelivery ? ecPrDayStartMs(ecPrAddDays(fromStr, -3)) + EC_PR_NEXT_DAY_FROM_HOUR * 3600000 : ecPrDayStartMs(fromStr);
             const end = (byDelivery ? ecPrDayStartMs(toStr) + EC_PR_NEXT_DAY_FROM_HOUR * 3600000 : ecPrDayStartMs(ecPrAddDays(toStr, 1))) - 1;
             if (!isFinite(start) || !isFinite(end)) { statusEl.textContent = 'Pick a From and To day.'; statusEl.classList.add('is-error'); return; }
-            const keys = ecPr.driver ? [ecPr.driver] : (ecPr.drivers || []).map(d => d.key);
+            const keys = ecPr.drvSel.length ? ecPr.drvSel.slice() : (ecPr.drivers || []).map(d => d.key);
             const seq = ++ecPr.seq;
             ecPr.loaded = true;
             statusEl.classList.remove('is-error');
@@ -12922,21 +12968,168 @@
                 `<div class="ecpr-stop-name">${pill}${ecEsc(st.name || 'No name')}</div>` +
                 (addr ? `<div class="ecpr-stop-sub">${ecEsc(addr)}</div>` : '') + (extra ? `<div class="ecpr-stop-sub">${ecEsc(extra)}</div>` : '') + `</div></li>`;
         }
+        // ----- Filters (Dec 2026, asked for by the dispatcher): narrow the routes already loaded; nothing new is read -----
+        // Stop filters (search, search-in, stop type, city) pick stops: a route stays when any stop passes all of them,
+        // and those stops show under it. Route filters (van, stop count, Time Clock, latest save) keep or drop whole routes.
+        function ecPrNewFilters() {
+            return { scope: 'all', types: [], cities: [], vans: [], size: '', clock: '', latest: true, sort: 'new' }; // latest on (Justin, Dec 17)
+        }
+        ecPr.f = ecPrNewFilters();
+        const EC_PR_SCOPES = [['all', 'Everything'], ['name', 'Customer name'], ['addr', 'Address & city'], ['notes', 'Notes']];
+        const EC_PR_TYPES = [['pickup', 'Pickup'], ['delivery', 'Delivery'], ['both', 'Pickup + delivery']];
+        const EC_PR_SIZES = [['', 'Any'], ['1-5', '1–5'], ['6-10', '6–10'], ['11-15', '11–15'], ['16-', '16+']];
+        const EC_PR_CLOCK = [['', 'Any'], ['worked', 'Punched in'], ['live', 'Still on the clock'], ['none', 'No punch in']];
+        const EC_PR_SORTS = [['new', 'Newest first'], ['old', 'Oldest first'], ['most', 'Most stops'], ['fewest', 'Fewest stops'], ['driver', 'Driver A–Z'], ['hours', 'Most hours']];
+        function ecPrStopScopeText(st, scope) {
+            if (scope === 'name') return String(st.name || '').toLowerCase();
+            if (scope === 'addr') return [st.pickup_location, st.city].filter(Boolean).join(' ').toLowerCase();
+            if (scope === 'notes') return String(st.other_details || '').toLowerCase();
+            return ecPrStopText(st);
+        }
+        function ecPrCity(st) { return String(st.city || '').trim(); }
+        function ecPrCityKey(c) { return c.toLowerCase(); }
+        function ecPrHoursOf(item) { return ecPr.hours[ecPrDelivery(item.at) + '|' + item.driver]; }
+        // How many filters are on (search text not counted: it has its own box)
+        function ecPrFilterCount() {
+            const f = ecPr.f;
+            return (f.scope !== 'all' ? 1 : 0) + f.types.length + f.cities.length + f.vans.length + (f.size ? 1 : 0) + (f.clock ? 1 : 0) + (f.latest ? 0 : 1);
+        }
+        function ecPrToggleFilters(open) {
+            const panel = document.getElementById('ecPrFilters'), btn = document.getElementById('ecPrFilterBtn');
+            const show = open === undefined ? panel.hidden : !!open;
+            panel.hidden = !show;
+            btn.classList.toggle('on', show);
+            btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+            if (show) ecPrRenderFilters();
+        }
+        function ecPrClearFilters() {
+            const sort = ecPr.f.sort;
+            ecPr.f = ecPrNewFilters();
+            ecPr.f.sort = sort;
+            document.getElementById('ecPrSearch').value = '';
+            ecPrRender();
+        }
+        function ecPrSetFilter(kind, value) {
+            const f = ecPr.f;
+            if (kind === 'types' || kind === 'cities' || kind === 'vans') f[kind] = f[kind].includes(value) ? f[kind].filter(x => x !== value) : f[kind].concat(value);
+            else if (kind === 'latest') f.latest = !f.latest;
+            else if (kind === 'size' || kind === 'clock' || kind === 'scope') f[kind] = f[kind] === value && kind !== 'scope' ? '' : value;
+            else if (kind === 'sort') f.sort = value;
+            ecPrRender();
+        }
+        // Vans and cities in the routes loaded now, for the filter chips: [{ v, n }] most used first
+        function ecPrChoices() {
+            const vans = {}, cities = {};
+            ecPr.results.forEach(item => {
+                const h = ecPrHoursOf(item);
+                if (h && h.vans) h.vans.forEach(v => { vans[v] = (vans[v] || 0) + 1; });
+                const stops = item.route.stops;
+                Object.keys(stops).forEach(id => { const c = ecPrCity(stops[id]); if (c) { const k = ecPrCityKey(c); cities[k] = cities[k] || { v: c, n: 0 }; cities[k].n++; } });
+            });
+            const byCount = (a, b) => b.n - a.n || a.v.localeCompare(b.v);
+            return {
+                vans: Object.keys(vans).map(v => ({ v: v, n: vans[v] })).sort(byCount),
+                cities: Object.keys(cities).map(k => ({ v: cities[k].v, k: k, n: cities[k].n })).sort(byCount)
+            };
+        }
+        function ecPrChip(kind, value, label, on, extra) {
+            return `<button type="button" class="ecpr-fchip${on ? ' on' : ''}" data-k="${kind}" data-v="${ecEsc(value)}" aria-pressed="${on ? 'true' : 'false'}">${ecEsc(label)}${extra ? `<span class="ecpr-fchip-n">${extra}</span>` : ''}</button>`;
+        }
+        function ecPrRenderFilters() {
+            const panel = document.getElementById('ecPrFilters');
+            if (!panel || panel.hidden) return;
+            const f = ecPr.f, ch = ecPrChoices();
+            const sec = (icon, title, body, note) => `<div class="ecpr-fsec"><div class="ecpr-fsec-h"><span aria-hidden="true">${icon}</span> ${title}</div>${note ? `<div class="ecpr-fsec-note">${note}</div>` : ''}<div class="ecpr-fchips">${body}</div></div>`;
+            let html = '';
+            html += sec('🔍', 'Search in', EC_PR_SCOPES.map(([v, l]) => ecPrChip('scope', v, l, f.scope === v)).join(''));
+            html += sec('📦', 'Stop type', EC_PR_TYPES.map(([v, l]) => ecPrChip('types', v, l, f.types.includes(v))).join(''));
+            if (ecPr.people) {
+                const vans = ch.vans.map(x => ecPrChip('vans', x.v, x.v, f.vans.includes(x.v), x.n)).join('');
+                html += sec('🚐', 'Van driven', vans || '<span class="ecpr-fempty">No van in the Time Clock for these days yet.</span>', 'From the Time Clock: the van each driver picked that day.');
+            }
+            html += sec('🏙️', 'City', ch.cities.slice(0, 24).map(x => ecPrChip('cities', x.k, x.v, f.cities.includes(x.k), x.n)).join('') || '<span class="ecpr-fempty">No cities in these routes.</span>');
+            html += sec('🔢', 'Stops in the route', EC_PR_SIZES.map(([v, l]) => ecPrChip('size', v, l, f.size === v)).join(''));
+            if (ecPr.people) html += sec('⏱️', 'Time Clock', EC_PR_CLOCK.map(([v, l]) => ecPrChip('clock', v, l, f.clock === v)).join(''));
+            html += sec('⭐', 'Saves', ecPrChip('latest', '1', 'Latest save of each route only', f.latest), 'On: one card per driver and day, their last save. Off: every save shows, so a route saved 3 times shows 3 cards.');
+            html += `<div class="ecpr-fsec ecpr-fsort"><label for="ecPrSort"><span aria-hidden="true">↕️</span> Sort</label><select id="ecPrSort">${EC_PR_SORTS.map(([v, l]) => `<option value="${v}"${f.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`;
+            panel.innerHTML = html;
+            panel.querySelectorAll('.ecpr-fchip').forEach(b => b.onclick = () => ecPrSetFilter(b.dataset.k, b.dataset.v));
+            const sort = document.getElementById('ecPrSort');
+            sort.onchange = () => ecPrSetFilter('sort', sort.value);
+        }
+        // The chips under the search box: one per filter that is on, each with ✕; Clear all
+        function ecPrRenderActive() {
+            const box = document.getElementById('ecPrActive');
+            const btnN = document.getElementById('ecPrFilterN');
+            if (!box) return;
+            const f = ecPr.f, out = [];
+            const lab = (list, v) => (list.find(x => x[0] === v) || [v, v])[1];
+            if (f.scope !== 'all') out.push(['scope', 'all', 'Search in: ' + lab(EC_PR_SCOPES, f.scope)]);
+            f.types.forEach(v => out.push(['types', v, lab(EC_PR_TYPES, v)]));
+            f.vans.forEach(v => out.push(['vans', v, '🚐 ' + v]));
+            f.cities.forEach(k => { const c = ecPrChoices().cities.find(x => x.k === k); out.push(['cities', k, '🏙️ ' + (c ? c.v : k)]); });
+            if (f.size) out.push(['size', f.size, lab(EC_PR_SIZES, f.size) + ' stops']);
+            if (f.clock) out.push(['clock', f.clock, '⏱️ ' + lab(EC_PR_CLOCK, f.clock)]);
+            if (!f.latest) out.push(['latest', '1', '⭐ Every save shown']);
+            const n = ecPrFilterCount();
+            if (btnN) { btnN.textContent = n ? String(n) : ''; btnN.hidden = !n; }
+            box.hidden = !out.length;
+            box.innerHTML = out.map(([k, v, l]) => `<button type="button" class="ecpr-act" data-k="${k}" data-v="${ecEsc(v)}" title="Remove this filter">${ecEsc(l)} <span aria-hidden="true">✕</span></button>`).join('') +
+                (out.length ? '<button type="button" class="ecpr-act ecpr-act-clear" data-k="clear">Clear all</button>' : '');
+            box.querySelectorAll('.ecpr-act').forEach(b => b.onclick = () => b.dataset.k === 'clear' ? ecPrClearFilters() : ecPrSetFilter(b.dataset.k, b.dataset.v));
+        }
+        function ecPrSizeOk(n, size) {
+            if (!size) return true;
+            const [lo, hi] = size.split('-').map(x => x === '' ? Infinity : Number(x));
+            return n >= lo && n <= hi;
+        }
+        function ecPrClockOk(item, clock) {
+            if (!clock) return true;
+            const h = ecPrHoursOf(item);
+            if (h === undefined) return false; // not checked yet (or no Time Clock person for this driver)
+            if (clock === 'none') return h === null;
+            if (clock === 'live') return !!(h && h.live);
+            return !!h;
+        }
         function ecPrRender() {
             const statusEl = document.getElementById('ecPrStatus'), box = document.getElementById('ecPrResults');
             if (!statusEl || !box) return;
             const qRaw = (document.getElementById('ecPrSearch').value || '').trim(), q = qRaw.toLowerCase();
             const byDelivery = ecPr.mode === 'delivery';
+            const f = ecPr.f;
+            const stopFilter = !!(q || f.types.length || f.cities.length); // a stop has to pass these
+            const seenLatest = new Set();
             const groups = [];
-            ecPr.results.forEach(item => {
+            const groupOf = {};
+            ecPr.results.forEach(item => { // newest first
                 const stops = item.route.stops, order = ecPrOrder(item.route);
-                const matches = q ? order.filter(id => ecPrStopText(stops[id]).includes(q)) : [];
-                if (q && !matches.length) return;
                 const day = byDelivery ? ecPrDelivery(item.at) : ecPrDayStr(item.at);
-                let g = groups[groups.length - 1];
-                if (!g || g.day !== day) { g = { day: day, items: [] }; groups.push(g); }
+                if (f.latest) { // the newest save of this driver for this day only
+                    const k = item.driver + '|' + ecPrDelivery(item.at);
+                    if (seenLatest.has(k)) return;
+                    seenLatest.add(k);
+                }
+                if (!ecPrSizeOk(order.length, f.size) || !ecPrClockOk(item, f.clock)) return;
+                if (f.vans.length) { const h = ecPrHoursOf(item); if (!h || !h.vans.some(v => f.vans.includes(v))) return; }
+                const matches = stopFilter ? order.filter(id => {
+                    const st = stops[id];
+                    if (q && !ecPrStopScopeText(st, f.scope).includes(q)) return false;
+                    if (f.types.length && !f.types.includes(st.type)) return false;
+                    if (f.cities.length && !f.cities.includes(ecPrCityKey(ecPrCity(st)))) return false;
+                    return true;
+                }) : [];
+                if (stopFilter && !matches.length) return;
+                let g = groupOf[day];
+                if (!g) { g = groupOf[day] = { day: day, items: [] }; groups.push(g); }
                 g.items.push({ item: item, order: order, matches: matches });
             });
+            if (f.sort === 'old') { groups.reverse(); groups.forEach(g => g.items.reverse()); }
+            const drvName = x => String(x.item.route.label || ecPrLabel(x.item.driver)).toLowerCase();
+            const hrs = x => { const h = ecPrHoursOf(x.item); return h ? h.ms : -1; };
+            const cmp = { most: (a, b) => b.order.length - a.order.length, fewest: (a, b) => a.order.length - b.order.length,
+                driver: (a, b) => drvName(a).localeCompare(drvName(b)) || b.item.at - a.item.at, hours: (a, b) => hrs(b) - hrs(a) }[f.sort];
+            if (cmp) groups.forEach(g => g.items.sort(cmp));
+
             const today = ecPrToday();
             let html = '', shown = 0;
             groups.forEach(g => {
@@ -12955,9 +13148,9 @@
                         `<div class="ecpr-line">💾 Saved ${ecEsc(ecPrNice(ecPrDayStr(item.at)))}, ${ecEsc(time)}</div></div>` +
                         `<div class="ecpr-count"><b>${order.length}</b><span>stop${order.length === 1 ? '' : 's'}</span></div></div>` +
                         ecPrHoursHtml(item) +
-                        `<div class="ecpr-btns"><button type="button" class="ecpr-btn b-list${open ? ' on' : ''}" data-act="list" aria-expanded="${open ? 'true' : 'false'}">📋 ${open ? 'Hide list' : (q ? 'Whole list' : 'List')}</button>` +
+                        `<div class="ecpr-btns"><button type="button" class="ecpr-btn b-list${open ? ' on' : ''}" data-act="list" aria-expanded="${open ? 'true' : 'false'}">📋 ${open ? 'Hide list' : (stopFilter ? 'Whole list' : 'List')}</button>` +
                         `<button type="button" class="ecpr-btn b-map${ecPr.shownId === item.id ? ' on' : ''}" data-act="map">🗺️ Map</button></div>` +
-                        ((open || q) ? `<ol class="ecpr-stops">${order.map((id, i) => (open || matches.includes(id)) ? ecPrStopHtml(item.route.stops[id], i + 1, !!q && matches.includes(id)) : '').join('')}</ol>` : '') +
+                        ((open || stopFilter) ? `<ol class="ecpr-stops">${order.map((id, i) => (open || matches.includes(id)) ? ecPrStopHtml(item.route.stops[id], i + 1, stopFilter && matches.includes(id)) : '').join('')}</ol>` : '') +
                         `</div>`;
                 });
             });
@@ -12968,9 +13161,14 @@
                 else ecPrShowMap(id);
             });
             statusEl.classList.remove('is-error');
-            if (!ecPr.results.length) statusEl.textContent = byDelivery ? 'No routes for delivery on those days.' : 'No routes were saved on those days.';
-            else if (q) statusEl.textContent = shown ? `${shown} route${shown === 1 ? '' : 's'} with "${qRaw}".` : `No route on those days has "${qRaw}".`;
-            else statusEl.textContent = `${shown} saved route${shown === 1 ? '' : 's'}. A route saved more than once shows each time.`;
+            const filtered = !!(q || ecPrFilterCount());
+            const total = ecPr.results.length;
+            if (!total) statusEl.textContent = byDelivery ? 'No routes for delivery on those days.' : 'No routes were saved on those days.';
+            else if (filtered) statusEl.textContent = shown ? `Showing ${shown} of ${total} route${total === 1 ? '' : 's'}${q ? ` with "${qRaw}"` : ''}.` :
+                `None of the ${total} route${total === 1 ? '' : 's'} on those days match${q ? ` "${qRaw}"` : ''}. Try fewer filters.`;
+            else statusEl.textContent = `${shown} saved route${shown === 1 ? '' : 's'}.` + (f.latest ? '' : ' A route saved more than once shows each time.');
+            ecPrRenderActive();
+            ecPrRenderFilters();
         }
         // Draws one route on this tab's map. Phones: the map opens full screen over the list.
         async function ecPrShowMap(id) {
