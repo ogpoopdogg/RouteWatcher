@@ -12833,7 +12833,10 @@
             return people.find(p => String(p.ek).split('@')[0].toLowerCase() === key) ||
                 people.find(p => String(p.name || '').trim().split(/\s+/)[0].toLowerCase() === key) || null;
         }
-        function ecPrVanName(id) {
+        // The van's name as the driver picked it in the Time Clock (saved with the shift: vehicleName), else this GPS's name
+        function ecPrVanName(id, savedName) {
+            const named = String(savedName || '').trim();
+            if (named) return named.slice(0, 60);
             if (!id) return '';
             const drv = drivers && drivers[id];
             if (drv) return ecTcGpsName(drv); // the vehicle name the Time Clock shows
@@ -12850,9 +12853,10 @@
                 const out = ecWhoCountedOut(sh);
                 if (out === null) live = true;
                 ms += Math.max(0, Math.floor((out === null ? nowMs : out) / 60000) * 60000 - Math.floor(sh.in / 60000) * 60000);
-                const ids = [sh.vehicleId].concat(Object.values(sh.vans && typeof sh.vans === 'object' ? sh.vans : {})
-                    .filter(v => v && v.how !== 'taken' && v.how !== 'shop').sort((a, b) => (a.at || 0) - (b.at || 0)).map(v => v.vehicleId));
-                ids.forEach(id => { const n = ecPrVanName(id); if (n && vans.indexOf(n) === -1) vans.push(n); });
+                const picks = Object.values(sh.vans && typeof sh.vans === 'object' ? sh.vans : {})
+                    .filter(v => v && v.vehicleId && v.how !== 'taken' && v.how !== 'shop').sort((a, b) => (a.at || 0) - (b.at || 0));
+                if (!picks.length && sh.vehicleId) picks.push({ vehicleId: sh.vehicleId, vehicleName: sh.vehicleName });
+                picks.forEach(v => { const n = ecPrVanName(v.vehicleId, v.vehicleName); if (n && vans.indexOf(n) === -1) vans.push(n); });
             });
             const lastShift = shifts[shifts.length - 1];
             return { first: shifts[0].in, last: live ? null : ecWhoCountedOut(lastShift), ms: ms, live: live, count: shifts.length, vans: vans };
