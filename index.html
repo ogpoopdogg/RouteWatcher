@@ -9781,6 +9781,7 @@
         const EC_TC = 'timeclock/';
         const EC_TC_NICK_MAX = 24; // the same limit as the nickname box
         const ecTc = { driverId: null, seq: 0, people: [], claims: {}, busy: false };
+        const EC_TC_NONE = '__ec_no_driver__'; // the "No driver" choice in the Who's driving list (not a Time Clock key)
 
         // Same as displayName() / nicknameFor() in the timeclock repo's tc-core.js
         function ecTcDisplayName(emp, ek) {
@@ -9881,12 +9882,13 @@
             const group = (label, list, line) => list.length ? '<optgroup label="' + ecEsc(label) + '">' + list.map(p => opt(p.ek, line(p))).join('') + '</optgroup>' : '';
             let html = holder ? opt(holder.ek, holder.name + ' (driving it now)')
                 : opt('', ecTc.people.length ? 'Pick who\'s driving…' : 'Nobody is on the clock');
+            if (holder) html += opt(EC_TC_NONE, 'No driver (unassign ' + holder.name + ')');
             html += group('No vehicle yet', none, p => p.name);
             html += group('In the shop', shop, p => p.name + ' · Shop');
             html += group('On another vehicle', other, p => p.name + ' · ' + (p.shift.vehicleName || p.shift.vehicleId));
             sel.innerHTML = html;
             sel.value = holder ? holder.ek : '';
-            sel.disabled = ecTc.busy || !others.length;
+            sel.disabled = ecTc.busy || (!others.length && !holder);
             if (!ecTc.busy && !holder && c && (c.nickname || c.name)) ecTcMsg('Time Clock last had ' + (c.nickname || c.name) + ' on it.');
         }
 
@@ -9908,6 +9910,7 @@
         }
 
         async function ecTcPick(ek) {
+            if (ek === EC_TC_NONE) return ecTcPickNone();
             const gpsId = ecTc.driverId;
             const p = ecTc.people.find(x => x.ek === ek);
             if (!gpsId || !p || ecTc.busy || !drivers[gpsId]) { ecTcRender(); return; }
@@ -9939,6 +9942,59 @@
             if (gpsId !== ecTc.driverId) return; // the window was closed or moved to another driver
             await ecTcShow(gpsId);
             ecTcMsg(nickOk ? p.name + ' is driving GPS ' + gpsName + '.' : p.name + ' has GPS ' + gpsName + ' in Time Clock, but the nickname couldn\'t be saved.', !nickOk);
+        }
+
+        // "No driver": takes this GPS off the person who has it in the Time Clock. They stay on the clock with no vehicle.
+        async function ecTcPickNone() {
+            const gpsId = ecTc.driverId;
+            const c = gpsId ? ecTc.claims[gpsId] : null;
+            const p = c ? ecTc.people.find(x => x.ek === c.ek && x.shift.id === c.shiftId && x.shift.vehicleId === gpsId) : null;
+            if (!p || ecTc.busy || !drivers[gpsId]) { ecTcRender(); return; }
+            const gpsName = ecTcGpsName(drivers[gpsId]);
+            let q = 'Unassign ' + p.name + ' from GPS ' + gpsName + ' in Time Clock?\n\nNobody will be driving it. '
+                + p.name + ' stays on the clock with no vehicle.';
+            if (c.nickname && !ecTcIsManual(gpsId)) q += '\n\nThe nickname "' + c.nickname + '" comes off here.';
+            if (!confirm(q)) { ecTcRender(); return; }
+
+            ecTc.busy = true;
+            ecTcRender();
+            ecTcMsg('Saving…');
+            try {
+                await ecTcTakeOff(gpsId, p, ecTc.claims);
+            } catch (err) {
+                console.warn('Driver not unassigned:', err);
+                ecTc.busy = false;
+                ecTcRender();
+                const why = String((err && (err.code || err.message)) || err);
+                ecTcMsg(/permission/i.test(why) ? 'Couldn\'t unassign: the Time Clock doesn\'t allow this for your account.'
+                    : 'Couldn\'t unassign: ' + why, true);
+                return;
+            }
+            ecTc.busy = false;
+            if (gpsId !== ecTc.driverId) return; // the window was closed or moved to another driver
+            await ecTcShow(gpsId);
+            ecTcMsg(p.name + ' is unassigned. Nobody is driving GPS ' + gpsName + '.');
+        }
+
+        // Takes GPS gpsId off person p's shift in the Time Clock (like picking "No vehicle" there): the shift keeps a
+        // record that it ended, the GPS is free, and the nickname they had on it comes off here.
+        async function ecTcTakeOff(gpsId, p, claims) {
+            const shift = p.shift, ek = p.ek;
+            const by = String((auth.currentUser && auth.currentUser.email) || '').toLowerCase();
+            const TS = firebase.database.ServerValue.TIMESTAMP;
+            const base = EC_TC + 'shifts/' + ek + '/' + shift.id;
+            const u = {};
+            u[base + '/vehicleId'] = null;
+            u[base + '/vehicleName'] = null;
+            u[base + '/nickname'] = null;
+            u[base + '/vans/' + db.ref(base + '/vans').push().key] = { at: TS, how: 'admin', by: by.slice(0, 60) };
+            u[base + '/edited'] = { by: by, at: TS, note: 'Driver unassigned in RouteWatcher' };
+            await db.ref().update(u);
+            await ecTcRelease(gpsId, shift.id, claims);
+            const after = Object.assign({}, shift, { vehicleId: null, vehicleName: null });
+            db.ref(EC_TC + 'audit').push({ at: TS, by: by, ek: ek, shiftId: shift.id, action: 'edit',
+                before: ecTcStrip(shift), after: ecTcStrip(after), note: 'Driver unassigned in RouteWatcher' })
+                .catch(err => console.warn('Change log not saved:', err));
         }
 
         // Gives GPS gpsId to person p (from ecTcLoad) in the Time Clock, with nickname nick on the shift, the claim and
