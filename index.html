@@ -7383,9 +7383,20 @@
         .ec-rt-panel.compact .ec-rt-row:not(.on) { display: none; }
         .ec-rt-more { display: block; width: 100%; margin-top: 2px; padding: 8px; border: 1px dashed var(--ec-line-strong, rgba(255,255,255,0.25)); border-radius: 10px;
             background: none; color: inherit; font: 700 13px/1.2 inherit; cursor: pointer; }
+        /* A driver's row looks like their button along the bottom (Justin, 2026-12-20): tinted in their colour, name in it */
+        .ec-rt-row.ec-rt-drv { margin-top: 4px; border: 1px solid color-mix(in srgb, var(--drv, #f7c948) 45%, transparent);
+            background: color-mix(in srgb, var(--drv, #f7c948) 10%, rgba(17, 18, 27, 0.92)); }
+        .ec-rt-row.ec-rt-drv .ec-rt-txt b { color: var(--drv, #f7c948); }
+        .ec-rt-row.ec-rt-drv.on { border-color: color-mix(in srgb, var(--drv, #f7c948) 85%, transparent);
+            background: color-mix(in srgb, var(--drv, #f7c948) 22%, rgba(17, 18, 27, 0.92));
+            box-shadow: 0 0 10px -1px color-mix(in srgb, var(--drv, #f7c948) 55%, transparent), inset 0 0 8px -2px color-mix(in srgb, var(--drv, #f7c948) 35%, transparent); }
+        body.light-mode .ec-rt-row.ec-rt-drv { background: #fff; }
+        body.light-mode .ec-rt-row.ec-rt-drv .ec-rt-txt b { color: color-mix(in srgb, var(--drv, #f7c948) 72%, #000); }
+        body.light-mode .ec-rt-row.ec-rt-drv.on { background: color-mix(in srgb, var(--drv, #f7c948) 12%, #fff); }
         .ec-rt-empty { padding: 10px; font-size: 13px; color: var(--muted); }
-        .ec-rt-label { color: #00ff00 !important; font-weight: 800 !important; text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 6px #000; }
-        .ec-rt-label.ec-rt-done { color: #9ca3af !important; }
+        .ec-rt-label { color: #fff !important; font-weight: 800 !important; line-height: 1.15; padding: 2px 7px 3px; border-radius: 7px; white-space: nowrap;
+            background: rgba(10,12,20,0.82); border: 2px solid var(--ec-rt-c, #9ca3af); box-shadow: 0 2px 6px rgba(0,0,0,0.55); text-shadow: 0 1px 2px #000; }
+        .ec-rt-label.ec-rt-done { color: #9ca3af !important; border-color: #6b7280; background: rgba(10,12,20,0.6); }
     </style>
 </head>
 <body>
@@ -11876,9 +11887,10 @@
         // Dispatch's Map tab shows this page with ?in=dispatch. There, for EC_RT_EMAILS only, two buttons sit at the top right
         // of the map: Routes and Build route. Route Watcher on its own and the E&C GPS app never show them.
         //   Routes: every driver's current Route Planner stops on this map (developer/route_planner/saved_routes, live), shown
-        //   like Route Planner shows them: a bright green pin with "number. name" in neon green (no number if not in the route
-        //   yet). Only stops the driver checked off in Route Helper (checked_stops) turn grey, still shown. No route lines
-        //   (Justin, 2026-12-20: the map is for the vans; lines stay in Route Planner). The van colour is only the dot in the list.
+        //   each driver's stops in their van's Route Watcher colour (Justin, 2026-12-20: tell the drivers apart; a driver with no
+        //   van gets a spare colour, never grey): the pin, and "number. name" on a dark tag with a border in that colour.
+        //   Only stops the driver checked off in Route Helper (checked_stops) turn grey, still shown. No route lines
+        //   (Justin, 2026-12-20: the map is for the vans; lines stay in Route Planner).
         //   The list under the buttons: "All drivers" shows everyone. Tapping drivers picks them (several at once, Justin
         //   2026-12-20): only the picked drivers' stops show and the map zooms to them; tapping a picked driver again takes
         //   them off; none picked (or "All drivers") = everyone. Phones: the list shrinks to the picked drivers plus
@@ -11887,7 +11899,10 @@
         //   Build route: asks Dispatch to open Route Planner for that driver (the last one picked, else the one on Route Planner).
         const EC_RT_EMAILS = ['justin@ec.com'];
         const EC_RT_NO_VAN = '#9ca3af';
-        const EC_RT_GREEN = '#10B981', EC_RT_NEON = '#00ff00', EC_RT_DONE = '#6b7280'; // Route Planner's pin / label green
+        const EC_RT_DONE = '#6b7280'; // checked off in Route Helper: grey (only then)
+        // Drivers with no van found get one of these instead (never grey, which means checked off), the same one every time
+        const EC_RT_SPARE = ['#f472b6', '#22d3ee', '#a78bfa', '#fb923c', '#facc15', '#34d399', '#f87171', '#60a5fa', '#e879f9', '#a3e635'];
+        function ecRmSpare(key) { let h = 0; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return EC_RT_SPARE[h % EC_RT_SPARE.length]; }
         const ecRmap = { on: false, picked: [], more: false, routes: {}, checked: {}, names: {}, layers: [], info: null,
             listening: false, sig: '', drawQueued: false, fitDone: false };
         function ecRmAllowed() {
@@ -11956,7 +11971,8 @@
                 });
                 stops.sort((a, b) => (a.num || 1e9) - (b.num || 1e9) || a.name.localeCompare(b.name));
                 const van = ecRmVan(key);
-                out.push({ key: key, label: ecRmLabel(key, van), color: van ? van.color : EC_RT_NO_VAN, van: van ? van.name : '',
+                const color = van && van.color && van.color !== EC_RT_NO_VAN ? van.color : ecRmSpare(key);
+                out.push({ key: key, label: ecRmLabel(key, van), color: color, van: van ? van.name : '',
                     stops: stops, savedAt: Number(r.timestamp) || 0 });
             });
             return out.sort((a, b) => a.label.localeCompare(b.label));
@@ -11992,11 +12008,11 @@
                     bounds.extend(pos);
                     if (focused) focusBounds.extend(pos);
                     // Route Planner's look: green pin, neon green "number. name". Checked off in Route Helper = grey.
-                    const icon = { path: google.maps.SymbolPath.CIRCLE, scale: 10, fillColor: s.done ? EC_RT_DONE : EC_RT_GREEN,
+                    const icon = { path: google.maps.SymbolPath.CIRCLE, scale: 10, fillColor: s.done ? EC_RT_DONE : rt.color,
                         fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2,
                         labelOrigin: new google.maps.Point(0, -2.4) };
-                    const label = { text: (s.num ? s.num + '. ' : '') + ecShortLabel(s.name, 22), color: s.done ? '#9ca3af' : EC_RT_NEON,
-                        fontSize: '12px', fontWeight: '800', className: s.done ? 'ec-rt-label ec-rt-done' : 'ec-rt-label' };
+                    const label = { text: (s.num ? s.num + '. ' : '') + ecShortLabel(s.name, 22), color: s.done ? '#9ca3af' : '#ffffff',
+                        fontSize: '12px', fontWeight: '800', className: s.done ? 'ec-rt-label ec-rt-done' : 'ec-rt-label ' + ecRmColorClass(rt.color) };
                     const m = new google.maps.Marker({ position: pos, map: map, icon: icon, label: label,
                         title: rt.label + ': ' + (s.num ? s.num + '. ' : '') + s.name + (s.done ? ' (done)' : (s.num ? '' : ' (not in the route yet)')),
                         zIndex: focused ? 900 : (s.done ? 300 : 600) });
@@ -12010,6 +12026,18 @@
                 if (!b.isEmpty()) map.fitBounds(b, 60);
                 ecRmap.fitPending = false;
             }
+        }
+        // One small CSS rule per driver colour: the name tag's border in that colour (label styles can't take a colour per pin)
+        const ecRmColorClasses = {};
+        function ecRmColorClass(color) {
+            const c = /^#[0-9a-f]{3,8}$/i.test(String(color)) ? String(color).toLowerCase() : EC_RT_NO_VAN;
+            if (ecRmColorClasses[c]) return ecRmColorClasses[c];
+            const name = 'ec-rt-c' + Object.keys(ecRmColorClasses).length;
+            ecRmColorClasses[c] = name;
+            let st = document.getElementById('ecRtColors');
+            if (!st) { st = document.createElement('style'); st.id = 'ecRtColors'; document.head.appendChild(st); }
+            st.textContent += '.ec-rt-label.' + name + '{--ec-rt-c:' + c + '}\n';
+            return name;
         }
         function ecRmOpenInfo(marker, rt, s) {
             if (!ecRmap.info) ecRmap.info = new google.maps.InfoWindow();
@@ -12034,7 +12062,7 @@
             const total = list.reduce((a, rt) => a + rt.stops.length, 0);
             panel.innerHTML = '<button type="button" class="ec-rt-row ec-rt-all' + (picked.length ? '' : ' on') + '" onclick="ecRmFocus(\'\')"><span class="ec-rt-dot"></span>' +
                 '<span class="ec-rt-txt"><b>All drivers</b><small>' + list.length + (list.length === 1 ? ' driver · ' : ' drivers · ') + total + ' stops</small></span></button>' +
-                list.map(rt => '<div class="ec-rt-row' + (picked.includes(rt.key) ? ' on' : '') + '" role="button" tabindex="0" aria-pressed="' + picked.includes(rt.key) + '" onclick="ecRmFocus(\'' + ecAttrJs(rt.key) + '\')">' +
+                list.map(rt => '<div class="ec-rt-row ec-rt-drv' + (picked.includes(rt.key) ? ' on' : '') + '" style="--drv:' + ecEsc(rt.color) + '" role="button" tabindex="0" aria-pressed="' + picked.includes(rt.key) + '" onclick="ecRmFocus(\'' + ecAttrJs(rt.key) + '\')">' +
                     '<span class="ec-rt-dot" style="--c:' + ecEsc(rt.color) + '"></span><span class="ec-rt-txt"><b>' + ecEsc(rt.label) + (rt.van ? ' · ' + ecEsc(rt.van) : ' · no van') + '</b><small>' + count(rt) + '</small></span>' +
                     '<button type="button" class="ec-rt-mini" onclick="event.stopPropagation();ecRmBuild(\'' + ecAttrJs(rt.key) + '\')" title="Build ' + ecEsc(rt.label) + '\'s route">Build</button></div>').join('') +
                 (compact && picked.length < list.length ? '<button type="button" class="ec-rt-more" onclick="ecRmMore()">+ More drivers</button>' : '');
