@@ -7393,6 +7393,13 @@
         body.light-mode .ec-rt-row.ec-rt-drv { background: #fff; }
         body.light-mode .ec-rt-row.ec-rt-drv .ec-rt-txt b { color: color-mix(in srgb, var(--drv, #f7c948) 72%, #000); }
         body.light-mode .ec-rt-row.ec-rt-drv.on { background: color-mix(in srgb, var(--drv, #f7c948) 12%, #fff); }
+        /* Driver window inside Dispatch: Show Route looks like the main map's Show Routes button (yellow, icon) */
+        body.ec-in-dispatch #historyQuery #ecRouteBtn { display: inline-flex !important; align-items: center; justify-content: center; gap: 7px;
+            color: #111 !important; background: var(--ec-signal, #f7c948) !important; border: 1px solid var(--ec-signal, #f7c948) !important;
+            font-weight: 700 !important; letter-spacing: .02em; box-shadow: 0 10px 24px -12px rgba(0,0,0,0.7); }
+        body.ec-in-dispatch #historyQuery #ecRouteBtn svg { width: 18px; height: 18px; flex: none; }
+        body.ec-in-dispatch #historyQuery #ecRouteBtn.active { box-shadow: 0 0 0 2px #fff inset, 0 0 14px -2px var(--ec-signal, #f7c948); }
+        body.ec-in-dispatch #historyQuery #ecRouteBtn:active { transform: scale(.95); }
         .ec-rt-empty { padding: 10px; font-size: 13px; color: var(--muted); }
         .ec-rt-label { color: #fff !important; font-weight: 800 !important; line-height: 1.15; padding: 2px 7px 3px; border-radius: 7px; white-space: nowrap;
             background: rgba(10,12,20,0.82); border: 2px solid var(--ec-rt-c, #9ca3af); box-shadow: 0 2px 6px rgba(0,0,0,0.55); text-shadow: 0 1px 2px #000; }
@@ -11462,6 +11469,15 @@
         const EC_PLAN_LINE = '#00d4ff';    // same blue as the route planner's line
         const ecRoute = { on: false, driverId: null, plan: null, seq: 0, modalLayers: [], overlayLayers: [], modalInfo: null, overlayInfo: null, noteTimer: null, shop: null, list: [], pickId: null };
 
+        // Inside Dispatch (Justin, 2026-12-20): the driver window's Show route button looks like the main map's Show Routes
+        // button (yellow, the route icon) and reads "Show Route". Same place, same action. Route Watcher on its own is unchanged.
+        function ecRouteBtnLook() {
+            const b = document.getElementById('ecRouteBtn');
+            if (!b || b.querySelector('.ec-rb-txt') || !ecRmAllowed()) return;
+            document.body.classList.add('ec-in-dispatch');
+            const on = b.classList.contains('active');
+            b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg><span class="ec-rb-txt">' + (on ? 'Hide Route' : 'Show Route') + '</span>';
+        }
         function ecRouteToggle() {
             if (ecRoute.on) ecRouteOff();
             else ecRouteLoad(activeModalDriverId || historicalOverlayDriverId, true);
@@ -11473,7 +11489,9 @@
                 const b = document.getElementById(id);
                 if (!b) return;
                 b.classList.toggle('active', state !== 'off');
-                b.textContent = state === 'off' ? 'Show route' : (state === 'loading' ? 'Loading route…' : 'Hide route');
+                const txt = b.querySelector('.ec-rb-txt'); // inside Dispatch: icon + words (ecRouteBtnLook)
+                if (txt) txt.textContent = state === 'off' ? 'Show Route' : (state === 'loading' ? 'Loading…' : 'Hide Route');
+                else b.textContent = state === 'off' ? 'Show route' : (state === 'loading' ? 'Loading route…' : 'Hide route');
             });
             const msg = document.getElementById('routePlanMsg');
             if (msg) { msg.textContent = text || ''; msg.classList.toggle('show', !!text); }
@@ -11917,6 +11935,7 @@
             if (!box) return;
             const ok = !!map && !!currentUserId && ecRmAllowed();
             box.hidden = !ok;
+            if (ok) ecRouteBtnLook(); // the driver window's Show Route button, Dispatch look
             if (!ok || ecRmap.listening) return;
             ecRmap.listening = true;
             const rp = 'developer/route_planner/';
