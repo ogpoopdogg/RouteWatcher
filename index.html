@@ -12219,6 +12219,19 @@
             if (panel) panel.style.maxHeight = Math.max(140, Math.round(wr.height - top - 120 - 100)) + 'px';
         }
 
+        // ===== LIGHT / DARK FROM DISPATCH (Justin, 2026-12-20) =====
+        // Inside Dispatch, Dispatch's Settings > Light or dark decides this page's look too (it sends ec-theme on load
+        // and on every change). Only messages from the Dispatch page around this one count.
+        window.addEventListener('message', ev => {
+            const d = ev.data;
+            if (!d || typeof d !== 'object' || d.type !== 'ec-theme' || window.parent === window || ev.source !== window.parent) return;
+            let inDispatch = false;
+            try { inDispatch = new URLSearchParams(location.search).get('in') === 'dispatch'; } catch (e) { inDispatch = false; }
+            if (!inDispatch) return;
+            const wantLight = d.theme === 'light';
+            if (document.body.classList.contains('light-mode') !== wantLight) ecApplyThemeToggle();
+        });
+
         // ===== MAP TOOLS (only inside Dispatch; Justin, 2026-12-20) =====
         // A row of icons right of the map search (phones: the search box gets narrower to make room), shown with the
         // Routes buttons (ecRmAllowed). None of them asks Google for anything: distances are straight lines.
