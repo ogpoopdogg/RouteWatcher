@@ -11743,7 +11743,8 @@
             ecRouteClearLayers(which);
             if (!map || !plan) return;
             const layers = which === 'overlay' ? ecRoute.overlayLayers : ecRoute.modalLayers;
-            const bounds = ecPlanPaint(map, plan, layers, ecRoute.shop || EC_DEPOT, EC_PLAN_COLOR, function(marker, s) { ecRouteOpenInfo(map, which, marker, s); });
+            // Inside Dispatch: stops only, no planned line (Justin, 2026-12-20: it got in the way of the Show Track line)
+            const bounds = ecPlanPaint(map, plan, layers, ecRoute.shop || EC_DEPOT, EC_PLAN_COLOR, function(marker, s) { ecRouteOpenInfo(map, which, marker, s); }, ecRmAllowed());
             if (fit && !bounds.isEmpty()) {
                 const track = historicalTracks[ecRoute.driverId];
                 if (isHistoricalMode[ecRoute.driverId] && track) track.forEach(function(p) { bounds.extend({ lat: p.lat, lng: p.lng }); });
@@ -11754,7 +11755,7 @@
         // Draws a saved route the way the route planner does: the blue road line with two arrows per leg, the shop pin and a
         // pin per stop labelled "number. customer name" (pinColor). Adds everything to layers; returns the bounds.
         // Used by Show route and Settings > Past routes.
-        function ecPlanPaint(map, plan, layers, shop, pinColor, onStopClick) {
+        function ecPlanPaint(map, plan, layers, shop, pinColor, onStopClick, noLine) {
             const located = plan.stops.filter(function(s) { return s.lat !== null; });
             let legs;
             if (plan.path && plan.path.length > 1) legs = ecRouteSplitLegs(plan.path, located);
@@ -11766,6 +11767,7 @@
             const bounds = new google.maps.LatLngBounds();
             const geo = google.maps.geometry && google.maps.geometry.spherical;
             // Same line and arrows as the route planner: blue, 6 px, an arrow a third and two thirds along each leg
+            if (noLine) legs = []; // stops (and the shop) only
             legs.forEach(function(seg) {
                 if (seg.length < 2) return;
                 seg.forEach(function(p) { bounds.extend(p); });
@@ -11909,10 +11911,11 @@
         //   van gets a spare colour, never grey): the pin, and "number. name" on a dark tag with a border in that colour.
         //   Only stops the driver checked off in Route Helper (checked_stops) turn grey, still shown. No route lines
         //   (Justin, 2026-12-20: the map is for the vans; lines stay in Route Planner).
-        //   The list under the buttons: "All drivers" shows everyone. Tapping drivers picks them (several at once, Justin
-        //   2026-12-20): only the picked drivers' stops show and the map zooms to them; tapping a picked driver again takes
-        //   them off; none picked (or "All drivers") = everyone. Phones: the list shrinks to the picked drivers plus
-        //   "More drivers" to pick another.
+        //   The list under the buttons starts with nothing picked and no stops drawn, not even All drivers (Justin,
+        //   2026-12-20: as few requests as possible; the routes are only read once Show Routes is first tapped).
+        //   Tapping drivers picks them (several at once): only the picked drivers' stops show and the map zooms to them;
+        //   tapping a picked driver again takes them off. "All drivers" shows everyone (tap again = nobody).
+        //   Phones: the list shrinks to the picked drivers plus "More drivers" to pick another.
         //   Current = saved since 3 PM yesterday (routes are made the night before) or with a stop added today.
         //   Build route: asks Dispatch to open Route Planner for that driver (the last one picked, else the one on Route Planner).
         const EC_RT_EMAILS = ['justin@ec.com'];
@@ -11936,14 +11939,19 @@
             const ok = !!map && !!currentUserId && ecRmAllowed();
             box.hidden = !ok;
             if (ok) ecRouteBtnLook(); // the driver window's Show Route button, Dispatch look
-            if (!ok || ecRmap.listening) return;
-            ecRmap.listening = true;
-            const rp = 'developer/route_planner/';
-            db.ref(rp + 'saved_routes').on('value', s => { ecRmap.routes = s.val() || {}; ecRmChanged(); }, err => console.warn('Routes:', err && err.message));
-            db.ref(rp + 'checked_stops').on('value', s => { ecRmap.checked = s.val() || {}; ecRmChanged(); }, err => console.warn('Done stops:', err && err.message));
-            db.ref(rp + 'settings/drivers').on('value', s => { ecRmap.names = s.val() || {}; ecRmChanged(); }, () => {});
+            if (!ok || ecRmap.placed) return;
+            ecRmap.placed = true;
             ecRmPlace();
             window.addEventListener('resize', ecRmPlace);
+        }
+        // The routes are read only once Show Routes is first tapped (Justin, 2026-12-20: as few requests as possible)
+        function ecRmListen() {
+            if (ecRmap.listening) return;
+            ecRmap.listening = true;
+            const rp = 'developer/route_planner/';
+            db.ref(rp + 'saved_routes').on('value', s => { ecRmap.routes = s.val() || {}; ecRmap.loaded = true; ecRmChanged(); }, err => console.warn('Routes:', err && err.message));
+            db.ref(rp + 'checked_stops').on('value', s => { ecRmap.checked = s.val() || {}; ecRmChanged(); }, err => console.warn('Done stops:', err && err.message));
+            db.ref(rp + 'settings/drivers').on('value', s => { ecRmap.names = s.val() || {}; ecRmChanged(); }, () => {});
         }
         // Route Helper's key for a sign-in (the part before @, lower case)
         function ecRmKey(email) { return String(email || '').split('@')[0].trim().toLowerCase().replace(/[.#$[\]/]/g, ','); }
@@ -12016,6 +12024,7 @@
             const picked = ecRmap.picked.filter(k => list.some(rt => rt.key === k));
             ecRmRenderPanel(list, picked);
             if (!ecRmap.on || !map) return;
+            if (!picked.length && !ecRmap.all) return; // nothing picked yet: no stops drawn (Justin: start empty)
             const bounds = new google.maps.LatLngBounds();
             let focusBounds = new google.maps.LatLngBounds();
             list.forEach(rt => {
@@ -12073,13 +12082,13 @@
             const compact = picked.length > 0 && !ecRmap.more && window.innerWidth < 600;
             panel.classList.toggle('compact', compact);
             if (!ecRmap.on) return;
-            if (!list.length) { panel.innerHTML = '<div class="ec-rt-empty">No routes today yet.</div>'; return; }
+            if (!list.length) { panel.innerHTML = '<div class="ec-rt-empty">' + (ecRmap.loaded ? 'No routes today yet.' : 'Loading routes…') + '</div>'; return; }
             const count = rt => {
                 const n = rt.stops.length, d = rt.stops.filter(s => s.done).length, nw = rt.stops.filter(s => !s.num && !s.done).length;
                 return n + (n === 1 ? ' stop' : ' stops') + (d ? ' · ' + d + ' done' : '') + (nw ? ' · ' + nw + ' not in route' : '');
             };
             const total = list.reduce((a, rt) => a + rt.stops.length, 0);
-            panel.innerHTML = '<button type="button" class="ec-rt-row ec-rt-all' + (picked.length ? '' : ' on') + '" onclick="ecRmFocus(\'\')"><span class="ec-rt-dot"></span>' +
+            panel.innerHTML = '<button type="button" class="ec-rt-row ec-rt-all' + (ecRmap.all ? ' on' : '') + '" onclick="ecRmFocus(\'\')"><span class="ec-rt-dot"></span>' +
                 '<span class="ec-rt-txt"><b>All drivers</b><small>' + list.length + (list.length === 1 ? ' driver · ' : ' drivers · ') + total + ' stops</small></span></button>' +
                 list.map(rt => '<div class="ec-rt-row ec-rt-drv' + (picked.includes(rt.key) ? ' on' : '') + '" style="--drv:' + ecEsc(rt.color) + '" role="button" tabindex="0" aria-pressed="' + picked.includes(rt.key) + '" onclick="ecRmFocus(\'' + ecAttrJs(rt.key) + '\')">' +
                     '<span class="ec-rt-dot" style="--c:' + ecEsc(rt.color) + '"></span><span class="ec-rt-txt"><b>' + ecEsc(rt.label) + (rt.van ? ' · ' + ecEsc(rt.van) : ' · no van') + '</b><small>' + count(rt) + '</small></span>' +
@@ -12089,29 +12098,33 @@
         }
         function ecRmToggle() {
             ecRmap.on = !ecRmap.on;
+            // Opened: nothing picked (not even All drivers) until a driver is tapped
+            ecRmap.picked = [];
+            ecRmap.all = false;
+            ecRmap.more = false;
+            if (ecRmap.on) ecRmListen();
             document.getElementById('ecRtBtn').setAttribute('aria-pressed', ecRmap.on ? 'true' : 'false');
             ecRmap.fitPending = ecRmap.on;
             ecRmap.sig = '';
             ecRmChanged();
         }
-        // Tap a driver: add them to the picked drivers, or take them off if already picked. '' (All drivers) = clear.
+        // Tap a driver: add them, or take them off if already picked. All drivers: everyone (tap again = nobody).
         function ecRmFocus(key) {
             const at = ecRmap.picked.indexOf(key);
-            if (!key) ecRmap.picked = [];
-            else if (at >= 0) ecRmap.picked.splice(at, 1);
-            else ecRmap.picked.push(key);
+            if (!key) { ecRmap.all = !ecRmap.all; ecRmap.picked = []; }
+            else { ecRmap.all = false; if (at >= 0) ecRmap.picked.splice(at, 1); else ecRmap.picked.push(key); }
             ecRmap.more = false;
             ecRmap.fitPending = true;
             ecRmap.sig = '';
             ecRmChanged();
         }
-        // Build route: Dispatch opens Route Planner (over this map) on that driver
         // Phones: show the whole list again to pick another driver
         function ecRmMore() {
             ecRmap.more = true;
             ecRmap.sig = '';
             ecRmChanged();
         }
+        // Build Routes: Dispatch opens Route Planner (over this map) on that driver
         function ecRmBuild(key) {
             const driver = typeof key === 'string' && key ? key : (ecRmap.picked[ecRmap.picked.length - 1] || '');
             try { window.parent.postMessage({ type: 'ec-build-route', driver: driver || '' }, '*'); } catch (e) { console.warn('Build route:', e); }
