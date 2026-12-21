@@ -7382,7 +7382,8 @@
             background: #2563eb; border: 0; }
         .ec-rt-panel.compact .ec-rt-row:not(.on) { display: none; }
         .ec-rt-empty { padding: 10px; font-size: 13px; color: var(--muted); }
-        .ec-rt-label { font-weight: 800 !important; text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 6px #000; }
+        .ec-rt-label { color: #00ff00 !important; font-weight: 800 !important; text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 6px #000; }
+        .ec-rt-label.ec-rt-done { color: #9ca3af !important; }
     </style>
 </head>
 <body>
@@ -11872,18 +11873,18 @@
         // ===== ROUTES ON THE MAIN MAP (only inside Dispatch; Justin, 2026-12-21) =====
         // Dispatch's Map tab shows this page with ?in=dispatch. There, for EC_RT_EMAILS only, two buttons sit at the top right
         // of the map: Routes and Build route. Route Watcher on its own and the E&C GPS app never show them.
-        //   Routes: every driver's current Route Planner stops on this map (developer/route_planner/saved_routes, live), each
-        //   driver in their van's colour (Time Clock vehicle_claims: the person's sign-in -> their GPS -> its colour; no van =
-        //   grey). Numbered stops are filled with their number; stops not in the route yet (e.g. just added by Dispatch) are a
-        //   white dot with a coloured ring; done stops (Route Helper's checked_stops) are grey but still shown. The road line is
-        //   the one Route Planner saved (route_history, newest), else straight lines between the numbered stops.
-        //   The list under the buttons: "All drivers" shows everyone's lines; tapping a driver brings their stops (with names)
-        //   and line forward, fades the rest and zooms to them.
+        //   Routes: every driver's current Route Planner stops on this map (developer/route_planner/saved_routes, live), shown
+        //   like Route Planner shows them: a bright green pin with "number. name" in neon green (no number if not in the route
+        //   yet). Only stops the driver checked off in Route Helper (checked_stops) turn grey, still shown. No route lines
+        //   (Justin, 2026-12-20: the map is for the vans; lines stay in Route Planner). The van colour is only the dot in the list.
+        //   The list under the buttons: "All drivers" shows everyone; tapping a driver brings their stops forward, fades the
+        //   rest and zooms to them.
         //   Current = saved since 3 PM yesterday (routes are made the night before) or with a stop added today.
         //   Build route: asks Dispatch to open Route Planner for that driver (the picked one, else the one on Route Planner).
         const EC_RT_EMAILS = ['justin@ec.com'];
         const EC_RT_NO_VAN = '#9ca3af';
-        const ecRmap = { on: false, focus: '', routes: {}, checked: {}, names: {}, paths: {}, layers: [], info: null,
+        const EC_RT_GREEN = '#10B981', EC_RT_NEON = '#00ff00', EC_RT_DONE = '#6b7280'; // Route Planner's pin / label green
+        const ecRmap = { on: false, focus: '', routes: {}, checked: {}, names: {}, layers: [], info: null,
             listening: false, sig: '', drawQueued: false, fitDone: false };
         function ecRmAllowed() {
             let inDispatch = false;
@@ -11960,37 +11961,12 @@
         function ecRmChanged() {
             if (!ecRmap.listening) return;
             const list = ecRmList();
-            const sig = JSON.stringify(list) + '|' + ecRmap.on + '|' + ecRmap.focus + '|' + Object.keys(ecRmap.paths).map(k => k + (ecRmap.paths[k] ? ecRmap.paths[k].at : '')).join(',');
+            const sig = JSON.stringify(list) + '|' + ecRmap.on + '|' + ecRmap.focus;
             if (sig === ecRmap.sig) return;
             ecRmap.sig = sig;
             if (ecRmap.drawQueued) return;
             ecRmap.drawQueued = true;
             requestAnimationFrame(() => { ecRmap.drawQueued = false; ecRmDraw(); });
-        }
-        // The road line Route Planner saved with this driver's newest route (route_history), once per save
-        function ecRmLoadPath(rt) {
-            const have = ecRmap.paths[rt.key];
-            if (have && (have.loading || have.for === rt.savedAt)) return;
-            ecRmap.paths[rt.key] = { loading: true, for: rt.savedAt, at: 0, path: null, ids: [] };
-            db.ref('developer/route_planner/route_history/' + rt.key).limitToLast(1).once('value').then(snap => {
-                let last = null, lastKey = -1;
-                snap.forEach(c => { if (Number(c.key) > lastKey) { lastKey = Number(c.key); last = c.val(); } });
-                let path = null;
-                if (last && typeof last.path === 'string' && last.path && google.maps.geometry && google.maps.geometry.encoding) {
-                    try { path = google.maps.geometry.encoding.decodePath(last.path); } catch (e) { path = null; }
-                }
-                const ids = last && last.stops ? Object.keys(last.stops) : [];
-                ecRmap.paths[rt.key] = { loading: false, for: rt.savedAt, at: lastKey, path: path, ids: ids };
-                ecRmChanged();
-            }).catch(() => { ecRmap.paths[rt.key] = { loading: false, for: rt.savedAt, at: -1, path: null, ids: [] }; });
-        }
-        function ecRmLine(rt) {
-            const numbered = rt.stops.filter(s => s.num && s.lat !== null);
-            if (numbered.length === 0) return [];
-            const p = ecRmap.paths[rt.key];
-            // The saved road line, if that save has this route's numbered stops
-            if (p && p.path && p.path.length > 1 && numbered.some(s => p.ids.includes(s.id))) return p.path;
-            return numbered.length > 1 ? numbered.map(s => ({ lat: s.lat, lng: s.lng })) : [];
         }
         function ecRmDraw() {
             ecRmap.layers.forEach(l => l.setMap(null));
@@ -12002,28 +11978,19 @@
             const bounds = new google.maps.LatLngBounds();
             let focusBounds = new google.maps.LatLngBounds();
             list.forEach(rt => {
-                if (rt.stops.some(s => s.num)) ecRmLoadPath(rt);
                 const focused = ecRmap.focus === rt.key;
                 const faded = !!ecRmap.focus && !focused;
-                const line = ecRmLine(rt);
-                if (line.length > 1) ecRmap.layers.push(new google.maps.Polyline({
-                    path: line, map: map, clickable: false, geodesic: true, strokeColor: rt.color,
-                    strokeOpacity: faded ? 0.15 : (focused ? 0.95 : 0.65), strokeWeight: focused ? 6 : 4, zIndex: faded ? 1 : (focused ? 20 : 10)
-                }));
                 rt.stops.forEach(s => {
                     if (s.lat === null) return;
                     const pos = { lat: s.lat, lng: s.lng };
                     bounds.extend(pos);
                     if (focused) focusBounds.extend(pos);
-                    const fill = s.done ? '#6b7280' : rt.color;
-                    const icon = s.num
-                        ? { path: google.maps.SymbolPath.CIRCLE, scale: 11, fillColor: fill, fillOpacity: faded ? 0.25 : (s.done ? 0.6 : 1), strokeColor: '#ffffff', strokeWeight: 2, strokeOpacity: faded ? 0.35 : 1 }
-                        : { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: '#ffffff', fillOpacity: faded ? 0.3 : (s.done ? 0.6 : 1), strokeColor: fill, strokeWeight: 4, strokeOpacity: faded ? 0.3 : 1 };
-                    let label = null;
-                    if (focused) { // the picked driver: number and name above the pin
-                        icon.labelOrigin = new google.maps.Point(0, -2.3);
-                        label = { text: (s.num ? s.num + '. ' : '') + ecShortLabel(s.name, 22), color: s.done ? '#d1d5db' : '#ffffff', fontSize: '12px', fontWeight: '800', className: 'ec-rt-label' };
-                    } else if (s.num && !faded) label = { text: String(s.num), color: '#ffffff', fontSize: '11px', fontWeight: '800' };
+                    // Route Planner's look: green pin, neon green "number. name". Checked off in Route Helper = grey.
+                    const icon = { path: google.maps.SymbolPath.CIRCLE, scale: 10, fillColor: s.done ? EC_RT_DONE : EC_RT_GREEN,
+                        fillOpacity: faded ? 0.3 : 1, strokeColor: '#ffffff', strokeWeight: 2, strokeOpacity: faded ? 0.35 : 1,
+                        labelOrigin: new google.maps.Point(0, -2.4) };
+                    const label = faded ? null : { text: (s.num ? s.num + '. ' : '') + ecShortLabel(s.name, 22), color: s.done ? '#9ca3af' : EC_RT_NEON,
+                        fontSize: '12px', fontWeight: '800', className: s.done ? 'ec-rt-label ec-rt-done' : 'ec-rt-label' };
                     const m = new google.maps.Marker({ position: pos, map: map, icon: icon, label: label,
                         title: rt.label + ': ' + (s.num ? s.num + '. ' : '') + s.name + (s.done ? ' (done)' : (s.num ? '' : ' (not in the route yet)')),
                         zIndex: faded ? 100 : (focused ? 900 : (s.done ? 300 : 600)) });
