@@ -6627,6 +6627,9 @@
         .settings-modal[data-tab="vehicles"] #ecSetVehicles { display: block; }
         .settings-modal[data-tab="view"] #ecSettingsSave { display: none; }
 
+        /* Inside Dispatch: Past routes opens from its map button, alone (no tabs); it isn't a Settings tab there */
+        body.ec-in-dispatch #settingsModal:not(.ec-set-pastonly) .ec-set-tab[data-tab="past"] { display: none; }
+        #settingsModal.ec-set-pastonly .ec-set-tabs { display: none; }
         /* ===== SETTINGS: Past routes tab (Dec 2026) ===== */
         .settings-modal[data-tab="past"] #ecSetPast { display: block; }
         .settings-modal[data-tab="past"] #ecSettingsSave { display: none; }
@@ -7411,10 +7414,10 @@
         .ec-rt-btn svg { width: 18px; height: 18px; flex: none; }
         .ec-rt-btn:active { transform: scale(.95); }
         .ec-rt-btn[aria-pressed="true"] { color: #111; background: var(--ec-signal, #f7c948); border-color: var(--ec-signal, #f7c948); }
-        .ec-rt-btn.build { color: #fff; background: linear-gradient(180deg, #3b82f6, #2563eb); border-color: rgba(255,255,255,0.2); }
+        /* Show Routes, Build Routes and Past Routes all look the same; only the one in use is lit (Justin, 2026-12-21) */
+        .ec-rt-btn { justify-content: flex-start; min-width: 152px; }
         body.light-mode .ec-rt-btn { background: rgba(255,255,255,0.92); border-color: #d1d5db; }
         body.light-mode .ec-rt-btn[aria-pressed="true"] { background: #f7c948; border-color: #eab308; }
-        body.light-mode .ec-rt-btn.build { color: #fff; background: linear-gradient(180deg, #3b82f6, #2563eb); }
         .ec-rt-panel { width: 270px; max-width: 100%; overflow-y: auto; padding: 6px; border-radius: 14px; background: var(--ec-glass, rgba(14,15,23,0.86));
             border: 1px solid var(--ec-line-strong, rgba(255,255,255,0.14)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
             box-shadow: 0 16px 36px -14px rgba(0,0,0,0.75); color: var(--text); }
@@ -7452,6 +7455,81 @@
         body.ec-in-dispatch #historyQuery #ecRouteBtn svg { width: 18px; height: 18px; flex: none; }
         body.ec-in-dispatch #historyQuery #ecRouteBtn.active { box-shadow: 0 0 0 2px #fff inset, 0 0 14px -2px var(--ec-signal, #f7c948); }
         body.ec-in-dispatch #historyQuery #ecRouteBtn:active { transform: scale(.95); }
+
+        /* ===== DRIVER WINDOW INSIDE DISPATCH: shorter, no scrolling on a computer (Justin, 2026-12-21) ===== */
+        body.ec-in-dispatch .driver-modal .modal-header { gap: 6px !important; }
+        body.ec-in-dispatch .driver-modal .modal-header .header-status { margin-top: -2px; }
+        body.ec-in-dispatch #tcDriverRow:not([hidden]) { padding: 6px 10px !important; gap: 2px 8px !important; margin-top: 0 !important; display: grid !important; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+        body.ec-in-dispatch #tcDriverRow label { font-size: 12.5px !important; white-space: nowrap; margin: 0 !important; }
+        body.ec-in-dispatch #tcDriverRow .tc-driver-select { height: 34px !important; font-size: 13px !important; }
+        body.ec-in-dispatch #tcDriverRow .tc-driver-msg { grid-column: 1 / -1; font-size: 11.5px !important; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 !important; }
+        body.ec-in-dispatch #tcDriverRow .tc-driver-msg:empty { display: none; }
+        body.ec-in-dispatch #routeTimeBox { padding: 6px 10px !important; gap: 2px !important; margin-top: 0 !important; display: flex !important; flex-direction: column; }
+        body.ec-in-dispatch #routeTimeBox .rt-main { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        body.ec-in-dispatch #routeTimeBox .rt-btn { height: 32px !important; padding: 0 12px !important; font-size: 12.5px !important; }
+        body.ec-in-dispatch #routeTimeBox .rt-value { font-size: 24px !important; line-height: 1 !important; }
+        body.ec-in-dispatch #routeTimeWindow { display: none !important; } /* the same day and times as From / To below */
+        body.ec-in-dispatch #routeTimeBox .rt-meta:has(#routeTimeSub:empty) { display: none !important; }
+        body.ec-in-dispatch #routeTimeSub { display: block; font-size: 11.5px !important; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        body.ec-in-dispatch #historyQuery { padding: 0 !important; gap: 8px !important; }
+        body.ec-in-dispatch .driver-modal .modal-side .tc-driver-row:not([hidden]),
+        body.ec-in-dispatch .driver-modal .modal-side .route-time-box,
+        body.ec-in-dispatch .driver-modal .modal-side #historyQuery > div:first-child { padding: 7px 10px 7px 11px !important; border-left-width: 6px !important; border-radius: 12px !important; }
+        body.ec-in-dispatch .driver-modal .modal-side .ec-who { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+        /* Show Track | Clear Track | Show Route: Show Route gets a little more room for its icon */
+        body.ec-in-dispatch #historyQuery > div > div:nth-child(2) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) !important; gap: 6px !important; }
+        body.ec-in-dispatch #historyQuery .ec-btn { padding: 0 6px !important; font-size: 13px !important; }
+        body.ec-in-dispatch #historyQuery > div,
+        body.ec-in-dispatch .driver-modal .modal-side #historyQuery > div { gap: 6px !important; }
+        body.ec-in-dispatch #historyQuery .ec-dt { gap: 5px !important; }
+        body.ec-in-dispatch #historyQuery .ec-dt-row { gap: 5px !important; }
+        body.ec-in-dispatch #historyQuery .ec-dt-step,
+        body.ec-in-dispatch #historyQuery .ec-dt-day,
+        body.ec-in-dispatch #historyQuery .ec-dt-chip { height: 32px !important; min-height: 32px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+        body.ec-in-dispatch #historyQuery .ec-dt-time { min-height: 0 !important; height: 42px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+        body.ec-in-dispatch #historyQuery .ec-dt-cap { font-size: 10px !important; line-height: 1.1 !important; }
+        body.ec-in-dispatch #historyQuery .ec-dt-val { font-size: 16px !important; line-height: 1.15 !important; }
+        body.ec-in-dispatch #historyQuery #tcShiftRow .tc-shift-select { height: 32px !important; font-size: 13px !important; line-height: 1.2 !important; padding: 0 8px !important; }
+        body.ec-in-dispatch #historyQuery #tcShiftMsg:not(.err) { display: none !important; } /* how From/To was picked: not needed here */
+        body.ec-in-dispatch #historyQuery .ec-btn { height: 38px !important; }
+        /* Show Route: text in the middle with room on both sides, like Show Track */
+        body.ec-in-dispatch #historyQuery #ecRouteBtn { padding: 0 8px !important; gap: 5px !important; font-size: 12.5px !important; justify-content: center !important; overflow: hidden; }
+        body.ec-in-dispatch #historyQuery #ecRouteBtn svg { width: 15px !important; height: 15px !important; }
+        body.ec-in-dispatch #historyQuery #ecRouteBtn .ec-rb-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        @media (min-width: 1100px) and (min-height: 560px) {
+            body.ec-in-dispatch .driver-modal .modal-card { padding: 14px !important; gap: 16px !important; }
+            body.ec-in-dispatch .driver-modal .modal-side { gap: 8px !important; }
+            body.ec-in-dispatch .driver-modal .modal-side .header-top h2 { font-size: 19px !important; }
+        }
+        /* Drove this van: one button; it opens the list (today's drivers, then other days) over the window */
+        .ec-who-open, .ec-who-days { display: none; }
+        body.ec-in-dispatch .ec-who { position: relative; padding: 0 !important; border: 0 !important; background: none !important; margin-top: 0 !important; gap: 0 !important; }
+        body.ec-in-dispatch .ec-who-title, body.ec-in-dispatch .ec-who-day, body.ec-in-dispatch #ecWhoPast { display: none !important; }
+        body.ec-in-dispatch .ec-who-head { display: block !important; }
+        body.ec-in-dispatch .ec-who-open { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 12px; border-radius: 12px; cursor: pointer;
+            border: 1.5px solid rgba(52, 210, 123, 0.55); background: rgba(52, 210, 123, 0.1); color: var(--text); font: inherit; text-align: left; }
+        body.ec-in-dispatch .ec-who.is-past .ec-who-open { border-color: rgba(247, 201, 72, 0.7); background: rgba(247, 201, 72, 0.1); }
+        body.ec-in-dispatch .ec-who-open-t { font-size: 14px; font-weight: 800; white-space: nowrap; }
+        body.ec-in-dispatch .ec-who-open-s { flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        body.ec-in-dispatch .ec-who-caret { flex: none; font-size: 12px; transition: transform .15s; }
+        body.ec-in-dispatch .ec-who.open .ec-who-caret { transform: rotate(180deg); }
+        body.ec-in-dispatch .ec-who-list { display: none !important; }
+        body.ec-in-dispatch .ec-who.open .ec-who-list,
+        body.ec-in-dispatch .ec-who.open .ec-who-days { display: flex !important; flex-direction: column; gap: 6px; }
+        body.ec-in-dispatch .ec-who-pop { display: none; }
+        body.ec-in-dispatch .ec-who.open .ec-who-pop { display: flex; flex-direction: column; gap: 8px; position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 40;
+            max-height: min(60vh, 420px); overflow-y: auto; padding: 10px; border-radius: 14px; border: 1.5px solid var(--border);
+            background: var(--card, #141622); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75); }
+        .ec-who-days-h { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+        .ec-who-drow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 6px 12px; border-radius: 10px; border: 1.5px solid var(--border);
+            background: rgba(255, 255, 255, 0.03); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+        .ec-who-drow b { white-space: nowrap; }
+        .ec-who-drow span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+        .ec-who-drow.more { justify-content: center; font-weight: 700; color: var(--text); }
+        @media (hover: hover) { .ec-who-drow:hover { border-color: #f7c948; } }
+        body.light-mode.ec-in-dispatch .ec-who-open { background: #ecfaf1; }
+        body.light-mode.ec-in-dispatch .ec-who.open .ec-who-pop { background: #fff; border-color: #d6d9e0; box-shadow: 0 18px 40px -14px rgba(15, 31, 58, 0.35); }
+        body.light-mode .ec-who-drow { background: #fff; }
         .ec-rt-empty { padding: 10px; font-size: 13px; color: var(--muted); }
         .ec-rt-label { color: #fff !important; font-weight: 800 !important; line-height: 1.15; padding: 2px 7px 3px; border-radius: 7px; white-space: nowrap;
             background: rgba(10,12,20,0.82); border: 2px solid var(--ec-rt-c, #9ca3af); box-shadow: 0 2px 6px rgba(0,0,0,0.55); text-shadow: 0 1px 2px #000; }
@@ -7678,8 +7756,11 @@
                     <button type="button" id="ecRtBtn" class="ec-rt-btn" aria-pressed="false" onclick="ecRmToggle()" title="Show every driver's stops">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>Show Routes
                     </button>
-                    <button type="button" id="ecRtBuild" class="ec-rt-btn build" onclick="ecRmBuild()" title="Make or change a driver's route in Route Planner">
+                    <button type="button" id="ecRtBuild" class="ec-rt-btn build" aria-pressed="false" onclick="ecRmBuild()" title="Make or change a driver's route in Route Planner">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Build Routes
+                    </button>
+                    <button type="button" id="ecRtPast" class="ec-rt-btn" aria-pressed="false" onclick="ecRmPast()" title="Every route saved in Route Planner, by day and driver">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Past Routes
                     </button>
                     <div id="ecRtPanel" class="ec-rt-panel" hidden></div>
                 </div>
@@ -7774,8 +7855,13 @@
                 <!-- Who drove this van on the From day (E&C Time Clock; only for people who can read it) -->
                 <section class="ec-who" id="ecWhoBox" hidden>
                     <div class="ec-who-head"><span class="ec-who-title">Drove this van</span><span class="ec-who-day" id="ecWhoDay"></span>
-                        <select id="ecWhoPast" class="date-picker ec-who-past" onchange="ecWhoPickDay(this.value)" aria-label="Who drove this van on other days" hidden></select></div>
-                    <div class="ec-who-list" id="ecWhoList" role="group" aria-label="Who drove this van"></div>
+                        <select id="ecWhoPast" class="date-picker ec-who-past" onchange="ecWhoPickDay(this.value)" aria-label="Who drove this van on other days" hidden></select>
+                        <!-- Inside Dispatch: one button instead of the title, day and list; it opens the list (see ecWhoToggle) -->
+                        <button type="button" class="ec-who-open" id="ecWhoOpen" onclick="ecWhoToggle()" aria-expanded="false"><span class="ec-who-open-t" id="ecWhoOpenT">Drove this van today</span><span class="ec-who-open-s" id="ecWhoOpenS"></span><span class="ec-who-caret" aria-hidden="true">▾</span></button></div>
+                    <div class="ec-who-pop">
+                        <div class="ec-who-list" id="ecWhoList" role="group" aria-label="Who drove this van"></div>
+                        <div class="ec-who-days" id="ecWhoDays"></div>
+                    </div>
                 </section>
                 <span class="ec-route-pick" id="ecRoutePickRow" hidden>
                     <label for="ecRouteSelect">Route:</label>
@@ -12198,6 +12284,33 @@
             ecRmChanged();
         }
         // Build Routes: Dispatch opens Route Planner (over this map) on that driver
+        // Past Routes (moved from Settings, Justin 2026-12-21): Settings' Past routes page on its own, no other tabs
+        function ecRmPast() {
+            const modal = document.getElementById('settingsModal');
+            if (!modal) return;
+            if (settingsOpen && modal.classList.contains('ec-set-pastonly')) { closeSettings(); return; }
+            if (settingsOpen) closeSettings();
+            modal.classList.add('ec-set-pastonly');
+            const h = modal.querySelector('.ec-set-head h2'); if (h) h.textContent = 'Past Routes';
+            ecSetTabNow = 'past';
+            openSettings();
+            const b = document.getElementById('ecRtPast'); if (b) b.setAttribute('aria-pressed', 'true');
+        }
+        function ecRmPastClosed() {
+            const modal = document.getElementById('settingsModal');
+            if (!modal || !modal.classList.contains('ec-set-pastonly')) return;
+            modal.classList.remove('ec-set-pastonly');
+            const h = modal.querySelector('.ec-set-head h2'); if (h) h.textContent = 'Settings';
+            ecSetTabNow = 'view';
+            const b = document.getElementById('ecRtPast'); if (b) b.setAttribute('aria-pressed', 'false');
+        }
+        // Dispatch says when its Route Planner panel opens or closes: Build Routes is lit while it's open
+        window.addEventListener('message', ev => {
+            const d = ev.data;
+            if (!d || typeof d !== 'object' || d.type !== 'ec-rp-state' || window.parent === window || ev.source !== window.parent) return;
+            const b = document.getElementById('ecRtBuild');
+            if (b) b.setAttribute('aria-pressed', d.open ? 'true' : 'false');
+        });
         function ecRmBuild(key) {
             const driver = typeof key === 'string' && key ? key : (ecRmap.picked[ecRmap.picked.length - 1] || '');
             try { window.parent.postMessage({ type: 'ec-build-route', driver: driver || '' }, '*'); } catch (e) { console.warn('Build route:', e); }
@@ -12240,7 +12353,7 @@
         //   Nearest van: tap a spot; the closest vans in a straight line are listed (tap one to open it), dashed lines to 3.
         //   Fit all: every van, plus the route stops on the map now (Show Routes) and anything a tool put down.
         //   Follow: pick a van; the map keeps it centred as it moves. Dragging the map or Stop ends it.
-        const ecTool = { mode: '', ov: null, follow: '', followTimer: null, meas: { pts: [], line: null, dots: [] }, near: { pin: null, lines: [] }, drag: null, hooked: false };
+        const ecTool = { mode: '', ov: null, follow: '', followTimer: null, trail: null, meas: { pts: [], line: null, dots: [] }, near: { pin: null, lines: [] }, drag: null, hooked: false };
         function ecToolBusy() { return !!ecTool.mode; }
         function ecToolsStart(ok) {
             const bar = document.getElementById('ecTools');
@@ -12343,9 +12456,18 @@
             if (Math.abs(a.x - b.x) < 12 || Math.abs(a.y - b.y) < 12) return; // a tap, not a box: keep waiting for one
             const proj = ecTool.ov && ecTool.ov.getProjection();
             if (!proj) return;
-            const p1 = proj.fromContainerPixelToLatLng(new google.maps.Point(Math.min(a.x, b.x), Math.max(a.y, b.y)));
-            const p2 = proj.fromContainerPixelToLatLng(new google.maps.Point(Math.max(a.x, b.x), Math.min(a.y, b.y)));
-            map.fitBounds(new google.maps.LatLngBounds(p1, p2), 0);
+            // As close as it can go with the whole box on screen (Justin, 2026-12-21): in-between zoom levels allowed, and the
+            // strip under the search bar and tools left out, so nothing of the box hides behind them
+            const mapEl = document.getElementById('dispatch-map').getBoundingClientRect();
+            const bar = document.getElementById('ecTools');
+            const top = bar && !bar.hidden ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom - mapEl.top) + 6) : 0;
+            const bw = Math.abs(a.x - b.x), bh = Math.abs(a.y - b.y);
+            const mid = proj.fromContainerPixelToLatLng(new google.maps.Point((a.x + b.x) / 2, (a.y + b.y) / 2));
+            const zoom = Math.min(21, (map.getZoom() || 0) + Math.log2(Math.min(mapEl.width / bw, (mapEl.height - top) / bh)));
+            map.setOptions({ isFractionalZoomEnabled: true });
+            map.setCenter(mid);
+            map.setZoom(zoom);
+            if (top) map.panBy(0, -Math.round(top / 2));
             ecToolStop();
         }
 
@@ -12445,18 +12567,27 @@
             ecToolHint('<div class="ec-th-top"><span class="ec-th-dot" style="--c:' + ecEsc(v.color) + '"></span><span class="ec-th-txt">Following <b>' + ecEsc(v.name) + '</b><small>Drag the map to stop</small></span><button type="button" class="ec-th-btn go" onclick="ecToolStop()">Stop</button></div>');
             clearInterval(ecTool.followTimer);
             ecTool.followTimer = setInterval(ecToolFollowTick, 1000);
+            // A trail behind the van the whole time it's followed (Justin, 2026-12-21); Stop takes it away
+            if (ecTool.trail) ecTool.trail.setMap(null);
+            ecTool.trail = new google.maps.Polyline({ map: map, path: [{ lat: v.lat, lng: v.lng }], clickable: false, geodesic: false,
+                strokeColor: v.color, strokeOpacity: 0.9, strokeWeight: 5, zIndex: 930 });
             ecToolSync();
         }
         function ecToolFollowTick() {
             if (!ecTool.follow || !map) return;
             const v = ecToolVans().find(x => x.id === ecTool.follow);
             if (!v) return;
+            if (ecTool.trail) {
+                const path = ecTool.trail.getPath(), n = path.getLength(), last = n ? path.getAt(n - 1) : null;
+                if (!last || haversineDistance(last.lat(), last.lng(), v.lat, v.lng) > 3) path.push(new google.maps.LatLng(v.lat, v.lng));
+            }
             const c = map.getCenter();
             if (!c || haversineDistance(c.lat(), c.lng(), v.lat, v.lng) > 5) map.panTo({ lat: v.lat, lng: v.lng });
         }
         function ecToolFollowStop(quiet) {
             clearInterval(ecTool.followTimer);
             ecTool.followTimer = null;
+            if (ecTool.trail) { ecTool.trail.setMap(null); ecTool.trail = null; }
             if (!ecTool.follow) return;
             ecTool.follow = '';
             if (!quiet) { ecToolHint(''); ecToolSync(); }
@@ -16795,7 +16926,7 @@
             ecRtClearLayers();
             ecRt.start = null;
             ecRt.end = null;
-            setRouteTimeDisplay('--:--', 'Press Time on route, then pick a start and an end (or Current location)', false);
+            setRouteTimeDisplay('--:--', document.body.classList.contains('ec-in-dispatch') ? '' : 'Press Time on route, then pick a start and an end (or Current location)', false);
         }
 
         // A tap on the map: a saved point when it's inside one's circle (ecPointAt), otherwise that spot (a 200 m circle)
@@ -16888,7 +17019,7 @@
             ecRt.end = null;
             ecRt.result = null;
             ecRt.cache = { key: null, points: null, at: 0 };
-            setRouteTimeDisplay('--:--', activeModalDriverId ? 'Press Time on route, then pick a start and an end (or Current location)' : '', false);
+            setRouteTimeDisplay('--:--', activeModalDriverId && !document.body.classList.contains('ec-in-dispatch') ? 'Press Time on route, then pick a start and an end (or Current location)' : '', false);
             renderRouteTimeWindowLabel(activeModalDriverId ? getRouteTimeWindow() : null);
         }
 
@@ -17212,6 +17343,7 @@
             const list = document.getElementById('ecWhoList');
             if (!box || !list) return;
             ecWhoRenderDay(box);
+            ecWhoOpenLabel(note);
             if (note) { list.innerHTML = '<div class="ec-who-note">' + ecEsc(note) + '</div>'; box.hidden = false; return; }
             if (!ecWho.spans.length) {
                 list.innerHTML = '<div class="ec-who-note">Nobody on the Time Clock drove this van ' +
@@ -17232,6 +17364,23 @@
             box.hidden = false;
         }
 
+        // Inside Dispatch the section is one button ("Drove this van today · Matt, Kevyn"); it opens the list
+        function ecWhoOpenLabel(note) {
+            const t = document.getElementById('ecWhoOpenT'), sub = document.getElementById('ecWhoOpenS');
+            if (!t || !sub) return;
+            const today = ecDayBounds(ecServerNow()).start;
+            t.textContent = ecWho.day === null || ecWho.day === today ? 'Drove this van today' : 'Drove this van · ' + ecFormat(ecWho.day, { weekday: 'short', month: 'short', day: 'numeric' });
+            const names = [];
+            ecWho.spans.forEach(sp => { if (!names.includes(sp.name)) names.push(sp.name); });
+            sub.textContent = note ? note : names.length ? names.join(', ') : 'Nobody';
+        }
+        function ecWhoToggle(open) {
+            const box = document.getElementById('ecWhoBox'), btn = document.getElementById('ecWhoOpen');
+            if (!box) return;
+            const on = typeof open === 'boolean' ? open : !box.classList.contains('open');
+            box.classList.toggle('open', on);
+            if (btn) btn.setAttribute('aria-expanded', String(on));
+        }
         function ecWhoStopTimer() { if (ecWho.timer) { clearInterval(ecWho.timer); ecWho.timer = null; } }
         // Someone still driving: their "now" time and duration move on every minute
         function ecWhoStartTimer() {
@@ -17254,7 +17403,7 @@
             ecWho.pastSeq++;
             ecWhoRenderPast();
             const box = document.getElementById('ecWhoBox');
-            if (box) box.hidden = true;
+            if (box) { box.hidden = true; ecWhoToggle(false); }
             const list = document.getElementById('ecWhoList');
             if (list) list.innerHTML = '';
         }
@@ -17361,7 +17510,21 @@
             ecWho.pastDays = back;
             ecWhoRenderPast();
         }
+        // The other days as buttons, under today's drivers in the opened list (inside Dispatch; the select stays for Route Watcher)
+        function ecWhoRenderDays(loading) {
+            const el = document.getElementById('ecWhoDays');
+            if (!el) return;
+            if (!activeModalDriverId || ecWho.driverId === null) { el.innerHTML = ''; return; }
+            if (loading) { el.innerHTML = '<div class="ec-who-days-h">Other days</div><div class="ec-who-note">' + ecEsc(loading) + '</div>'; return; }
+            const days = ecWho.past || [];
+            const more = EC_WHO_PAST_STEPS[(ecWho.pastStep || 0) + 1];
+            el.innerHTML = '<div class="ec-who-days-h">Other days</div>' +
+                (days.length ? days.map(d => '<button type="button" class="ec-who-drow' + (d.day === ecWho.day ? ' is-on' : '') + '" onclick="ecWhoPickDay(\'' + d.day + '\')"><b>' + ecEsc(ecDtDayLabel(d.day)) + '</b><span>' + ecEsc(d.names.join(', ')) + '</span></button>').join('')
+                    : '<div class="ec-who-note">Not driven in the last ' + ecWho.pastDays + ' days.</div>') +
+                (more ? '<button type="button" class="ec-who-drow more" onclick="ecWhoPickDay(\'more\')">Show more (' + more + ' days)</button>' : '');
+        }
         function ecWhoRenderPast(loading) {
+            ecWhoRenderDays(loading);
             const sel = document.getElementById('ecWhoPast');
             if (!sel) return;
             if (!activeModalDriverId || ecWho.driverId === null) { sel.hidden = true; sel.innerHTML = ''; return; }
@@ -17416,6 +17579,16 @@
             list.addEventListener('click', e => {
                 const b = e.target.closest('.ec-who-btn');
                 if (b) ecWhoPick(Number(b.dataset.i));
+            });
+            // Inside Dispatch: picking a driver or a day closes the list; so does a tap outside it
+            const box = document.getElementById('ecWhoBox');
+            if (box) box.addEventListener('click', e => {
+                const t = e.target;
+                if (t instanceof Element && (t.closest('.ec-who-btn') || t.closest('.ec-who-drow:not(.more)'))) setTimeout(() => ecWhoToggle(false), 0);
+            });
+            document.addEventListener('click', e => {
+                const b = document.getElementById('ecWhoBox');
+                if (b && b.classList.contains('open') && e.target instanceof Element && !b.contains(e.target)) ecWhoToggle(false);
             });
             // A tap anywhere else turns the pick off. A glowing Show button only stops its own glow: the person stays
             // picked while their track or route is shown.
@@ -18041,6 +18214,8 @@
             if (gearBtn) gearBtn.classList.add('active');
             // Everyone gets Your view; admins also get the Vehicles tab (driver/GPS editing)
             document.getElementById('settingsModal').classList.toggle('ec-set-admin', !!isAdminUser);
+            // Inside Dispatch, Past routes is its own button on the map, not a Settings tab
+            if (document.body.classList.contains('ec-in-dispatch') && ecSetTabNow === 'past' && !document.getElementById('settingsModal').classList.contains('ec-set-pastonly')) ecSetTabNow = 'view';
             ecSetTab(ecSetTabNow);
             ecCzRender();
             ecCzLoadPeople();
@@ -18054,6 +18229,7 @@
 
         function closeSettings() {
             if (typeof ecAddClose === 'function') ecAddClose();
+            if (typeof ecRmPastClosed === 'function') setTimeout(ecRmPastClosed, 0);
             document.getElementById('settingsModal').style.display = 'none';
             settingsOpen = false;
             const gearBtn = document.getElementById('settingsGearBtn');
