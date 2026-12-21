@@ -4112,6 +4112,13 @@
             font-variant-numeric: tabular-nums;
         }
         .ec-contact-list .ecl-name { min-width: 0; overflow-wrap: anywhere; }
+        /* Tap a stop to show it on the map; Deliver to under the name, one line per job */
+        .ec-contact-list .ecl-tap { cursor: pointer; transition: background .15s, box-shadow .15s; }
+        .ec-contact-list .ecl-tap:hover { background: rgba(247, 201, 72, 0.10); }
+        .ec-contact-list .ecl-item.is-picked { background: rgba(247, 201, 72, 0.20) !important; box-shadow: inset 0 0 0 1.5px rgba(247, 201, 72, 0.75); }
+        .ec-contact-list .ecl-body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+        .ec-contact-list .ecl-deliver { font-size: 12px; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; }
+        body.light-mode .ec-contact-list .ecl-item.is-picked { background: rgba(37, 99, 235, 0.12) !important; box-shadow: inset 0 0 0 1.5px rgba(37, 99, 235, 0.55); }
         .ec-contact-list .ecl-empty {
             padding: 18px 14px;
             font-size: 13px;
@@ -11219,7 +11226,7 @@
             overlay.style.display = 'flex';
             historicalOverlayOpen = true;
             historicalOverlayDriverId = driverId;
-            if (historicalContactListEl) ecRenderContactList(historicalContactListEl, driverId, true);
+            if (historicalContactListEl) ecRenderContactList(historicalContactListEl, driverId, true, 'overlay');
 
             setTimeout(() => {
                 if (historicalMapInstance) {
@@ -11703,6 +11710,15 @@
             if (!data || typeof data !== 'object' || !data.stops || typeof data.stops !== 'object') return null;
             let order = data.order;
             if (!Array.isArray(order)) order = (order && typeof order === 'object') ? Object.values(order) : Object.keys(data.stops);
+            // Each stop once (Route Planner once saved 3 jobs twice in the order: 1, 3, 2, 1, 2, 3)
+            const seenIds = new Set();
+            order = order.filter(function(id) {
+                if (id === null || id === undefined || id === '') return false;
+                const k = String(id);
+                if (seenIds.has(k)) return false;
+                seenIds.add(k);
+                return true;
+            });
             const stops = [];
             order.forEach(function(id) {
                 const st = data.stops[id];
@@ -11963,22 +11979,61 @@
             bounds.extend(shopPos);
             layers.push(new google.maps.Marker({ position: shopPos, map: map, title: (shop.address || 'Shop') + ' (start)', zIndex: 3 }));
             // Green stop pins labelled "number. customer name", like the route planner
+            const shared = ecPlanShareNumbers(plan.stops);
             plan.stops.forEach(function(s, i) {
                 if (s.lat === null) return;
+                const sh = shared ? shared[i] : null;
+                if (sh && !sh.first) return; // jobs sharing a stop: one pin, on the stop's first job
+                const num = sh ? sh.num : s.planNum;
+                const many = sh && sh.count > 1 ? ' ×' + sh.count : '';
                 const pos = { lat: s.lat, lng: s.lng };
                 bounds.extend(pos);
                 const marker = new google.maps.Marker({
                     position: pos,
                     map: map,
                     icon: { path: google.maps.SymbolPath.CIRCLE, scale: 14, fillColor: pinColor || EC_PLAN_COLOR, fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 },
-                    label: { text: s.planNum + '. ' + s.name, color: '#00b32d', fontSize: '12px', fontWeight: 'bold', className: 'ec-plan-label' },
-                    title: 'Planned stop ' + s.planNum + ': ' + s.name,
+                    label: { text: num + '. ' + s.name + many, color: '#00b32d', fontSize: '12px', fontWeight: 'bold', className: 'ec-plan-label' },
+                    title: 'Planned stop ' + num + ': ' + s.name + many,
                     zIndex: 500 + i // below the Show Track stop signs (1000+)
                 });
+                // For the Stop List: tapping a stop there opens this pin
+                marker.ecStop = { num: num, name: s.name, lat: s.lat, lng: s.lng, count: sh ? sh.count : 1, total: shared ? shared.total : plan.stops.length };
                 if (onStopClick) marker.addListener('click', function() { onStopClick(marker, s); });
                 layers.push(marker);
             });
             return bounds;
+        }
+
+        // Jobs for the same customer at the same place, one after the other, are one stop (Route Planner and Route Helper
+        // do the same): same name (any capitals) and within 40 m. Returns one { num, count, first } per stop of the plan,
+        // plus total = how many stops, or null when no stop has more than one job (then the planner's numbers stay).
+        function ecPlanShareNumbers(stops) {
+            const key = function(v) { return String(v || '').trim().replace(/\s+/g, ' ').toLowerCase(); };
+            const same = function(a, b) {
+                if (!a || !b || !key(a.name) || key(a.name) !== key(b.name)) return false;
+                if (a.lat === null || b.lat === null) return a.lat === null && b.lat === null && key(a.city) === key(b.city);
+                const geo = google.maps.geometry && google.maps.geometry.spherical;
+                return geo ? geo.computeDistanceBetween(new google.maps.LatLng(a.lat, a.lng), new google.maps.LatLng(b.lat, b.lng)) <= 40
+                    : Math.abs(a.lat - b.lat) < 0.00036 && Math.abs(a.lng - b.lng) < 0.00056;
+            };
+            const out = [];
+            let num = 0, anchor = null, firstAt = 0, anyShared = false;
+            stops.forEach(function(s, i) {
+                if (anchor && same(anchor, s)) {
+                    out.push({ num: num, count: 0, first: false });
+                    out[firstAt].count++;
+                    anyShared = true;
+                } else {
+                    num++;
+                    anchor = s;
+                    firstAt = i;
+                    out.push({ num: num, count: 1, first: true });
+                }
+            });
+            if (!anyShared) return null;
+            out.forEach(function(o) { if (!o.first) o.count = out.filter(function(x) { return x.num === o.num && x.first; })[0].count; });
+            out.total = num;
+            return out;
         }
 
         // Draws on whichever maps show this driver; fit = zoom the map in front to the route
@@ -11999,9 +12054,10 @@
             if (!plan) return;
             const iw = which === 'overlay' ? 'overlayInfo' : 'modalInfo';
             if (ecRoute[iw]) ecRoute[iw].close();
+            const st = marker.ecStop || { num: s.planNum, total: plan.stops.length, count: 1 };
             const info = new google.maps.InfoWindow({ content:
                 '<div style="font-family:Inter; padding:4px 8px; color:#000; max-width:240px;">' +
-                    '<div style="font-size:12px; font-weight:700; color:#0a8f63;">Planned stop ' + s.planNum + ' of ' + plan.stops.length + '</div>' +
+                    '<div style="font-size:12px; font-weight:700; color:#0a8f63;">Planned stop ' + st.num + ' of ' + st.total + (st.count > 1 ? ' · ' + st.count + ' jobs' : '') + '</div>' +
                     '<div style="font-size:14px; font-weight:700;">' + ecEsc(s.name) + '</div>' +
                     (s.city ? '<div style="font-size:12px; color:#555;">' + ecEsc(s.city) + '</div>' : '') +
                 '</div>' });
@@ -12605,6 +12661,8 @@
         let ecContactLists = {}; // driver key (lowercase) -> { names, updatedAt }
         let ecContactListState = 'loading'; // loading | ready | error
         let historicalContactListEl = null;
+        const ecContactPick = { modal: null, overlay: null }; // which map: { driverId, index } of the Stop List line last tapped
+        let ecContactRing = null; // yellow ring on a tapped stop that has no pin
 
         function listenContactList() {
             const ref = db.ref('developer/route_planner/contact_lists');
@@ -12619,8 +12677,12 @@
                     if (!Array.isArray(names)) names = (names && typeof names === 'object') ? Object.values(names) : [];
                     const ts = Number(data.updatedAt);
                     const driver = (typeof data.driver === 'string' && data.driver.trim()) ? data.driver.trim() : key;
+                    // stops (Route Planner, Dec 2026): one entry per line { jobs, deliver: [Deliver to per job], lat, lng, city }
+                    let stops = data.stops;
+                    if (stops && !Array.isArray(stops)) stops = typeof stops === 'object' ? Object.values(stops) : null;
                     lists[driver.toLowerCase()] = {
                         names: names.filter(n => n !== null && n !== undefined).map(n => String(n)),
+                        stops: Array.isArray(stops) ? stops : null,
                         updatedAt: (data.updatedAt && isFinite(ts)) ? ts : null
                     };
                 });
@@ -12645,11 +12707,12 @@
         function ecRenderContactLists() {
             if (activeModalDriverId) renderHistoricalStops(activeModalDriverId);
             if (historicalOverlayOpen && historicalOverlayDriverId && historicalContactListEl) {
-                ecRenderContactList(historicalContactListEl, historicalOverlayDriverId, true);
+                ecRenderContactList(historicalContactListEl, historicalOverlayDriverId, true, 'overlay');
             }
         }
 
-        function ecRenderContactList(container, driverId, collapsible) {
+        // which: 'modal' (driver window) or 'overlay' (Show Track map): the map a tapped stop zooms to
+        function ecRenderContactList(container, driverId, collapsible, which) {
             if (!container) return;
             const entry = (ecContactListState === 'ready' && driverId) ? ecContactListForDriver(driverId) : null;
             const names = entry ? entry.names : null;
@@ -12705,9 +12768,10 @@
 
             const list = document.createElement('ol');
             list.className = 'ecl-items';
-            names.forEach(text => {
+            const picked = ecContactPick[which || 'modal'];
+            names.forEach((text, i) => {
                 const li = document.createElement('li');
-                li.className = 'ecl-item';
+                li.className = 'ecl-item ecl-tap';
                 const m = /^\s*(\d+)\)\s*([\s\S]*)$/.exec(text);
                 if (m) {
                     const num = document.createElement('span');
@@ -12715,19 +12779,98 @@
                     num.textContent = m[1];
                     li.appendChild(num);
                 }
+                const body = document.createElement('span');
+                body.className = 'ecl-body';
                 const name = document.createElement('span');
                 name.className = 'ecl-name';
                 name.textContent = m ? m[2] : text;
-                li.appendChild(name);
+                body.appendChild(name);
+                // Each job's Deliver to (a stop can hold several jobs, each its own waybill)
+                const st = entry.stops && entry.stops[i];
+                const deliver = st && st.deliver ? (Array.isArray(st.deliver) ? st.deliver : Object.values(st.deliver)) : [];
+                deliver.forEach(d => {
+                    if (!d) return;
+                    const line = document.createElement('span');
+                    line.className = 'ecl-deliver';
+                    line.textContent = '→ ' + String(d);
+                    body.appendChild(line);
+                });
+                li.appendChild(body);
+                if (picked && picked.driverId === driverId && picked.index === i) li.classList.add('is-picked');
+                li.setAttribute('role', 'button');
+                li.tabIndex = 0;
+                li.title = 'Show on the map';
+                li.addEventListener('click', () => ecContactListGo(driverId, i, which || 'modal', li));
+                li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); li.click(); } });
                 list.appendChild(li);
             });
             container.appendChild(list);
         }
 
+        // ===== STOP LIST: TAP A STOP = SHOW IT ON THE MAP =====
+        // Zooms the map beside the list to the stop and opens its Show Route pin (Show Route is turned on if it's off).
+        // Lists saved before Route Planner sent map spots (no stops) find the pin by number and name. A stop with a
+        // map spot but no pin near it (within 200 m) gets a yellow ring for 5 seconds.
+        async function ecContactListGo(driverId, index, which, li) {
+            const entry = ecContactListForDriver(driverId);
+            if (!entry) return;
+            const m = /^\s*(\d+)\)\s*([\s\S]*)$/.exec(entry.names[index] || '');
+            const num = m ? Number(m[1]) : index + 1;
+            const name = String(m ? m[2] : (entry.names[index] || '')).replace(/\s×\d+$/, '').trim().toLowerCase();
+            const st = entry.stops && entry.stops[index];
+            const pos = st && st.lat !== null && st.lat !== undefined && st.lng !== null && st.lng !== undefined && isFinite(Number(st.lat)) && isFinite(Number(st.lng))
+                ? { lat: Number(st.lat), lng: Number(st.lng) } : null;
+            ecContactPick[which] = { driverId: driverId, index: index };
+            if (li && li.parentNode) {
+                li.parentNode.querySelectorAll('.ecl-item.is-picked').forEach(el => el.classList.remove('is-picked'));
+                li.classList.add('is-picked');
+            }
+            const mapFor = () => which === 'overlay' ? historicalMapInstance : driverModalMap;
+            let gmap = mapFor();
+            if (!gmap) return;
+            if (pos) {
+                gmap.panTo(pos);
+                gmap.setZoom(17);
+            }
+            // The driver window's map can be above the list on a phone: bring it into view
+            if (which === 'modal') { try { gmap.getDiv().scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }
+            const findPin = () => {
+                const layers = which === 'overlay' ? ecRoute.overlayLayers : ecRoute.modalLayers;
+                const pins = layers.filter(l => l && l.ecStop);
+                const named = pins.filter(p => String(p.ecStop.name).trim().toLowerCase() === name);
+                const near = p => !pos || !google.maps.geometry || google.maps.geometry.spherical.computeDistanceBetween(
+                    new google.maps.LatLng(pos.lat, pos.lng), new google.maps.LatLng(p.ecStop.lat, p.ecStop.lng)) <= 200;
+                return named.find(p => p.ecStop.num === num && near(p)) || named.find(near) ||
+                    (pos ? pins.find(near) : null) || null;
+            };
+            let pin = ecRoute.on && ecRoute.driverId === driverId ? findPin() : null;
+            if (!pin && !(ecRoute.on && ecRoute.driverId === driverId)) {
+                await ecRouteLoad(driverId, false); // turn on Show Route (nothing new is drawn by Google, the route is read from the database)
+                const cur = ecContactPick[which];
+                if (!cur || cur.driverId !== driverId || cur.index !== index) return; // another stop was tapped meanwhile
+                gmap = mapFor();
+                if (!gmap) return;
+                pin = findPin();
+            }
+            if (ecContactRing) { ecContactRing.setMap(null); ecContactRing = null; }
+            if (pin) {
+                const p = pin.getPosition();
+                if (!pos && p) { gmap.panTo(p); gmap.setZoom(17); }
+                google.maps.event.trigger(pin, 'click');
+                return;
+            }
+            if (pos) {
+                const ring = new google.maps.Circle({ map: gmap, center: pos, radius: 35, strokeColor: '#facc15', strokeOpacity: 1, strokeWeight: 4,
+                    fillColor: '#facc15', fillOpacity: 0.18, clickable: false, zIndex: 2000 });
+                ecContactRing = ring;
+                setTimeout(() => { ring.setMap(null); if (ecContactRing === ring) ecContactRing = null; }, 5000);
+            }
+        }
+
         function renderHistoricalStops(driverId) {
             const container = document.getElementById('historicalStopList');
             if (!container) return;
-            ecRenderContactList(container, driverId, false);
+            ecRenderContactList(container, driverId, false, 'modal');
         }
 
         function zoomToHistoricalStop(driverId, index) {
