@@ -1,0 +1,36 @@
+# Checks the web page (index.html) on every change, before it is merged and goes live on the site and in the
+# E&C GPS app: every inline script must parse, and tests/smoke.cjs opens the page in a test browser (phone and
+# computer size, on its own and inside a Dispatch-like page) with a stand-in database and a stand-in Google map,
+# so the checks read and write nothing real and load no billed map.
+name: Checks
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['index.html', 'tests/**', '.github/workflows/checks.yml']
+  pull_request:
+    paths: ['index.html', 'tests/**', '.github/workflows/checks.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the test browser
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Route Watcher checks
+        run: node tests/smoke.cjs

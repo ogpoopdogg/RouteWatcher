@@ -1,0 +1,144 @@
+/* Route Watcher checks: run by .github/workflows/checks.yml on every change to the page, before it is merged.
+   Opens index.html in a test browser with a stand-in database (tests/fake-firebase.js) and a stand-in Google map
+   (tests/fake-maps.js, so no real map is loaded or billed), on a phone-size and a computer-size screen, on its own and
+   inside a Dispatch-like page. Checks that the page starts with no errors and that the main buttons and Settings work.
+   Run it here with: node tests/smoke.cjs   (needs: npm install --no-save playwright && npx playwright install chromium) */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.join(__dirname, '..');
+const PAGE = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const FAKE_FB = fs.readFileSync(path.join(__dirname, 'fake-firebase.js'), 'utf8');
+const FAKE_MAPS = fs.readFileSync(path.join(__dirname, 'fake-maps.js'), 'utf8');
+const SITE = 'https://app.eandccourier.ca/RouteWatcher/';
+
+// node --check on every inline script of the page
+function checkScripts() {
+  const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+  const { execFileSync } = require('child_process');
+  const os = require('os');
+  let m, n = 0;
+  while ((m = re.exec(PAGE))) {
+    if (!m[1].trim()) continue;
+    const f = path.join(os.tmpdir(), `rw-inline-${n++}.js`);
+    fs.writeFileSync(f, m[1]);
+    execFileSync(process.execPath, ['--check', f], { stdio: 'inherit' });
+  }
+  console.log(`  ${n} inline scripts pass node --check`);
+}
+
+const now = Date.now();
+const DATA = {
+  developer: {
+    dispatch_dashboard: {
+      drivers: {
+        g1: { name: 'Van 1', color: '#e8590c', deviceId: 'd1', lastLocation: { lat: 49.85, lng: -99.95, updatedAt: now - 30000 } },
+        g2: { name: 'Van 2', color: '#1c7ed6', deviceId: 'd2', lastLocation: { lat: 49.84, lng: -99.92, updatedAt: now - 20000 } }
+      },
+      driver_nicknames: { g1: 'Kevyn', g2: 'Matt' }, master_config: {}
+    },
+    route_planner: {
+      saved_routes: {
+        kevyn: { savedAt: now, stops: { s1: { name: 'Acme', lat: 49.86, lng: -99.96, timestamp: now }, s2: { name: 'Bolt', lat: 49.83, lng: -99.97, timestamp: now } }, order: ['s1', 's2'] },
+        matt: { savedAt: now, stops: { s3: { name: 'Cobalt', lat: 49.85, lng: -99.9, timestamp: now } }, order: ['s3'] }
+      },
+      checked_stops: {}, settings: { drivers: {} }
+    }
+  },
+  requests: { r1: { status: 'new', ref_no: 1201, created_at: now - 600000, pickup: { name: 'Tire Shop', address: '1 Main', city: 'Brandon', lat: 49.845, lng: -99.94 }, delivery: { name: 'Smith' } } }
+};
+
+// A page that holds Route Watcher the way Dispatch's Map tab does, and keeps the messages it gets
+const PARENT = `<!DOCTYPE html><html><body style="margin:0"><iframe id="rw" src="${SITE}index.html?in=dispatch" style="width:100vw;height:100vh;border:0"></iframe>
+<script>window.got = []; addEventListener('message', (e) => { if (e.source === document.getElementById('rw').contentWindow) got.push(e.data); });</script></body></html>`;
+
+async function open(browser, { w, h, framed }) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e && e.stack || e).slice(0, 400)));
+  await page.addInitScript((d) => {
+    window.__FAKE = { user: { uid: 'u1', email: 'justin@ec.com' }, data: d };
+    try { localStorage.setItem('ec_signed_in', '1'); } catch (e) { /* */ }
+  }, DATA);
+  // nothing reaches the real database, the real site or other servers (routes added later win over these)
+  await page.route(/firebaseio\.com|firebasedatabase\.app|googleapis\.com\/identitytoolkit|securetoken/, (r) => r.fulfill({ status: 204, body: '' }));
+  await page.route(/app\.eandccourier\.ca\//, (r) => r.fulfill({ status: 404, body: '' }));
+  await page.route(/gstatic\.com\/firebasejs\/.*firebase-app-compat\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_FB }));
+  await page.route(/gstatic\.com\/firebasejs\/.*-(auth|database)-compat\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await page.route(/maps\.googleapis\.com\/maps\/api\/js/, (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_MAPS }));
+  await page.route(/maps\.(googleapis|gstatic)\.com\/(?!maps\/api\/js)/, (r) => r.fulfill({ status: 204, body: '' }));
+  await page.route(/cloudfunctions\.net/, (r) => r.fulfill({ status: 204, body: '' }));
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 204, body: '' }));
+  await page.route(/app\.eandccourier\.ca\/RouteWatcher\/(index\.html)?(\?.*)?$/, (r) => r.fulfill({ contentType: 'text/html', body: PAGE }));
+  await page.route(/app\.eandccourier\.ca\/RouteWatcher\/sw\.js/, (r) => r.fulfill({ status: 404, body: '' }));
+  await page.route(/app\.eandccourier\.ca\/RouteWatcher\/(?!index\.html|sw\.js|\?|$)/, (r) => {
+    const f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/RouteWatcher\//, ''));
+    if (fs.existsSync(f) && fs.statSync(f).isFile()) r.fulfill({ body: fs.readFileSync(f) }); else r.fulfill({ status: 404, body: '' });
+  });
+  await page.route('https://app.eandccourier.ca/test-parent.html', (r) => r.fulfill({ contentType: 'text/html', body: PARENT }));
+  await page.goto(framed ? 'https://app.eandccourier.ca/test-parent.html' : `${SITE}index.html`);
+  const rw = framed ? await (await page.waitForSelector('#rw')).contentFrame() : page.mainFrame();
+  await rw.waitForFunction(() => typeof map !== 'undefined' && !!map && !!currentUserId && !document.getElementById('ecRtBox').hidden, null, { timeout: 20000 });
+  return { ctx, page, rw, errors };
+}
+
+(async () => {
+  console.log('Route Watcher checks');
+  checkScripts();
+  const browser = await chromium.launch();
+  try {
+    for (const [label, w, h] of [['phone', 390, 800], ['computer', 1400, 800]]) {
+      for (const framed of [false, true]) {
+        const name = `${label}${framed ? ', inside Dispatch' : ', on its own'}`;
+        const { ctx, page, rw, errors } = await open(browser, { w, h, framed });
+        // Show Routes is the tool bar button everywhere; the old big buttons are gone
+        assert.ok(await rw.isVisible('#ecToolRoutes'), `${name}: Show Routes in the tool bar`);
+        assert.strictEqual(await rw.locator('#ecRtBtn, #ecRtPast').count(), 0, `${name}: no big Show/Past Routes buttons`);
+        await rw.click('#ecToolRoutes');
+        await rw.waitForSelector('#ecRtPanel:not([hidden])');
+        assert.strictEqual(await rw.getAttribute('#ecToolRoutes', 'aria-pressed'), 'true', `${name}: Show Routes lit`);
+        // the list is on top: the point in its middle is the list itself, not the tool bar or the driver buttons
+        assert.ok(await rw.evaluate(() => { const r = document.getElementById('ecRtPanel').getBoundingClientRect(); const el = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(20, r.height / 2)); return !!el && !!el.closest('#ecRtPanel'); }), `${name}: the Show Routes list is not covered`);
+        await rw.click('#ecToolRoutes');
+        // Settings: the gear on its own; Dispatch's Settings > Map tab opens it inside Dispatch (no gear there)
+        if (framed) {
+          assert.ok(!(await rw.isVisible('#settingsGearBtn')), `${name}: no gear inside Dispatch`);
+          await page.waitForFunction(() => got.some((m) => m && m.type === 'ec-map-colours' && Array.isArray(m.dark) && m.dark.length > 3));
+          await page.evaluate(() => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-open-settings', tab: 'past' }, '*'));
+          await rw.waitForFunction(() => document.getElementById('settingsModal').style.display === 'flex');
+          assert.strictEqual(await rw.getAttribute('#settingsModal', 'data-tab'), 'past', `${name}: Dispatch can open Past routes`);
+          // a message from anywhere else is ignored
+          await rw.evaluate(() => { closeSettings(); window.postMessage({ type: 'ec-open-settings', tab: 'view' }, '*'); });
+          await rw.waitForTimeout(300);
+          assert.notStrictEqual(await rw.evaluate(() => document.getElementById('settingsModal').style.display), 'flex', `${name}: only Dispatch can open Settings`);
+          // Dispatch's waiting pickups become pins
+          await page.evaluate(() => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-pickups', list: [{ id: 'r9', no: '1209', name: 'Box Co', lat: 49.8, lng: -99.9, late: true }] }, '*'));
+          await rw.waitForFunction(() => ecPu.list.some((p) => p.id === 'r9'));
+          await rw.evaluate(() => openSettings());
+        } else {
+          assert.ok(await rw.isVisible('#settingsGearBtn'), `${name}: gear on its own`);
+          await rw.click('#settingsGearBtn');
+        }
+        await rw.waitForFunction(() => document.getElementById('settingsModal').style.display === 'flex');
+        const tabs = await rw.$$eval('#ecSetTabs .ec-set-tab', (bs) => bs.filter((b) => b.offsetParent).map((b) => b.textContent.trim()));
+        assert.deepStrictEqual(tabs, ['Map & icons', 'Vans & GPS', 'Past routes'], `${name}: Settings tabs`);
+        await rw.click('#ecSetTabs .ec-set-tab[data-tab="view"]');
+        const groups = await rw.$$eval('#ecCzBox .ec-cz-gh', (hs) => hs.map((x) => x.textContent.trim()));
+        assert.deepStrictEqual(groups, ['Map', 'Van icons', 'Fun extras'], `${name}: Map & icons groups`);
+        await rw.click('#ecSetTabs .ec-set-tab[data-tab="past"]');
+        assert.ok(await rw.isVisible('#ecSetPast'), `${name}: Past routes tab opens`);
+        await rw.evaluate(() => closeSettings());
+        if (!framed) assert.ok(await rw.evaluate(() => ecPu.list.some((p) => p.id === 'r1')), `${name}: reads the waiting pickups itself`);
+        assert.deepStrictEqual(errors, [], `${name}: no page errors`);
+        console.log(`  ok: ${name}`);
+        await ctx.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  console.log('Route Watcher checks passed');
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -6788,6 +6788,13 @@
         .settings-modal.ec-set-admin #ecColorOnlyNote { display: none; }
         .settings-card h2.ec-set-sub { font-size: 18px; margin-bottom: 14px; }
         .ec-cz-note { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+        .ec-cz-grp { border: 1.5px solid var(--border); border-radius: 16px; padding: 0 14px 4px; margin: 0 0 14px; background: rgba(255,255,255,0.02); }
+        .ec-cz-gh { margin: 0 -14px 0 !important; padding: 10px 14px !important; font-size: 16px !important; font-weight: 800; color: var(--text);
+            border-bottom: 1px solid var(--border); border-radius: 15px 15px 0 0; background: rgba(242,183,5,0.10); box-shadow: inset 4px 0 0 #f2b705; }
+        .ec-cz-gnote { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+        body.light-mode .ec-cz-grp { background: #ffffff; border-color: #d1d5db; }
+        body.light-mode .ec-cz-gh { color: #0f1f3a; background: #fdf3d0; }
+        .ec-cz-grp .ec-cz-sec:first-of-type { border-top: 0; }
         .ec-cz-sec { padding: 14px 0; border-top: 1px solid var(--border); }
         .ec-cz-sec:first-child { border-top: 0; padding-top: 4px; }
         .ec-cz-sec h3 { font-size: 15px; font-weight: 800; margin: 0 0 4px; }
@@ -7417,6 +7424,8 @@
             #ecRtBox .ec-rt-panel { width: auto; }
         }
         #ecRtBox.ec-rt { z-index: 28; }
+        /* Inside Dispatch there is one Settings: Dispatch's Settings > Map tab opens this one, so the gear is hidden (Justin, 2026-12-24) */
+        body.ec-framed #settingsGearBtn { display: none !important; }
         .ec-rt { position: absolute; right: 12px; top: 12px; z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100% - 24px); }
         .ec-rt[hidden] { display: none; }
         .ec-rt-btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border-radius: 12px; cursor: pointer;
@@ -7892,8 +7901,8 @@
             <div class="ec-set-head">
                 <h2>Settings</h2>
                 <div class="ec-set-tabs" id="ecSetTabs" role="tablist">
-                    <button type="button" role="tab" class="ec-set-tab" data-tab="view" onclick="ecSetTab('view')">Your view</button>
-                    <button type="button" role="tab" class="ec-set-tab" data-tab="vehicles" onclick="ecSetTab('vehicles')">Vehicles</button>
+                    <button type="button" role="tab" class="ec-set-tab" data-tab="view" onclick="ecSetTab('view')">Map &amp; icons</button>
+                    <button type="button" role="tab" class="ec-set-tab" data-tab="vehicles" onclick="ecSetTab('vehicles')">Vans &amp; GPS</button>
                     <button type="button" role="tab" class="ec-set-tab" data-tab="past" onclick="ecSetTab('past')">Past routes</button>
                 </div>
             </div>
@@ -12143,6 +12152,10 @@
             if (!box) return;
             const ok = !!map && !!currentUserId && ecRmAllowed();
             box.hidden = !ok;
+            document.body.classList.toggle('ec-framed', ecInDispatchFrame());
+            // Dispatch's Send to driver map uses this page's dark map colours: the one copy is here (mapStyles)
+            if (ecInDispatchFrame()) { try { window.parent.postMessage({ type: 'ec-map-colours', dark: mapStyles }, '*'); } catch (e) {} }
+            if (ok && ecSetWant) { const t = ecSetWant; ecSetWant = ''; ecOpenSettingsAt(t); }
             if (ok) ecRouteBtnLook(); // the driver window's Show Route button, Dispatch look
             ecToolsStart(ok); // the map tools beside the search
             if (ok && !ecInDispatchFrame()) ecPuListen(); // on its own: reads the waiting jobs itself
@@ -12375,6 +12388,21 @@
             if (!d || typeof d !== 'object' || d.type !== 'ec-wake' || window.parent === window || ev.source !== window.parent || !ecInDispatchFrame()) return;
             ecLastInteractionAt = Date.now();
             if (ecIdlePaused) ecResumeFromIdle();
+        });
+        // Dispatch's Settings > Map tab buttons: open this page's Settings at that tab (after sign-in, if it isn't done yet)
+        let ecSetWant = '';
+        function ecOpenSettingsAt(tab) {
+            if (settingsOpen) closeSettings();
+            ecSetTabNow = tab;
+            openSettings();
+        }
+        window.addEventListener('message', function(ev) {
+            const d = ev.data;
+            if (!d || typeof d !== 'object' || d.type !== 'ec-open-settings' || window.parent === window || ev.source !== window.parent || !ecInDispatchFrame()) return;
+            const tab = ['view', 'vehicles', 'past'].indexOf(d.tab) >= 0 ? d.tab : 'view';
+            ecLastInteractionAt = Date.now();
+            if (ecIdlePaused) ecResumeFromIdle();
+            if (map && currentUserId && ecRmAllowed()) ecOpenSettingsAt(tab); else ecSetWant = tab;
         });
 
         // ===== WAITING PICKUPS ON THE MAP (only inside Dispatch; Justin, 2026-12-20, built 2026-12-24) =====
@@ -14629,19 +14657,26 @@
             }).join('');
             const toggle = (key, label, sub) => `<label class="ec-cz-toggle"><input type="checkbox" data-cz="${key}"${c[key] ? ' checked' : ''}><span class="ec-cz-switch" aria-hidden="true"></span>` +
                 `<span class="ec-cz-tlabel">${label}<small>${sub}</small></span></label>`;
+            // Three groups (Justin, 2026-12-24: easier to tell apart): the map itself, the van icons, and the fun extras
             box.innerHTML =
-                `<section class="ec-cz-sec"><h3>Van icon</h3><p>Shows on every van, unless the driver clocked in on it has their own icon below.</p>${ecCzIconGrid('icon', c.icon, '', false)}</section>` +
-                `<section class="ec-cz-sec"><h3>Icon size</h3>${ecCzSeg('size', [['small', 'Small'], ['normal', 'Normal'], ['big', 'Big']], c.size)}</section>` +
-                `<section class="ec-cz-sec"><h3>Driver icons</h3><p>Pick an icon for each person in the Time Clock. Whatever van they clock in on shows it.</p><div class="ec-cz-people">${people}</div></section>` +
-                `<section class="ec-cz-sec"><h3>Fun extras</h3>` +
+                `<div class="ec-cz-grp"><h3 class="ec-cz-gh">Map</h3><p class="ec-cz-gnote">How the map looks.</p>` +
+                    `<section class="ec-cz-sec"><h3>Map type</h3>${ecCzSeg('mapType', EC_MAP_TYPES.map(t => [t, EC_MAP_TYPE_LABELS[t]]), c.mapType)}</section>` +
+                    `<section class="ec-cz-sec"><h3>Map style</h3><p>Satellite shows photos, so the style mostly changes the plain map.</p>` +
+                    '<div class="ec-cz-styles">' + EC_MAP_STYLE_IDS.map(id => `<button type="button" class="ec-cz-style ec-cz-style-${id}${c.mapStyle === id ? ' on' : ''}" data-cz="mapStyle" data-v="${id}"><i aria-hidden="true"></i><span>${EC_MAP_STYLE_LABELS[id]}</span></button>`).join('') + '</div></section>' +
+                    `<section class="ec-cz-sec"><h3>Trail behind moving vans</h3>${ecCzSeg('trailMin', EC_TRAIL_CHOICES.map(m => [m, m ? m + ' min' : 'Off']), c.trailMin)}</section>` +
+                `</div>` +
+                `<div class="ec-cz-grp"><h3 class="ec-cz-gh">Van icons</h3><p class="ec-cz-gnote">What each van looks like on the map.</p>` +
+                    `<section class="ec-cz-sec"><h3>Van icon</h3><p>Shows on every van, unless the driver clocked in on it has their own icon below.</p>${ecCzIconGrid('icon', c.icon, '', false)}</section>` +
+                    `<section class="ec-cz-sec"><h3>Icon size</h3>${ecCzSeg('size', [['small', 'Small'], ['normal', 'Normal'], ['big', 'Big']], c.size)}</section>` +
+                    `<section class="ec-cz-sec"><h3>Driver icons</h3><p>Pick an icon for each person in the Time Clock. Whatever van they clock in on shows it.</p><div class="ec-cz-people">${people}</div></section>` +
+                `</div>` +
+                `<div class="ec-cz-grp"><h3 class="ec-cz-gh">Fun extras</h3>` +
+                    `<section class="ec-cz-sec">` +
                     toggle('lines', 'Speed lines', 'Behind a van going ' + EC_FAST_LINES_KMH + ' km/h or more') +
                     toggle('zzz', 'Zzz', 'Over a van parked for an hour or more') +
                     toggle('fire', 'Fire', '🔥 on the card at ' + EC_FAST_KMH + ' km/h or more') +
                     toggle('flames', 'Flame trail', 'Flames behind a van going ' + EC_FAST_KMH + ' km/h or more') + `</section>` +
-                `<section class="ec-cz-sec"><h3>Map type</h3>${ecCzSeg('mapType', EC_MAP_TYPES.map(t => [t, EC_MAP_TYPE_LABELS[t]]), c.mapType)}</section>` +
-                `<section class="ec-cz-sec"><h3>Map style</h3><p>Satellite shows photos, so the style mostly changes the plain map.</p>` +
-                    '<div class="ec-cz-styles">' + EC_MAP_STYLE_IDS.map(id => `<button type="button" class="ec-cz-style ec-cz-style-${id}${c.mapStyle === id ? ' on' : ''}" data-cz="mapStyle" data-v="${id}"><i aria-hidden="true"></i><span>${EC_MAP_STYLE_LABELS[id]}</span></button>`).join('') + '</div></section>' +
-                `<section class="ec-cz-sec"><h3>Trail behind moving vans</h3>${ecCzSeg('trailMin', EC_TRAIL_CHOICES.map(m => [m, m ? m + ' min' : 'Off']), c.trailMin)}</section>`;
+                `</div>`;
         }
         document.addEventListener('click', function(e) {
             const b = e.target.closest && e.target.closest('#ecCzBox [data-cz]');
