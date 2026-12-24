@@ -7419,6 +7419,9 @@
            Watcher on its own (Justin, 2026-12-24). Only computers inside Dispatch keep the big Show Routes / Past Routes buttons. */
         @media not all and (min-width: 1200px) and (min-height: 560px) {
             #ecRtBtn, #ecRtPast { display: none; }
+            /* the list: full width, above the driver buttons and the tool bar's layer, so nothing covers it */
+            #ecRtBox.ec-rt { left: 12px; right: 12px; z-index: 28; align-items: stretch; }
+            #ecRtBox .ec-rt-panel { width: auto; }
         }
         body:not(.ec-dispatch-frame) #ecRtBtn, body:not(.ec-dispatch-frame) #ecRtPast { display: none; }
         @media (min-width: 1200px) and (min-height: 560px) {
@@ -12165,6 +12168,9 @@
             ecRmap.placed = true;
             ecRmPlace();
             window.addEventListener('resize', ecRmPlace);
+            // the driver buttons at the top can wrap onto more rows as vans come and go: stay below them
+            const dc = document.getElementById('mapDriverControl');
+            if (dc && window.ResizeObserver) { try { new ResizeObserver(() => ecRmPlace()).observe(dc); } catch (e) {} }
         }
         // The routes are read only once Show Routes is first tapped (Justin, 2026-12-20: as few requests as possible)
         function ecRmListen() {
@@ -12372,11 +12378,13 @@
             if (!box || box.hidden || !wrap) return;
             const wr = wrap.getBoundingClientRect();
             let top = 12;
-            ['ecSearch', 'ecTools', 'headerGroupToggles'].forEach(id => {
+            // Phones: below the driver buttons at the top of the map too (mapDriverControl), never under them (Justin, 2026-12-24:
+            // the Show Routes list was hidden behind the tool bar and the driver buttons)
+            ['ecSearch', 'ecTools', 'headerGroupToggles', 'mapDriverControl'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el || !el.offsetParent) return;
                 const r = el.getBoundingClientRect();
-                if (r.width && r.right > wr.right - 160 && r.bottom > wr.top && r.top < wr.top + top + 60) top = Math.max(top, Math.round(r.bottom - wr.top + 8));
+                if (r.width && r.height && r.right > wr.right - 160 && r.bottom > wr.top && r.top < wr.top + top + 60) top = Math.max(top, Math.round(r.bottom - wr.top + 8));
             });
             box.style.top = top + 'px';
             const panel = document.getElementById('ecRtPanel');
