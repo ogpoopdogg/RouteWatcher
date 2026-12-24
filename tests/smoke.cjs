@@ -104,6 +104,8 @@ async function open(browser, { w, h, framed }) {
         // the list is on top: the point in its middle is the list itself, not the tool bar or the driver buttons
         assert.ok(await rw.evaluate(() => { const r = document.getElementById('ecRtPanel').getBoundingClientRect(); const el = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(20, r.height / 2)); return !!el && !!el.closest('#ecRtPanel'); }), `${name}: the Show Routes list is not covered`);
         await rw.click('#ecToolRoutes');
+        // Sign out: only on its own; inside Dispatch, Dispatch has its own sign out
+        assert.strictEqual(await rw.locator('#signOutBtn').count(), framed ? 0 : 1, `${name}: Sign out button ${framed ? 'gone inside Dispatch' : 'there on its own'}`);
         // Settings: the gear on its own; Dispatch's Settings > Map tab opens it inside Dispatch (no gear there)
         if (framed) {
           assert.ok(await rw.isVisible('#settingsGearBtn'), `${name}: the gear stays until Dispatch says it has the Map settings buttons`);
