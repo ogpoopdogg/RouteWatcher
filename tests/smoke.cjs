@@ -135,6 +135,20 @@ async function open(browser, { w, h, framed }) {
         assert.ok(await rw.isVisible('#ecSetPast'), `${name}: Past routes tab opens`);
         await rw.evaluate(() => closeSettings());
         if (!framed) assert.ok(await rw.evaluate(() => ecPu.list.some((p) => p.id === 'r1')), `${name}: reads the waiting pickups itself`);
+        // drag a bottom driver button onto the first one: new order on the bottom and top buttons, saved (mouse)
+        if (label === 'computer') {
+          await rw.evaluate(() => ecSetDriverOrder(null));
+          const at = (id) => rw.$eval(`#driverBadges .driver-badge[data-driver-id="${id}"]`, (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+          const from = await at('g2'), to = await at('g1');
+          await page.mouse.move(from.x, from.y); await page.mouse.down();
+          for (let i = 1; i <= 10; i++) { await page.mouse.move(from.x + (to.x - from.x) * i / 10, from.y + (to.y - from.y) * i / 10); await page.waitForTimeout(15); }
+          await page.mouse.up();
+          await rw.waitForTimeout(100);
+          assert.deepStrictEqual(await rw.$$eval('#driverBadges .driver-badge', (bs) => bs.map((b) => b.dataset.driverId)), ['g2', 'g1'], `${name}: bottom buttons dragged`);
+          assert.deepStrictEqual(await rw.$$eval('#mapDriverControl .driver-entry', (bs) => bs.map((b) => b.dataset.driverId)), ['g2', 'g1'], `${name}: top buttons follow`);
+          assert.deepStrictEqual(await rw.evaluate(() => ecDriverOrder), ['g2', 'g1'], `${name}: order saved`);
+          await rw.evaluate(() => ecSetDriverOrder(null));
+        }
         assert.deepStrictEqual(errors, [], `${name}: no page errors`);
         console.log(`  ok: ${name}`);
         await ctx.close();
