@@ -6637,7 +6637,7 @@
         /* Inside Dispatch on a computer: Past routes opens from its map button, alone (no tabs); it isn't a Settings tab there.
            On phones it is a Settings tab again (Justin, 2026-12-24). */
         @media (min-width: 1200px) and (min-height: 560px) {
-            body.ec-in-dispatch #settingsModal:not(.ec-set-pastonly) .ec-set-tab[data-tab="past"] { display: none; }
+            body.ec-dispatch-frame #settingsModal:not(.ec-set-pastonly) .ec-set-tab[data-tab="past"] { display: none; }
         }
         #settingsModal.ec-set-pastonly .ec-set-tabs { display: none; }
         /* ===== SETTINGS: Past routes tab (Dec 2026) ===== */
@@ -7415,12 +7415,14 @@
         body.light-mode .ec-th-btn, body.light-mode .ec-th-chip { background: rgba(15, 31, 58, 0.06); border-color: #d1d5db; }
         body.light-mode .ec-th-btn.go { background: #f7c948; border-color: #eab308; }
         body.light-mode .ec-th-row:hover { background: rgba(15, 31, 58, 0.05); }
-        /* Phones (inside Dispatch): Show Routes is in the tool bar, Past routes in Settings; computers: the big buttons */
+        /* Show Routes is in the tool bar and Past routes is a Settings tab: on phones inside Dispatch, and everywhere in Route
+           Watcher on its own (Justin, 2026-12-24). Only computers inside Dispatch keep the big Show Routes / Past Routes buttons. */
         @media not all and (min-width: 1200px) and (min-height: 560px) {
             #ecRtBtn, #ecRtPast { display: none; }
         }
+        body:not(.ec-dispatch-frame) #ecRtBtn, body:not(.ec-dispatch-frame) #ecRtPast { display: none; }
         @media (min-width: 1200px) and (min-height: 560px) {
-            .ec-tool-routes { display: none; }
+            body.ec-dispatch-frame .ec-tool-routes { display: none; }
         }
         .ec-rt { position: absolute; right: 12px; top: 12px; z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100% - 24px); }
         .ec-rt[hidden] { display: none; }
@@ -12141,11 +12143,12 @@
         function ecRmSpare(key) { let h = 0; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return EC_RT_SPARE[h % EC_RT_SPARE.length]; }
         const ecRmap = { on: false, picked: [], more: false, routes: {}, checked: {}, names: {}, layers: [], info: null,
             listening: false, sig: '', drawQueued: false, fitDone: false };
+        // The map tools, Show Routes, waiting pickups and the shorter driver window: inside Dispatch AND on Route Watcher's own
+        // page / the E&C GPS app (Justin, 2026-12-24: the real Route Watcher gets the same as the one in Dispatch). Sign-in
+        // itself is limited to the four (EC_ONLY_EMAILS). (The body class for the driver window is still called
+        // ec-in-dispatch; ec-dispatch-frame marks what stays only inside Dispatch.)
         function ecRmAllowed() {
-            let inDispatch = false;
-            try { inDispatch = window.parent !== window && new URLSearchParams(location.search).get('in') === 'dispatch'; } catch (e) { inDispatch = false; }
-            const u = auth.currentUser;
-            return inDispatch && !!u; // sign-in itself is limited to the four (EC_ONLY_EMAILS)
+            return !!auth.currentUser;
         }
         // Signed in and the map is made (called from both): show the buttons and start listening
         function ecRmStart() {
@@ -12153,8 +12156,10 @@
             if (!box) return;
             const ok = !!map && !!currentUserId && ecRmAllowed();
             box.hidden = !ok;
+            document.body.classList.toggle('ec-dispatch-frame', ok && ecInDispatchFrame());
             if (ok) ecRouteBtnLook(); // the driver window's Show Route button, Dispatch look
             ecToolsStart(ok); // the map tools beside the search
+            if (ok && !ecInDispatchFrame()) ecPuListen(); // on its own: reads the waiting jobs itself
             if (ok) ecPuDraw(); // waiting pickups Dispatch sent before the map was ready
             if (!ok || ecRmap.placed) return;
             ecRmap.placed = true;
@@ -12406,7 +12411,7 @@
         // Dispatch sends its waiting jobs (number, pickup name, map spot, late) whenever they change; each is a numbered pin
         // like Dispatch's own (yellow, red when late). Only jobs with a known map spot (no Google lookups here). Tap a pin:
         // Dispatch opens that job's card in its Queue.
-        const ecPu = { list: [], pins: {} };
+        const ecPu = { list: [], pins: {}, info: null, listening: false };
         function ecPuPin(no, name, late) {
             const num = no ? '#' + no : '';
             let nm = String(name || '').replace(/\s+/g, ' ').trim();
@@ -12433,7 +12438,7 @@
                 let m = ecPu.pins[j.id];
                 if (!m) {
                     m = ecPu.pins[j.id] = new google.maps.Marker({ map: map, zIndex: 900, optimized: false });
-                    m.addListener('click', () => { try { window.parent.postMessage({ type: 'ec-open-job', id: j.id }, '*'); } catch (e) {} });
+                    m.addListener('click', () => ecPuTap(j.id, m));
                 }
                 m.setPosition({ lat: j.lat, lng: j.lng });
                 const key = j.no + '|' + j.name + '|' + (j.late ? 1 : 0);
@@ -12441,6 +12446,44 @@
                 m.setTitle((j.no ? '#' + j.no + ' ' : '') + j.name + ' (tap to open the job)');
             });
             Object.keys(ecPu.pins).forEach(id => { if (!live.has(id)) { ecPu.pins[id].setMap(null); delete ecPu.pins[id]; } });
+        }
+        // Tap a pin: inside Dispatch, Dispatch opens the job card; on its own, a small card with the job (Justin, 2026-12-24)
+        function ecPuTap(id, marker) {
+            if (ecInDispatchFrame()) { try { window.parent.postMessage({ type: 'ec-open-job', id: id }, '*'); } catch (e) {} return; }
+            const j = ecPu.list.find(x => x.id === id);
+            if (!j || !map) return;
+            const mins = j.at ? Math.max(0, Math.round((Date.now() - j.at) / 60000)) : null;
+            const wait = mins == null ? '' : mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min';
+            const line = (label, name, addr) => (name || addr) ? '<div style="margin-top:6px"><div style="font-size:11px;font-weight:800;letter-spacing:.04em;color:#6b7280">' + label + '</div><div style="font-weight:700">' + ecEsc(name || '') + '</div>' + (addr ? '<div style="color:#374151">' + ecEsc(addr) + '</div>' : '') + '</div>' : '';
+            const html = '<div style="font:13.5px/1.35 Inter,Segoe UI,Arial,sans-serif;color:#111;min-width:190px;max-width:260px">' +
+                '<div style="font-size:16px;font-weight:800">' + (j.no ? '#' + ecEsc(j.no) : 'Waiting pickup') + (j.late ? ' <span style="color:#dc2626">late</span>' : '') + '</div>' +
+                line('PICKUP', j.name, j.addr) + line('DELIVER TO', j.to, j.toAddr) +
+                (wait ? '<div style="margin-top:6px;color:#6b7280">Waiting ' + ecEsc(wait) + '</div>' : '') + '</div>';
+            if (!ecPu.info) ecPu.info = new google.maps.InfoWindow();
+            ecPu.info.setContent(html);
+            ecPu.info.open({ map: map, anchor: marker });
+        }
+        // On its own: the waiting jobs (status new, not booked for a later day), read live from requests like Dispatch does.
+        // Only jobs with a map spot get a pin (no Google lookups here).
+        function ecPuLocalDay() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        function ecPuListen() {
+            if (ecPu.listening) return;
+            ecPu.listening = true;
+            db.ref('requests').orderByChild('status').equalTo('new').on('value', snap => {
+                const today = ecPuLocalDay();
+                const out = [];
+                Object.entries(snap.val() || {}).forEach(([id, r]) => {
+                    if (!r || r.status !== 'new') return;
+                    const sched = r.when === 'scheduled' && r.scheduled_for;
+                    if (sched && r.scheduled_for > today) return; // booked for a later day
+                    const P = r.pickup || {}, D = r.delivery || {};
+                    if (P.lat == null || !isFinite(+P.lat) || !isFinite(+P.lng)) return;
+                    out.push({ id: id, no: r.ref_no == null ? '' : String(r.ref_no), name: String(P.name || ''), lat: +P.lat, lng: +P.lng, late: !!(sched && r.scheduled_for < today),
+                        addr: [P.address, P.city].filter(Boolean).join(', '), to: String(D.name || ''), toAddr: [D.address, D.city].filter(Boolean).join(', '), at: Number(r.created_at) || 0 });
+                });
+                ecPu.list = out;
+                ecPuDraw();
+            }, err => { ecPu.listening = false; console.warn('Waiting pickups:', err && err.message); });
         }
         window.addEventListener('message', ev => {
             const d = ev.data;
@@ -18408,7 +18451,7 @@
             // Everyone gets Your view; admins also get the Vehicles tab (driver/GPS editing)
             document.getElementById('settingsModal').classList.toggle('ec-set-admin', !!isAdminUser);
             // Inside Dispatch, Past routes is its own button on the map, not a Settings tab
-            if (document.body.classList.contains('ec-in-dispatch') && ecSetTabNow === 'past' && !document.getElementById('settingsModal').classList.contains('ec-set-pastonly') && window.matchMedia('(min-width: 1200px) and (min-height: 560px)').matches) ecSetTabNow = 'view'; // phones: a tab again
+            if (ecInDispatchFrame() && ecSetTabNow === 'past' && !document.getElementById('settingsModal').classList.contains('ec-set-pastonly') && window.matchMedia('(min-width: 1200px) and (min-height: 560px)').matches) ecSetTabNow = 'view'; // phones: a tab again
             ecSetTab(ecSetTabNow);
             ecCzRender();
             ecCzLoadPeople();
