@@ -52,7 +52,8 @@ const DATA = {
 
 // A page that holds Route Watcher the way Dispatch's Map tab does, and keeps the messages it gets
 const PARENT = `<!DOCTYPE html><html><body style="margin:0"><iframe id="rw" src="${SITE}index.html?in=dispatch" style="width:100vw;height:100vh;border:0"></iframe>
-<script>window.got = []; addEventListener('message', (e) => { if (e.source === document.getElementById('rw').contentWindow) got.push(e.data); });</script></body></html>`;
+<script>window.got = []; addEventListener('message', (e) => { if (e.source === document.getElementById('rw').contentWindow) got.push(e.data); });
+window.hasSettings = () => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-has-settings' }, '*');</script></body></html>`;
 
 async function open(browser, { w, h, framed }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
@@ -105,7 +106,9 @@ async function open(browser, { w, h, framed }) {
         await rw.click('#ecToolRoutes');
         // Settings: the gear on its own; Dispatch's Settings > Map tab opens it inside Dispatch (no gear there)
         if (framed) {
-          assert.ok(!(await rw.isVisible('#settingsGearBtn')), `${name}: no gear inside Dispatch`);
+          assert.ok(await rw.isVisible('#settingsGearBtn'), `${name}: the gear stays until Dispatch says it has the Map settings buttons`);
+          await page.evaluate(() => hasSettings());
+          await rw.waitForSelector('#settingsGearBtn', { state: 'hidden' });
           await page.waitForFunction(() => got.some((m) => m && m.type === 'ec-map-colours' && Array.isArray(m.dark) && m.dark.length > 3));
           await page.evaluate(() => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-open-settings', tab: 'past' }, '*'));
           await rw.waitForFunction(() => document.getElementById('settingsModal').style.display === 'flex');

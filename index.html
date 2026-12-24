@@ -7424,7 +7424,8 @@
             #ecRtBox .ec-rt-panel { width: auto; }
         }
         #ecRtBox.ec-rt { z-index: 28; }
-        /* Inside Dispatch there is one Settings: Dispatch's Settings > Map tab opens this one, so the gear is hidden (Justin, 2026-12-24) */
+        /* Inside Dispatch there is one Settings: Dispatch's Settings > Map opens this one, so the gear is hidden (Justin, 2026-12-24).
+           Only once Dispatch says it has those buttons (ec-has-settings): an older Dispatch screen keeps the gear. */
         body.ec-framed #settingsGearBtn { display: none !important; }
         .ec-rt { position: absolute; right: 12px; top: 12px; z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100% - 24px); }
         .ec-rt[hidden] { display: none; }
@@ -12152,7 +12153,6 @@
             if (!box) return;
             const ok = !!map && !!currentUserId && ecRmAllowed();
             box.hidden = !ok;
-            document.body.classList.toggle('ec-framed', ecInDispatchFrame());
             // Dispatch's Send to driver map uses this page's dark map colours: the one copy is here (mapStyles)
             if (ecInDispatchFrame()) { try { window.parent.postMessage({ type: 'ec-map-colours', dark: mapStyles }, '*'); } catch (e) {} }
             if (ok && ecSetWant) { const t = ecSetWant; ecSetWant = ''; ecOpenSettingsAt(t); }
@@ -12396,6 +12396,11 @@
             ecSetTabNow = tab;
             openSettings();
         }
+        window.addEventListener('message', function(ev) {
+            const d = ev.data;
+            if (!d || typeof d !== 'object' || d.type !== 'ec-has-settings' || window.parent === window || ev.source !== window.parent || !ecInDispatchFrame()) return;
+            document.body.classList.add('ec-framed');
+        });
         window.addEventListener('message', function(ev) {
             const d = ev.data;
             if (!d || typeof d !== 'object' || d.type !== 'ec-open-settings' || window.parent === window || ev.source !== window.parent || !ecInDispatchFrame()) return;
