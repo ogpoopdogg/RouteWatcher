@@ -3467,6 +3467,22 @@
             initial-value: 0px;
         }
 
+        /* ---------- Drag a driver button to a new place (ecDragSetup) ---------- */
+        .map-driver-control .driver-entry, #driverBadges .driver-badge { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+        body .map-driver-control .driver-entry.ec-drag-ready, body #driverBadges .driver-badge.ec-drag-ready {
+            transform: scale(1.05) !important; transition: transform 0.12s ease; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+        }
+        .map-driver-control .driver-entry.ec-dragging, #driverBadges .driver-badge.ec-dragging,
+        body.light-mode .map-driver-control .driver-entry.ec-dragging, body.light-mode #driverBadges .driver-badge.ec-dragging {
+            position: relative; z-index: 50; pointer-events: none; transition: none !important; opacity: 1 !important;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 0 2px var(--drv, #f7c948) !important; cursor: grabbing;
+        }
+        body.ec-drag-any, body.ec-drag-any * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
+        .ec-cz-reset { margin-top: 8px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border, #444); background: transparent;
+            color: var(--text, #fff); font: inherit; font-weight: 700; cursor: pointer; }
+        .ec-cz-reset:hover { border-color: #f7c948; }
+        body.light-mode .ec-cz-reset { color: #0f1f3a; border-color: #c9ced8; }
+
         /* ---------- Press ripple (class added by a small pointerdown listener) ---------- */
         button.ec-ripple::after {
             content: '';
@@ -14751,6 +14767,8 @@
                     `<section class="ec-cz-sec"><h3>Map style</h3><p>Satellite shows photos, so the style mostly changes the plain map.</p>` +
                     '<div class="ec-cz-styles">' + EC_MAP_STYLE_IDS.map(id => `<button type="button" class="ec-cz-style ec-cz-style-${id}${c.mapStyle === id ? ' on' : ''}" data-cz="mapStyle" data-v="${id}"><i aria-hidden="true"></i><span>${EC_MAP_STYLE_LABELS[id]}</span></button>`).join('') + '</div></section>' +
                     `<section class="ec-cz-sec"><h3>Trail behind moving vans</h3>${ecCzSeg('trailMin', EC_TRAIL_CHOICES.map(m => [m, m ? m + ' min' : 'Off']), c.trailMin)}</section>` +
+                    `<section class="ec-cz-sec"><h3>Driver buttons order</h3><p>${ecDriverOrder ? 'Your own order. Hold a driver button and drag it to move it.' : 'Online first, then Parked, then the rest. Hold a driver button and drag it to put them in your own order.'}</p>` +
+                    (ecDriverOrder ? `<button type="button" class="ec-cz-reset" data-cz="order-reset">Back to the usual order</button>` : '') + `</section>` +
                 `</div>` +
                 `<div class="ec-cz-grp"><h3 class="ec-cz-gh">Van icons</h3><p class="ec-cz-gnote">What each van looks like on the map.</p>` +
                     `<section class="ec-cz-sec"><h3>Van icon</h3><p>Shows on every van, unless the driver clocked in on it has their own icon below.</p>${ecCzIconGrid('icon', c.icon, '', false)}</section>` +
@@ -14770,6 +14788,7 @@
             if (!b || b.tagName === 'INPUT') return;
             const key = b.dataset.cz, v = b.dataset.v;
             if (key === 'add') { ecAddOpen(b.dataset.for, b.dataset.ek); return; }
+            if (key === 'order-reset') { ecSetDriverOrder(null); return; }
             if (key === 'person-open') { ecCz.openEk = ecCz.openEk === b.dataset.ek ? null : b.dataset.ek; ecCzRender(); return; }
             if (key === 'person') {
                 const people = Object.assign({}, ecCustom.people);
@@ -15024,17 +15043,84 @@
 
         // Driver buttons (map chips and bottom buttons) are grouped: Online first, then Parked, then not in use.
         // Inside each group they keep their usual order.
+        // Once the person drags the buttons into their own order (Justin, 2026-12-24), that order is used instead,
+        // on the top buttons and the bottom buttons alike (one order for both). A van not in the saved order yet
+        // (new) goes at the end, in the usual status order. On a computer the header still puts the vans nobody is
+        // signed in on at the right (CSS), in the person's order.
         const EC_USE_RANK = { online: 0, parked: 1, idle: 2 };
         function ecDriverEntriesByStatus(driversObj) {
+            const order = ecDriverOrder;
             return Object.entries(driversObj).map(function(entry, i) {
-                const rank = EC_USE_RANK[ecUseStateFor(entry[0], entry[1]).use];
-                return { entry: entry, rank: rank === undefined ? 3 : rank, i: i };
+                let rank = EC_USE_RANK[ecUseStateFor(entry[0], entry[1]).use];
+                if (rank === undefined) rank = 3;
+                if (order) {
+                    const at = order.indexOf(String(entry[0]));
+                    rank = at >= 0 ? at : order.length + rank;
+                }
+                return { entry: entry, rank: rank, i: i };
             }).sort(function(a, b) { return (a.rank - b.rank) || (a.i - b.i); }).map(function(x) { return x.entry; });
+        }
+
+        // ===== DRIVER BUTTONS ORDER (drag to move, Justin 2026-12-24) =====
+        // Saved for the signed-in person in the database (developer/dispatch_dashboard/user_prefs/{uid}/driver_order,
+        // next to dock_width: a list of GPS ids, or 'default' = the usual order) and on this device for a fast start.
+        // So it is the same in Route Watcher on its own and inside Dispatch, on every phone and computer they use.
+        const EC_ORDER_KEY = 'ec_driver_order';
+        let ecDriverOrder = null; // null = usual order (by status); else a list of GPS ids
+        function ecOrderClean(v) {
+            if (v && typeof v === 'object' && !Array.isArray(v)) v = Object.keys(v).sort(function(a, b) { return a - b; }).map(function(k) { return v[k]; });
+            if (!Array.isArray(v)) return null;
+            const out = [];
+            v.forEach(function(id) { id = String(id == null ? '' : id); if (id && id.length <= 128 && out.indexOf(id) < 0) out.push(id); });
+            return out.length ? out.slice(0, 300) : null;
+        }
+        try {
+            const saved = JSON.parse(localStorage.getItem(EC_ORDER_KEY) || 'null');
+            if (saved) ecDriverOrder = ecOrderClean(saved.ids);
+        } catch (e) {}
+        function ecOrderRef(uid) { return db.ref('developer/dispatch_dashboard/user_prefs/' + uid + '/driver_order'); }
+        function ecOrderKeepLocal(uid) {
+            try {
+                if (!ecDriverOrder) localStorage.removeItem(EC_ORDER_KEY);
+                else localStorage.setItem(EC_ORDER_KEY, JSON.stringify({ uid: uid || null, ids: ecDriverOrder }));
+            } catch (e) {}
+        }
+        function ecOrderChanged() {
+            ecOrderKeepLocal(currentUserId);
+            if (currentUserId) ecOrderRef(currentUserId).set(ecDriverOrder || 'default')
+                .catch(function(err) { console.warn('Driver buttons order save failed:', err); });
+            renderDriverBadges(); // bottom buttons, then the top buttons
+            if (typeof ecCzRender === 'function') ecCzRender(); // Settings: "Back to the usual order" on / off
+        }
+        function ecSetDriverOrder(ids) {
+            ecDriverOrder = ids ? ecOrderClean(ids) : null;
+            ecOrderChanged();
+        }
+        // After sign in: this person's saved order (another person may have used this phone or computer before)
+        function ecLoadDriverOrder() {
+            if (!currentUserId) return;
+            const uid = currentUserId;
+            ecOrderRef(uid).once('value').then(function(snap) {
+                if (uid !== currentUserId) return;
+                const v = snap.val();
+                if (v === 'default') ecDriverOrder = null;
+                else if (v != null) ecDriverOrder = ecOrderClean(v);
+                else {
+                    // nothing saved for this person: keep this device's order only if it is theirs
+                    let local = null;
+                    try { const s = JSON.parse(localStorage.getItem(EC_ORDER_KEY) || 'null'); if (s && s.uid === uid) local = ecOrderClean(s.ids); } catch (e) {}
+                    ecDriverOrder = local;
+                }
+                ecOrderKeepLocal(uid);
+                if (dashboardLoaded) renderDriverBadges();
+                if (typeof ecCzRender === 'function') ecCzRender();
+            }).catch(function(err) { console.warn('Driver buttons order load failed (this device\'s order is kept):', err); });
         }
 
         function updateMapDriverControl() {
             const container = document.getElementById('mapDriverControl');
             if (!container) return;
+            if (ecDrag && ecDrag.on) { ecDrag.dirty = true; return; }
             const entries = ecDriverEntriesByStatus(getFilteredDrivers());
             if (entries.length === 0) {
                 container.innerHTML = '<div style="color:var(--muted);">No drivers</div>';
@@ -16350,11 +16436,149 @@
             ecEtaInit();
         }
 
+        // ----- Drag a driver button to a new place (Justin, 2026-12-24) -----
+        // Top buttons (#mapDriverControl) and bottom buttons (#driverBadges), on its own and inside Dispatch.
+        // Mouse: press a button and move it. Finger: hold it for a moment (it lifts up), then move it; a quick swipe
+        // still scrolls. On the top buttons the hold also opens the ETA menu as before: moving the finger after that
+        // closes the menu and drags instead, and letting go without moving keeps the menu.
+        // Dropping saves the order (ecSetDriverOrder). A tap stays a tap.
+        var ecDrag = null; // { on, dirty, box, item, sel, pointerId, ... }
+        const EC_DRAG_HOLD_MS = 420;    // finger: hold this long before the button can be dragged
+        const EC_DRAG_MOUSE_PX = 6;     // mouse: move this far to start dragging
+        const EC_DRAG_SLOP_PX = 10;     // finger: moving this far before the hold is done = a scroll, not a drag
+        let ecDragSuppressClick = false;
+        function ecDragItems(box, sel) { return Array.from(box.querySelectorAll(sel)).filter(function(el) { return el.parentNode === box; }); }
+        function ecDragPlace(d, x, y) {
+            const el = d.item;
+            el.style.transform = '';
+            const r = el.getBoundingClientRect();
+            el.style.transform = 'translate(' + Math.round(x - d.offX - r.left) + 'px,' + Math.round(y - d.offY - r.top) + 'px) scale(1.06)';
+        }
+        function ecDragBegin(d, x, y) {
+            d.on = true;
+            ecEtaCancelHold();
+            if (ecEtaPopupEl) ecEtaClosePopup(); // finger held the top button (ETA menu opened), then moved: drag instead
+            const r = d.item.getBoundingClientRect();
+            d.offX = d.x - r.left; d.offY = d.y - r.top;
+            d.item.classList.remove('ec-drag-ready');
+            d.item.classList.add('ec-dragging');
+            d.box.classList.add('ec-drag-box');
+            document.body.classList.add('ec-drag-any');
+            ecDragPlace(d, x, y);
+        }
+        function ecDragMoveTo(d, x, y) {
+            const box = d.box, el = d.item;
+            // scroll the box when the button is held at its edge (many drivers)
+            const br = box.getBoundingClientRect();
+            if (box.scrollHeight > box.clientHeight + 2) { if (y < br.top + 24) box.scrollTop -= 8; else if (y > br.bottom - 24) box.scrollTop += 8; }
+            if (box.scrollWidth > box.clientWidth + 2) { if (x < br.left + 24) box.scrollLeft -= 8; else if (x > br.right - 24) box.scrollLeft += 8; }
+            // the button whose own place (not where it is sliding to or from) is under the finger / pointer:
+            // offsetLeft / offsetTop are the layout places, which slides and the lift don't change
+            const items = ecDragItems(box, d.sel);
+            const op = el.offsetParent || box;
+            const opr = op.getBoundingClientRect();
+            const px = x - opr.left - op.clientLeft + op.scrollLeft, py = y - opr.top - op.clientTop + op.scrollTop;
+            let over = null;
+            items.forEach(function(it) {
+                if (it !== el && px >= it.offsetLeft && px <= it.offsetLeft + it.offsetWidth && py >= it.offsetTop && py <= it.offsetTop + it.offsetHeight) over = it;
+            });
+            if (over) {
+                const before = items.map(function(it) { return it.getBoundingClientRect(); });
+                const from = items.indexOf(el), to = items.indexOf(over);
+                box.insertBefore(el, from < to ? over.nextSibling : over);
+                // the other buttons slide to their new places
+                items.forEach(function(it, i) {
+                    if (it === el) return;
+                    const a = it.getBoundingClientRect();
+                    const dx = before[i].left - a.left, dy = before[i].top - a.top;
+                    if (!dx && !dy) return;
+                    it.style.transition = 'none';
+                    it.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+                    it.getBoundingClientRect();
+                    it.style.transition = 'transform 0.18s ease';
+                    it.style.transform = '';
+                    clearTimeout(it._ecSlide);
+                    it._ecSlide = setTimeout(function() { it.style.transition = ''; }, 220);
+                });
+            }
+            ecDragPlace(d, x, y);
+        }
+        function ecDragEnd(e, cancelled) {
+            const d = ecDrag;
+            if (!d || (e && e.pointerId !== d.pointerId)) return;
+            clearTimeout(d.timer);
+            ecDrag = null;
+            d.item.classList.remove('ec-drag-ready', 'ec-dragging');
+            d.item.style.transform = '';
+            d.box.classList.remove('ec-drag-box');
+            document.body.classList.remove('ec-drag-any');
+            if (!d.on) { if (d.dirty) renderDriverBadges(); return; }
+            ecDragSuppressClick = true; // a drop is not a tap
+            setTimeout(function() { ecDragSuppressClick = false; }, 400);
+            const ids = ecDragItems(d.box, d.sel).map(function(it) { return it.dataset.driverId; }).filter(function(id) { return id !== undefined; });
+            const changed = !cancelled && ids.join('\n') !== d.startIds.join('\n');
+            if (!changed) { renderDriverBadges(); return; }
+            // the other buttons (filtered out of this list by a group, or not drawn) keep their places after these
+            const rest = (ecDriverOrder || []).filter(function(id) { return ids.indexOf(id) < 0; });
+            const keep = ecDriverEntriesByStatus(drivers || {}).map(function(en) { return String(en[0]); }).filter(function(id) { return ids.indexOf(id) < 0 && rest.indexOf(id) < 0; });
+            ecSetDriverOrder(ids.concat(rest, keep));
+        }
+        function ecDragSetup(box, sel) {
+            if (!box || box._ecDragReady) return;
+            box._ecDragReady = true;
+            box.addEventListener('pointerdown', function(e) {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                const item = e.target && e.target.closest ? e.target.closest(sel) : null;
+                if (!item || item.parentNode !== box || item.dataset.driverId === undefined) return;
+                if (ecDrag) ecDragEnd(null, true);
+                const d = { on: false, dirty: false, box: box, item: item, sel: sel, pointerId: e.pointerId, x: e.clientX, y: e.clientY,
+                    touch: e.pointerType !== 'mouse', ready: e.pointerType === 'mouse', startIds: ecDragItems(box, sel).map(function(it) { return it.dataset.driverId; }) };
+                if (d.touch) d.timer = setTimeout(function() {
+                    if (ecDrag !== d) return;
+                    d.ready = true;
+                    item.classList.add('ec-drag-ready'); // lifts a little: it can be moved now
+                    try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) {}
+                }, EC_DRAG_HOLD_MS);
+                ecDrag = d;
+            });
+            box.addEventListener('click', function(e) {
+                if (!ecDragSuppressClick) return;
+                ecDragSuppressClick = false;
+                e.stopPropagation();
+                e.preventDefault();
+            }, true);
+            box.addEventListener('contextmenu', function(e) { if (ecDrag && ecDrag.box === box) e.preventDefault(); });
+        }
+        document.addEventListener('pointermove', function(e) {
+            const d = ecDrag;
+            if (!d || e.pointerId !== d.pointerId) return;
+            const far = Math.max(Math.abs(e.clientX - d.x), Math.abs(e.clientY - d.y));
+            if (!d.on) {
+                if (!d.ready) { if (far > EC_DRAG_SLOP_PX) ecDragEnd(e, true); return; } // finger moved early: scrolling
+                if (far < (d.touch ? 8 : EC_DRAG_MOUSE_PX)) return;
+                ecDragBegin(d, e.clientX, e.clientY);
+            }
+            if (e.cancelable) e.preventDefault();
+            ecDragMoveTo(d, e.clientX, e.clientY);
+        }, { passive: false });
+        // a finger that is dragging must not scroll the page or the list (the browser would cancel the drag)
+        document.addEventListener('touchmove', function(e) { if (ecDrag && ecDrag.ready && e.cancelable) e.preventDefault(); }, { passive: false });
+        document.addEventListener('pointerup', function(e) { ecDragEnd(e, false); }, true);
+        document.addEventListener('pointercancel', function(e) { ecDragEnd(e, true); }, true);
+        document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && ecDrag && ecDrag.on) { const d = ecDrag; ecDragEnd({ pointerId: d.pointerId }, true); } });
+        function ecDragInit() {
+            ecDragSetup(document.getElementById('mapDriverControl'), '.driver-entry');
+            ecDragSetup(document.getElementById('driverBadges'), '.driver-badge');
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ecDragInit);
+        else ecDragInit();
+
         // ===== DRIVER BADGES =====
         const EC_LOW_BATTERY_PCT = 30; // below this, the driver's bottom button shows a pulsing battery + %
         function renderDriverBadges() {
             renderAttentionStrip();
             ecUpdateModalSpeed();
+            if (ecDrag && ecDrag.on) { ecDrag.dirty = true; return; } // a button is being dragged: redraw once it is dropped
             const container = document.getElementById('driverBadges');
             const entries = ecDriverEntriesByStatus(getFilteredDrivers());
             if (entries.length === 0) {
@@ -19043,6 +19267,7 @@
             ecRmStart(); // Routes on the map (only inside Dispatch)
 
             ecLoadDockPref(); // this user's driver buttons width (computer screens)
+            ecLoadDriverOrder(); // this person's own order of the driver buttons (dragged)
             ecLoadCustomPref(); // this person's icons, map type/style and trail (Your view in Settings)
 
             getDriversRef().off('value');
