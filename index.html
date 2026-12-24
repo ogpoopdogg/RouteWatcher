@@ -6634,12 +6634,6 @@
         .settings-modal[data-tab="vehicles"] #ecSetVehicles { display: block; }
         .settings-modal[data-tab="view"] #ecSettingsSave { display: none; }
 
-        /* Inside Dispatch on a computer: Past routes opens from its map button, alone (no tabs); it isn't a Settings tab there.
-           On phones it is a Settings tab again (Justin, 2026-12-24). */
-        @media (min-width: 1200px) and (min-height: 560px) {
-            body.ec-dispatch-frame #settingsModal:not(.ec-set-pastonly) .ec-set-tab[data-tab="past"] { display: none; }
-        }
-        #settingsModal.ec-set-pastonly .ec-set-tabs { display: none; }
         /* ===== SETTINGS: Past routes tab (Dec 2026) ===== */
         .settings-modal[data-tab="past"] #ecSetPast { display: block; }
         .settings-modal[data-tab="past"] #ecSettingsSave { display: none; }
@@ -7415,18 +7409,14 @@
         body.light-mode .ec-th-btn, body.light-mode .ec-th-chip { background: rgba(15, 31, 58, 0.06); border-color: #d1d5db; }
         body.light-mode .ec-th-btn.go { background: #f7c948; border-color: #eab308; }
         body.light-mode .ec-th-row:hover { background: rgba(15, 31, 58, 0.05); }
-        /* Show Routes is in the tool bar and Past routes is a Settings tab: on phones inside Dispatch, and everywhere in Route
-           Watcher on its own (Justin, 2026-12-24). Only computers inside Dispatch keep the big Show Routes / Past Routes buttons. */
+        /* Show Routes is in the tool bar and Past routes is a Settings tab, everywhere: phones and computers, on its own and
+           inside Dispatch (Justin, 2026-12-24). The Show Routes list opens below the tool bar and the driver buttons. */
         @media not all and (min-width: 1200px) and (min-height: 560px) {
-            #ecRtBtn, #ecRtPast { display: none; }
-            /* the list: full width, above the driver buttons and the tool bar's layer, so nothing covers it */
-            #ecRtBox.ec-rt { left: 12px; right: 12px; z-index: 28; align-items: stretch; }
+            /* phones: full width, above the driver buttons and the tool bar's layer, so nothing covers it */
+            #ecRtBox.ec-rt { left: 12px; right: 12px; align-items: stretch; }
             #ecRtBox .ec-rt-panel { width: auto; }
         }
-        body:not(.ec-dispatch-frame) #ecRtBtn, body:not(.ec-dispatch-frame) #ecRtPast { display: none; }
-        @media (min-width: 1200px) and (min-height: 560px) {
-            body.ec-dispatch-frame .ec-tool-routes { display: none; }
-        }
+        #ecRtBox.ec-rt { z-index: 28; }
         .ec-rt { position: absolute; right: 12px; top: 12px; z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100% - 24px); }
         .ec-rt[hidden] { display: none; }
         .ec-rt-btn { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border-radius: 12px; cursor: pointer;
@@ -7777,12 +7767,6 @@
                 <div id="mapDriverControl" class="map-driver-control map-driver-overlay"></div>
                 <!-- Routes on this map: only inside Dispatch (see ROUTES ON THE MAIN MAP in the script) -->
                 <div id="ecRtBox" class="ec-rt" hidden>
-                    <button type="button" id="ecRtBtn" class="ec-rt-btn" aria-pressed="false" onclick="ecRmToggle()" title="Show every driver's stops">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>Show Routes
-                    </button>
-                    <button type="button" id="ecRtPast" class="ec-rt-btn" aria-pressed="false" onclick="ecRmPast()" title="Every route saved in Route Planner, by day and driver">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Past Routes
-                    </button>
                     <div id="ecRtPanel" class="ec-rt-panel" hidden></div>
                 </div>
             </div>
@@ -12149,7 +12133,7 @@
         // The map tools, Show Routes, waiting pickups and the shorter driver window: inside Dispatch AND on Route Watcher's own
         // page / the E&C GPS app (Justin, 2026-12-24: the real Route Watcher gets the same as the one in Dispatch). Sign-in
         // itself is limited to the four (EC_ONLY_EMAILS). (The body class for the driver window is still called
-        // ec-in-dispatch; ec-dispatch-frame marks what stays only inside Dispatch.)
+        // ec-in-dispatch.)
         function ecRmAllowed() {
             return !!auth.currentUser;
         }
@@ -12159,7 +12143,6 @@
             if (!box) return;
             const ok = !!map && !!currentUserId && ecRmAllowed();
             box.hidden = !ok;
-            document.body.classList.toggle('ec-dispatch-frame', ok && ecInDispatchFrame());
             if (ok) ecRouteBtnLook(); // the driver window's Show Route button, Dispatch look
             ecToolsStart(ok); // the map tools beside the search
             if (ok && !ecInDispatchFrame()) ecPuListen(); // on its own: reads the waiting jobs itself
@@ -12330,7 +12313,6 @@
             ecRmap.all = false;
             ecRmap.more = false;
             if (ecRmap.on) ecRmListen();
-            document.getElementById('ecRtBtn').setAttribute('aria-pressed', ecRmap.on ? 'true' : 'false');
             const tb = document.getElementById('ecToolRoutes'); if (tb) tb.setAttribute('aria-pressed', ecRmap.on ? 'true' : 'false');
             ecRmap.fitPending = ecRmap.on;
             ecRmap.sig = '';
@@ -12351,26 +12333,6 @@
             ecRmap.more = true;
             ecRmap.sig = '';
             ecRmChanged();
-        }
-        // Past Routes (moved from Settings, Justin 2026-12-21): Settings' Past routes page on its own, no other tabs
-        function ecRmPast() {
-            const modal = document.getElementById('settingsModal');
-            if (!modal) return;
-            if (settingsOpen && modal.classList.contains('ec-set-pastonly')) { closeSettings(); return; }
-            if (settingsOpen) closeSettings();
-            modal.classList.add('ec-set-pastonly');
-            const h = modal.querySelector('.ec-set-head h2'); if (h) h.textContent = 'Past Routes';
-            ecSetTabNow = 'past';
-            openSettings();
-            const b = document.getElementById('ecRtPast'); if (b) b.setAttribute('aria-pressed', 'true');
-        }
-        function ecRmPastClosed() {
-            const modal = document.getElementById('settingsModal');
-            if (!modal || !modal.classList.contains('ec-set-pastonly')) return;
-            modal.classList.remove('ec-set-pastonly');
-            const h = modal.querySelector('.ec-set-head h2'); if (h) h.textContent = 'Settings';
-            ecSetTabNow = 'view';
-            const b = document.getElementById('ecRtPast'); if (b) b.setAttribute('aria-pressed', 'false');
         }
         // Below the search box (and the van buttons on phones) when they reach the top right corner
         function ecRmPlace() {
@@ -18458,8 +18420,6 @@
             if (gearBtn) gearBtn.classList.add('active');
             // Everyone gets Your view; admins also get the Vehicles tab (driver/GPS editing)
             document.getElementById('settingsModal').classList.toggle('ec-set-admin', !!isAdminUser);
-            // Inside Dispatch, Past routes is its own button on the map, not a Settings tab
-            if (ecInDispatchFrame() && ecSetTabNow === 'past' && !document.getElementById('settingsModal').classList.contains('ec-set-pastonly') && window.matchMedia('(min-width: 1200px) and (min-height: 560px)').matches) ecSetTabNow = 'view'; // phones: a tab again
             ecSetTab(ecSetTabNow);
             ecCzRender();
             ecCzLoadPeople();
@@ -18473,7 +18433,6 @@
 
         function closeSettings() {
             if (typeof ecAddClose === 'function') ecAddClose();
-            if (typeof ecRmPastClosed === 'function') setTimeout(ecRmPastClosed, 0);
             document.getElementById('settingsModal').style.display = 'none';
             settingsOpen = false;
             const gearBtn = document.getElementById('settingsGearBtn');
