@@ -12486,6 +12486,11 @@
             if (!d || typeof d !== 'object' || d.type !== 'ec-wake' || window.parent === window || ev.source !== window.parent || !ecInDispatchFrame()) return;
             ecLastInteractionAt = Date.now();
             if (ecIdlePaused) ecResumeFromIdle();
+            // Dispatch keeps this page covered until it has drawn itself fresh (the phone stops drawing it while Map is
+            // out of sight, so the old picture flashed first; Justin, 2026-12-25). Two frames = drawn: say so.
+            requestAnimationFrame(function() { requestAnimationFrame(function() {
+                try { window.parent.postMessage({ type: 'ec-painted' }, '*'); } catch (e) {}
+            }); });
         });
         // Dispatch's Settings > Map tab buttons: open this page's Settings at that tab (after sign-in, if it isn't done yet)
         let ecSetWant = '';
