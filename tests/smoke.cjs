@@ -112,6 +112,9 @@ async function open(browser, { w, h, framed }) {
           await page.evaluate(() => hasSettings());
           await rw.waitForSelector('#settingsGearBtn', { state: 'hidden' });
           await page.waitForFunction(() => got.some((m) => m && m.type === 'ec-map-colours' && Array.isArray(m.dark) && m.dark.length > 3));
+          // Map opened again in Dispatch: after waking up it says it has drawn itself (Dispatch uncovers it then)
+          await page.evaluate(() => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-wake' }, '*'));
+          await page.waitForFunction(() => got.some((m) => m && m.type === 'ec-painted'), null, { timeout: 3000 });
           await page.evaluate(() => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-open-settings', tab: 'past' }, '*'));
           await rw.waitForFunction(() => document.getElementById('settingsModal').style.display === 'flex');
           assert.strictEqual(await rw.getAttribute('#settingsModal', 'data-tab'), 'past', `${name}: Dispatch can open Past routes`);
