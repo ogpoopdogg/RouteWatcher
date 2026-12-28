@@ -74,7 +74,9 @@
   const authListeners = [];
   let current = null;
   const makeUser = (u) => u && Object.assign({ emailVerified: true, phoneNumber: null, displayName: '', providerData: [{ providerId: 'password' }], metadata: { lastSignInTime: new Date(0).toUTCString() } }, u, {
-    getIdToken: () => Promise.resolve('fake-token'), reload: () => Promise.resolve()
+    getIdToken: () => Promise.resolve('fake-token'), reload: () => Promise.resolve(),
+    // the PIN lock asks for the password once: F.password (default 'pass123') is the right one
+    reauthenticateWithCredential: (c) => (c && c.password === (F.password || 'pass123') ? Promise.resolve({}) : Promise.reject(Object.assign(new Error('wrong'), { code: 'auth/invalid-credential' })))
   });
   const auth = {
     get currentUser() { return current; },
@@ -91,6 +93,7 @@
   function GoogleAuthProvider() {} GoogleAuthProvider.prototype.setCustomParameters = function () {};
   function RecaptchaVerifier() {} RecaptchaVerifier.prototype.clear = function () {};
   const authFn = () => auth; authFn.GoogleAuthProvider = GoogleAuthProvider; authFn.RecaptchaVerifier = RecaptchaVerifier;
+  authFn.EmailAuthProvider = { credential: (email, password) => ({ email, password }) };
   const dbFn = () => db; dbFn.ServerValue = { TIMESTAMP };
   window.firebase = { initializeApp: () => ({}), auth: authFn, database: dbFn, apps: [{}], app: () => ({}) };
   window.__fakeDb = { get, put: (p, v) => { put(p, v); notify(); } };

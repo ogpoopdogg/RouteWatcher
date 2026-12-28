@@ -154,6 +154,31 @@ async function open(browser, { w, h, framed }) {
           assert.deepStrictEqual(await rw.evaluate(() => ecDriverOrder), ['g2', 'g1'], `${name}: order saved`);
           await rw.evaluate(() => ecSetDriverOrder(null));
         }
+        // PIN lock: a computer that slept shows the PIN screen; never inside Dispatch. (Off on real phones too, which have a
+        // touch screen instead of a mouse; both test sizes here use a mouse, so the lock is on for both on their own.)
+        assert.strictEqual(await rw.evaluate(() => ecPinOn), !framed, `${name}: PIN lock ${framed ? 'off' : 'on'}`);
+        await rw.evaluate(() => { ecPinLastBeat = Date.now() - 3 * 60 * 1000; ecPinCheck(); }); // as if the computer had slept 3 min
+        if (!framed && label === 'phone') {
+          assert.ok(await rw.evaluate(() => ecPinLocked), `${name}: locked after sleep`);
+          await rw.evaluate(() => ecPinRelease());
+        } else if (!framed) {
+          await rw.waitForSelector('#ecPinLock #ecPinPw');
+          await rw.fill('#ecPinPw', 'pass123');
+          await rw.click('#ecPinLock .ec-pin-go');
+          await rw.waitForFunction(() => ecPinMode === 'make');
+          await page.keyboard.type('2580');
+          await rw.waitForFunction(() => ecPinMode === 'again');
+          await page.keyboard.type('2580');
+          await rw.waitForFunction(() => !ecPinLocked);
+          assert.ok(!(await rw.evaluate(() => localStorage.getItem('ec_pin_u1'))).includes('2580'), `${name}: only a hash of the PIN is kept`);
+          await rw.evaluate(() => { ecPinLastBeat = Date.now() - 3 * 60 * 1000; ecPinCheck(); });
+          await page.keyboard.type('1111');
+          await rw.waitForFunction(() => /Wrong PIN/.test(document.querySelector('#ecPinLock .ec-pin-msg').textContent));
+          await page.keyboard.type('2580');
+          await rw.waitForFunction(() => !ecPinLocked);
+        } else {
+          assert.strictEqual(await rw.evaluate(() => ecPinLocked), false, `${name}: no PIN screen inside Dispatch`);
+        }
         assert.deepStrictEqual(errors, [], `${name}: no page errors`);
         console.log(`  ok: ${name}`);
         await ctx.close();
