@@ -9911,6 +9911,22 @@
             ecPinSet('ec_pin_locked', '1'); // a reload or a new tab stays locked
             document.documentElement.classList.add('ec-pin-locked');
             ecPinOpen();
+            ecPinWakeApp(why === 'sleep');
+        }
+        // Behind the PIN screen (Justin, 2026-12-28): the person is back and will use the map as soon as the PIN is in,
+        // so wake everything now instead of after the PIN: live data back on (the 5-minute no-use pause has always
+        // kicked in after a sleep), a fresh connection after a real sleep (the old one died while asleep and Firebase
+        // can take up to a minute to notice), and one normal GPS refresh. Vans move behind the PIN screen; they stay
+        // hidden until the PIN is right. No extra paid calls: it is the same refresh that used to run after the PIN.
+        let ecPinWokeAt = 0;
+        function ecPinWakeApp(slept) {
+            if (!ecPinOn || !currentUserId || ecSessionKicked) return; // not loaded yet: it loads fresh anyway
+            ecPinWokeAt = Date.now();
+            ecLastInteractionAt = Date.now(); // the person is back: no "paused" right now
+            if (ecIdlePaused) { ecResumeFromIdle(); return; } // reconnects + refreshes the dots
+            if (slept) { try { db.goOffline(); db.goOnline(); } catch (e) {} } // drop the connection that died in sleep
+            renderAttentionStrip();
+            ecPollNow();
         }
         function ecPinOpen() {
             Array.prototype.forEach.call(document.body.children, function(el) {
@@ -9936,7 +9952,9 @@
         function ecPinUnlock() {
             ecPinRelease();
             ecPinCheck();
-            if (currentUserId && typeof ecPollNow === 'function') ecPollNow(); // fresh dots straight away
+            ecLastInteractionAt = Date.now();
+            if (ecIdlePaused) ecResumeFromIdle(); // waited a long time at the PIN screen
+            else if (currentUserId) ecPollTick(); // a new GPS refresh only if the last one (made at wake-up) is due again
         }
         // The sign-in screen needs the password anyway: no PIN screen on top of it
         function ecPinOnLogin() { if (ecPinLocked || document.documentElement.classList.contains('ec-pin-locked')) ecPinRelease(); }
@@ -10010,6 +10028,7 @@
         function ecPinKey(k) {
             const user = ecPinUser();
             if (!ecPinLocked || !user) return;
+            ecNoteInteraction({ type: 'keydown' }); // typing a PIN is using the app: live data stays on / wakes
             if (k === 'forgot') { ecPinForgot(); return; }
             if (k === 'back-step') { if (ecPinMode === 'again') { ecPinTyped = ''; ecPinFirst = ''; ecPinNote = ''; ecPinMode = 'make'; ecPinRender(); } return; }
             if (ecPinBusy || ecPinMode === 'password' || (ecPinTries(user.uid).until || 0) > Date.now()) return;

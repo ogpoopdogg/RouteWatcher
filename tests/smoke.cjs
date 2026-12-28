@@ -171,7 +171,9 @@ async function open(browser, { w, h, framed }) {
           await page.keyboard.type('2580');
           await rw.waitForFunction(() => !ecPinLocked);
           assert.ok(!(await rw.evaluate(() => localStorage.getItem('ec_pin_u1'))).includes('2580'), `${name}: only a hash of the PIN is kept`);
-          await rw.evaluate(() => { ecPinLastBeat = Date.now() - 3 * 60 * 1000; ecPinCheck(); });
+          // asleep long enough for the no-use pause: waking behind the PIN screen turns live data back on at once
+          await rw.evaluate(() => { ecLastInteractionAt = Date.now() - 10 * 60 * 1000; ecPauseForIdle(); ecPinLastBeat = Date.now() - 10 * 60 * 1000; ecPinCheck(); });
+          assert.ok(await rw.evaluate(() => ecPinLocked && !ecIdlePaused), `${name}: live data awake behind the PIN screen`);
           await page.keyboard.type('1111');
           await rw.waitForFunction(() => /Wrong PIN/.test(document.querySelector('#ecPinLock .ec-pin-msg').textContent));
           await page.keyboard.type('2580');
