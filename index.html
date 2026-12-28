@@ -7611,6 +7611,62 @@
         @media (max-width: 600px) {
             body #mapDriverControl .driver-entry .driver-eta-label { font-size: 12px !important; max-width: 150px; padding: 1px 6px; }
         }
+        /* ===== PIN LOCK (Justin, 2026-12-28): full-screen PIN screen after the computer slept (see "PIN LOCK" script) ===== */
+        #ecPinLock { display: none; }
+        html.ec-pin-locked #ecPinLock {
+            display: flex; position: fixed; inset: 0; z-index: 2147483000; align-items: center; justify-content: center;
+            padding: 20px; overflow: auto; outline: none; color: #fff;
+            background: radial-gradient(circle at 50% 30%, #1b2f55 0%, #0f1f3a 55%, #070f1f 100%);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        html.ec-pin-locked #app, html.ec-pin-locked #login-overlay { visibility: hidden !important; } /* nothing shows through */
+        #ecPinLock .ec-pin-card {
+            width: 100%; max-width: 360px; text-align: center; padding: 30px 26px 22px; border-radius: 20px;
+            background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(242, 183, 5, 0.35);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+        }
+        #ecPinLock .ec-pin-logo { height: 46px; width: auto; display: block; margin: 0 auto 10px; }
+        #ecPinLock .ec-pin-lockicon { width: 22px; height: 22px; vertical-align: -4px; margin-right: 6px; color: #f2b705 !important; }
+        #ecPinLock h2 { margin: 0 0 6px; font-size: 21px; font-weight: 700; letter-spacing: 0.02em; color: #fff !important; }
+        #ecPinLock .ec-pin-why { margin: 0 0 4px; font-size: 14px; color: #c4cfe2 !important; line-height: 1.4; }
+        #ecPinLock .ec-pin-ask { margin: 0 0 16px; font-size: 15px; font-weight: 600; color: #f2b705 !important; line-height: 1.4; }
+        #ecPinLock .ec-pin-dots { display: flex; justify-content: center; gap: 16px; margin: 6px 0 14px; }
+        #ecPinLock .ec-pin-dots span { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #f2b705; transition: background 0.12s; }
+        #ecPinLock .ec-pin-dots span.on { background: #f2b705; }
+        #ecPinLock .ec-pin-dots.shake { animation: ecPinShake 0.4s; }
+        @keyframes ecPinShake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+        #ecPinLock .ec-pin-msg { min-height: 20px; margin: 0 0 10px; font-size: 13.5px; color: #ff8a8a !important; line-height: 1.4; }
+        #ecPinLock .ec-pin-msg.ok { color: #9fe3b0 !important; }
+        #ecPinLock .ec-pin-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; justify-content: center; margin: 4px 0 14px; }
+        #ecPinLock .ec-pin-pad button,
+        body.light-mode #ecPinLock .ec-pin-pad button {
+            width: 72px; height: 58px; border-radius: 14px !important; font-size: 24px; font-weight: 600; cursor: pointer;
+            background: rgba(255, 255, 255, 0.08) !important; border: 1px solid rgba(255, 255, 255, 0.18) !important; color: #fff !important;
+            font-variant-numeric: tabular-nums; transition: background 0.1s, transform 0.08s;
+        }
+        #ecPinLock .ec-pin-pad button:hover:not(:disabled) { background: rgba(242, 183, 5, 0.22) !important; }
+        #ecPinLock .ec-pin-pad button:active:not(:disabled) { transform: scale(0.95); }
+        #ecPinLock .ec-pin-pad button:disabled { opacity: 0.35; cursor: default; }
+        #ecPinLock .ec-pin-pad button.ec-pin-small { font-size: 15px; }
+        #ecPinLock .ec-pin-pw { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; }
+        #ecPinLock .ec-pin-pw input,
+        body.light-mode #ecPinLock .ec-pin-pw input {
+            width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; font-size: 16px;
+            background: rgba(255, 255, 255, 0.08) !important; border: 1px solid rgba(255, 255, 255, 0.25) !important; color: #fff !important;
+        }
+        #ecPinLock .ec-pin-pw input:focus { outline: 2px solid #f2b705; outline-offset: 1px; }
+        #ecPinLock .ec-pin-go,
+        body.light-mode #ecPinLock .ec-pin-go {
+            padding: 12px 14px; border-radius: 12px !important; font-size: 16px; font-weight: 700; cursor: pointer;
+            background: #f2b705 !important; border: none !important; color: #1a1300 !important;
+        }
+        #ecPinLock .ec-pin-go:disabled { opacity: 0.5; cursor: default; }
+        #ecPinLock .ec-pin-foot { margin-top: 4px; font-size: 12.5px; color: #8f9bb3 !important; line-height: 1.6; }
+        #ecPinLock .ec-pin-link,
+        body.light-mode #ecPinLock .ec-pin-link {
+            background: none !important; border: none !important; padding: 0; margin: 0; font: inherit; font-size: 13px;
+            color: #f2b705 !important; text-decoration: underline; cursor: pointer;
+        }
     </style>
 </head>
 <body>
@@ -7623,7 +7679,30 @@
             if (localStorage.getItem('ec_theme') === 'light') document.body.classList.add('light-mode');
             if (localStorage.getItem('ec_signed_in') === '1') document.documentElement.classList.add('ec-signed-in');
         } catch (e) {}
+        // PIN LOCK, first look (the rest is in the "PIN LOCK" script further down): on a computer, a page that was left
+        // open while the computer slept, or that was locked when it closed, opens behind the PIN screen at once, so the
+        // map never shows first. Computers only, never inside Dispatch's Map tab.
+        const EC_PIN_SLEEP_MS = 2 * 60 * 1000; // no heartbeat for this long = the computer slept (the page wasn't running)
+        const ecPinOn = (function() {
+            try {
+                if (window.parent !== window && new URLSearchParams(location.search).get('in') === 'dispatch') return false;
+                if (/ECDispatchAndroid/.test(navigator.userAgent)) return false; // the phone app
+                return !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches); // mouse = computer
+            } catch (e) { return false; }
+        })();
+        try {
+            if (ecPinOn && localStorage.getItem('ec_signed_in') === '1') {
+                const beat = +localStorage.getItem('ec_pin_beat') || 0;
+                const closedOk = localStorage.getItem('ec_pin_closed') === '1'; // closed on purpose, not asleep
+                if (localStorage.getItem('ec_pin_locked') === '1' || (beat && !closedOk && Date.now() - beat >= EC_PIN_SLEEP_MS)) {
+                    localStorage.setItem('ec_pin_locked', '1');
+                    document.documentElement.classList.add('ec-pin-locked');
+                }
+            }
+        } catch (e) {}
     </script>
+    <!-- PIN lock screen (filled in by the PIN LOCK script) -->
+    <div id="ecPinLock" role="dialog" aria-modal="true" aria-label="Locked" tabindex="-1"><div class="ec-pin-card" id="ecPinCard"><h2>Locked</h2><p class="ec-pin-why">One moment…</p></div></div>
     <!-- Login Overlay -->
     <div id="login-overlay">
         <!-- Decorative background: route lines that draw themselves across a map grid -->
@@ -9618,6 +9697,9 @@
         // Header "Sign out" button: release this device's session lock, then sign out
         async function ecSignOut() {
             if (!confirm('Sign out of the dispatch dashboard?')) return;
+            return ecSignOutNow();
+        }
+        async function ecSignOutNow() {
             ecSessionKicked = true; // stops the session watcher from reclaiming or kicking during sign-out
             try {
                 if (ecSessionRef) {
@@ -9740,8 +9822,308 @@
         }
         function ecShowLogin() {
             ecSetSignedInHint(false);
+            ecPinOnLogin(); // the password is needed anyway
             document.getElementById('app').style.display = 'none';
             document.getElementById('login-overlay').style.display = 'flex';
+        }
+
+        // ===== PIN LOCK (Justin, 2026-12-28) =====
+        // Stops other staff looking at the map on a computer left open. If the computer slept while this page was open
+        // (or the page was out of view for EC_PIN_HIDDEN_MS: monitor off, Windows locked, minimized, or another window
+        // or tab on top), a full-screen PIN screen covers everything until the person types their 4-digit PIN. A computer
+        // that stayed awake never asks. How sleep is seen: this page writes a heartbeat every few seconds; timers don't run
+        // while a computer sleeps, so a gap of EC_PIN_SLEEP_MS or more means it slept (a page opened again after the
+        // computer slept with it open is caught the same way from the last saved heartbeat; a page closed on purpose isn't).
+        // Computers only (phones have their own lock screen), never inside Dispatch's Map tab (ecPinOn, at the top).
+        // Each person makes their own PIN on each computer the first time it's needed, after typing their account password
+        // once (so whoever happens to be at the screen can't make one). Only a salted PBKDF2 hash is kept, on this computer
+        // only (localStorage ec_pin_<uid>); never the PIN, nothing in the database. Wrong PINs: after 3, a wait that doubles
+        // from 30 s to 5 min. Forgot PIN = sign out, sign in with the password, make a new PIN next time.
+        // This is a screen guard against a quick look, not strong security: someone who opens the browser's developer
+        // tools on this computer can get round it, and 4 digits can be guessed from the saved hash.
+        const EC_PIN_BEAT_MS = 5000;
+        const EC_PIN_HIDDEN_MS = 10 * 60 * 1000;  // out of view this long = lock too (0 = only after the computer slept)
+        const EC_PIN_FREE_TRIES = 3;              // wrong PINs before a wait
+        const EC_PIN_FIRST_WAIT_MS = 30 * 1000;   // then 30 s, 1 min, 2 min, 4 min, 5 min...
+        const EC_PIN_MAX_WAIT_MS = 5 * 60 * 1000;
+        const EC_PIN_ITERATIONS = 150000;
+        let ecPinLocked = document.documentElement.classList.contains('ec-pin-locked');
+        let ecPinWhy = ecPinLocked ? 'load' : '';  // 'sleep' | 'away' | 'load'
+        let ecPinLastBeat = Date.now();
+        let ecPinWroteAt = 0;
+        let ecPinHiddenAt = document.hidden ? Date.now() : 0;
+        let ecPinMode = '';      // 'enter' | 'password' | 'make' | 'again'
+        let ecPinTyped = '';
+        let ecPinFirst = '';     // the new PIN, kept only until it is typed again
+        let ecPinBusy = false;
+        let ecPinNote = '';      // message under the dots
+        let ecPinNoteOk = false;
+        let ecPinWaitTimer = null;
+
+        function ecPinGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+        function ecPinSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+        function ecPinUser() { try { return auth.currentUser; } catch (e) { return null; } }
+        function ecPinSignedIn() { return document.documentElement.classList.contains('ec-signed-in'); }
+        function ecPinSaved(uid) { try { const v = JSON.parse(ecPinGet('ec_pin_' + uid) || 'null'); return v && v.h && v.s ? v : null; } catch (e) { return null; } }
+        function ecPinTries(uid) { try { return JSON.parse(ecPinGet('ec_pin_tries_' + uid) || 'null') || { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; } }
+        function ecPinB64(bytes) { let s = ''; bytes.forEach(function(b) { s += String.fromCharCode(b); }); return btoa(s); }
+        async function ecPinHash(pin, uid, saltB64, iterations) {
+            const salt = Uint8Array.from(atob(saltB64), function(c) { return c.charCodeAt(0); });
+            const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin + ':' + uid), 'PBKDF2', false, ['deriveBits']);
+            const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: iterations }, key, 256);
+            return ecPinB64(new Uint8Array(bits));
+        }
+
+        // Heartbeat + checks. Runs every EC_PIN_BEAT_MS and on the first mouse/key/focus/visible after any pause.
+        function ecPinCheck() {
+            if (!ecPinOn) return;
+            const now = Date.now();
+            const gap = now - ecPinLastBeat;
+            ecPinLastBeat = now;
+            if (ecPinLocked || !ecPinSignedIn()) return;
+            if (gap >= EC_PIN_SLEEP_MS) { ecPinLock('sleep'); return; }
+            if (EC_PIN_HIDDEN_MS && document.hidden && ecPinHiddenAt && now - ecPinHiddenAt >= EC_PIN_HIDDEN_MS) { ecPinLock('away'); return; }
+            if (now - ecPinWroteAt >= EC_PIN_BEAT_MS - 500) { // "an open, unlocked page was running just now"
+                ecPinWroteAt = now;
+                ecPinSet('ec_pin_beat', String(now));
+                ecPinSet('ec_pin_closed', null);
+            }
+        }
+        function ecPinLock(why) {
+            if (!ecPinOn || ecPinLocked) return;
+            ecPinLocked = true;
+            ecPinWhy = why;
+            ecPinSet('ec_pin_locked', '1'); // a reload or a new tab stays locked
+            document.documentElement.classList.add('ec-pin-locked');
+            ecPinOpen();
+        }
+        function ecPinOpen() {
+            Array.prototype.forEach.call(document.body.children, function(el) {
+                if (el.id !== 'ecPinLock' && !el.inert) { el.inert = true; el.dataset.ecPinInert = '1'; }
+            });
+            try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+            ecPinTyped = ''; ecPinFirst = ''; ecPinNote = ''; ecPinMode = '';
+            ecPinRender();
+            const box = document.getElementById('ecPinLock');
+            if (box) try { box.focus({ preventScroll: true }); } catch (e) {}
+        }
+        function ecPinRelease() { // take the PIN screen away (after the PIN, a new PIN, or on the sign-in screen)
+            ecPinLocked = false;
+            ecPinWhy = ''; ecPinMode = ''; ecPinTyped = ''; ecPinFirst = ''; ecPinNote = ''; ecPinBusy = false;
+            if (ecPinWaitTimer) { clearInterval(ecPinWaitTimer); ecPinWaitTimer = null; }
+            ecPinSet('ec_pin_locked', null);
+            document.documentElement.classList.remove('ec-pin-locked');
+            document.querySelectorAll('[data-ec-pin-inert]').forEach(function(el) { el.inert = false; delete el.dataset.ecPinInert; });
+            ecPinLastBeat = Date.now();
+            ecPinWroteAt = 0;
+            ecPinHiddenAt = document.hidden ? Date.now() : 0;
+        }
+        function ecPinUnlock() {
+            ecPinRelease();
+            ecPinCheck();
+            if (currentUserId && typeof ecPollNow === 'function') ecPollNow(); // fresh dots straight away
+        }
+        // The sign-in screen needs the password anyway: no PIN screen on top of it
+        function ecPinOnLogin() { if (ecPinLocked || document.documentElement.classList.contains('ec-pin-locked')) ecPinRelease(); }
+
+        function ecPinRender() {
+            const card = document.getElementById('ecPinCard');
+            if (!card || !ecPinLocked) return;
+            const user = ecPinUser();
+            if (!user) { card.innerHTML = '<img class="ec-pin-logo" src="icon3.png" alt=""><h2>Locked</h2><p class="ec-pin-why">One moment…</p>'; return; }
+            const saved = ecPinSaved(user.uid);
+            if (!ecPinMode || (ecPinMode === 'enter' && !saved)) ecPinMode = saved ? 'enter' : 'password';
+            const why = ecPinWhy === 'away' ? 'This screen was off or out of view for a while.' : 'This computer was asleep.';
+            const ask = ecPinMode === 'enter' ? 'Enter your PIN to see the map.'
+                : ecPinMode === 'password' ? 'Set up your 4-digit PIN. First, type the password you sign in with (only this once).'
+                : ecPinMode === 'make' ? 'Pick a 4-digit PIN. You\u2019ll use it to get back in after the computer sleeps.'
+                : 'Type the same PIN again.';
+            const tries = ecPinTries(user.uid);
+            const waitMs = Math.max(0, (tries.until || 0) - Date.now());
+            let note = ecPinNote, noteOk = ecPinNoteOk;
+            if (waitMs > 0) {
+                const sec = Math.ceil(waitMs / 1000);
+                note = 'Too many wrong tries. Try again in ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + '.';
+                noteOk = false;
+                if (!ecPinWaitTimer) ecPinWaitTimer = setInterval(function() {
+                    if (Math.max(0, (ecPinTries(user.uid).until || 0) - Date.now()) <= 0) { clearInterval(ecPinWaitTimer); ecPinWaitTimer = null; ecPinNote = ''; }
+                    ecPinRender();
+                }, 1000);
+            }
+            const lockSvg = '<svg class="ec-pin-lockicon" viewBox="0 0 24 24" fill="none" stroke="#f2b705" style="stroke:#f2b705 !important;fill:none !important" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+            let body;
+            if (ecPinMode === 'password') {
+                body = '<form class="ec-pin-pw" id="ecPinPwForm" autocomplete="on" onsubmit="event.preventDefault(); ecPinPasswordGo();">' +
+                    '<input type="email" name="username" autocomplete="username" value="' + ecEsc(user.email || '') + '" hidden readonly>' +
+                    '<input type="password" id="ecPinPw" name="password" autocomplete="current-password" placeholder="Password" aria-label="Password"' + (ecPinBusy || waitMs > 0 ? ' disabled' : '') + '>' +
+                    '<button type="submit" class="ec-pin-go"' + (ecPinBusy || waitMs > 0 ? ' disabled' : '') + '>' + (ecPinBusy ? 'Checking…' : 'Continue') + '</button></form>';
+            } else {
+                const off = ecPinBusy || waitMs > 0 ? ' disabled' : '';
+                let pad = '';
+                ['1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function(d) { pad += '<button type="button" data-k="' + d + '"' + off + '>' + d + '</button>'; });
+                pad += (ecPinMode === 'again' ? '<button type="button" class="ec-pin-small" data-k="back-step">Back</button>' : '<span></span>') +
+                    '<button type="button" data-k="0"' + off + '>0</button>' +
+                    '<button type="button" class="ec-pin-small" data-k="del" aria-label="Delete"' + off + '>\u232B</button>';
+                let dots = '';
+                for (let i = 0; i < 4; i++) dots += '<span' + (i < ecPinTyped.length ? ' class="on"' : '') + '></span>';
+                body = '<div class="ec-pin-dots" id="ecPinDots" aria-label="' + ecPinTyped.length + ' of 4 digits typed">' + dots + '</div>' +
+                    '<div class="ec-pin-pad">' + pad + '</div>';
+            }
+            card.innerHTML = '<img class="ec-pin-logo" src="icon3.png" onerror="this.onerror=null;this.src=\'icon2.png\'" alt="">' +
+                '<h2>' + lockSvg + 'E&amp;C GPS is locked</h2>' +
+                '<p class="ec-pin-why">' + why + '</p>' +
+                '<p class="ec-pin-ask">' + ask + '</p>' +
+                (ecPinMode === 'password' ? body + '<p class="ec-pin-msg' + (noteOk ? ' ok' : '') + '" role="status">' + ecEsc(note) + '</p>'
+                    : body.replace('<div class="ec-pin-pad">', '<p class="ec-pin-msg' + (noteOk ? ' ok' : '') + '" role="status">' + ecEsc(note) + '</p><div class="ec-pin-pad">')) +
+                '<div class="ec-pin-foot">Signed in as ' + ecEsc(user.email || '') + '<br>' +
+                '<button type="button" class="ec-pin-link" data-k="forgot">' + (ecPinMode === 'enter' ? 'Forgot PIN? Sign out' : 'Not you? Sign out') + '</button></div>';
+            if (ecPinMode === 'password') { const pw = document.getElementById('ecPinPw'); if (pw && !pw.disabled) try { pw.focus({ preventScroll: true }); } catch (e) {} }
+        }
+        function ecPinShake() {
+            const d = document.getElementById('ecPinDots');
+            if (!d) return;
+            d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+        }
+        function ecPinWrong(uid) {
+            const t = ecPinTries(uid);
+            t.n = (t.n || 0) + 1;
+            const left = EC_PIN_FREE_TRIES - t.n;
+            if (left <= 0) t.until = Date.now() + Math.min(EC_PIN_MAX_WAIT_MS, EC_PIN_FIRST_WAIT_MS * Math.pow(2, t.n - EC_PIN_FREE_TRIES));
+            ecPinSet('ec_pin_tries_' + uid, JSON.stringify(t));
+            return left;
+        }
+        function ecPinKey(k) {
+            const user = ecPinUser();
+            if (!ecPinLocked || !user) return;
+            if (k === 'forgot') { ecPinForgot(); return; }
+            if (k === 'back-step') { if (ecPinMode === 'again') { ecPinTyped = ''; ecPinFirst = ''; ecPinNote = ''; ecPinMode = 'make'; ecPinRender(); } return; }
+            if (ecPinBusy || ecPinMode === 'password' || (ecPinTries(user.uid).until || 0) > Date.now()) return;
+            if (k === 'del') { ecPinTyped = ecPinTyped.slice(0, -1); ecPinRender(); return; }
+            if (!/^[0-9]$/.test(k) || ecPinTyped.length >= 4) return;
+            ecPinTyped += k;
+            if (ecPinTyped.length === 1) ecPinNote = '';
+            ecPinRender();
+            if (ecPinTyped.length === 4) setTimeout(ecPinDone, 120); // let the 4th dot fill first
+        }
+        async function ecPinDone() {
+            const user = ecPinUser();
+            if (!user || ecPinTyped.length !== 4) return;
+            const pin = ecPinTyped;
+            if (ecPinMode === 'make') { ecPinFirst = pin; ecPinTyped = ''; ecPinNote = ''; ecPinMode = 'again'; ecPinRender(); return; }
+            if (ecPinMode === 'again') {
+                if (pin !== ecPinFirst) {
+                    ecPinFirst = ''; ecPinTyped = ''; ecPinMode = 'make'; ecPinNote = 'Those didn\u2019t match. Pick your PIN again.'; ecPinNoteOk = false;
+                    ecPinRender(); ecPinShake(); return;
+                }
+                ecPinBusy = true;
+                try {
+                    const salt = ecPinB64(crypto.getRandomValues(new Uint8Array(16)));
+                    const h = await ecPinHash(pin, user.uid, salt, EC_PIN_ITERATIONS);
+                    ecPinSet('ec_pin_' + user.uid, JSON.stringify({ v: 1, s: salt, h: h, i: EC_PIN_ITERATIONS, at: Date.now() }));
+                    ecPinSet('ec_pin_tries_' + user.uid, null);
+                } catch (e) { console.warn('PIN save failed:', e); }
+                ecPinBusy = false;
+                ecPinUnlock();
+                return;
+            }
+            // enter
+            const saved = ecPinSaved(user.uid);
+            if (!saved) { ecPinMode = 'password'; ecPinTyped = ''; ecPinRender(); return; }
+            ecPinBusy = true; ecPinRender();
+            let ok = false;
+            try { ok = (await ecPinHash(pin, user.uid, saved.s, saved.i || EC_PIN_ITERATIONS)) === saved.h; } catch (e) { console.warn('PIN check failed:', e); }
+            ecPinBusy = false;
+            if (!ecPinLocked) return;
+            if (ok) { ecPinSet('ec_pin_tries_' + user.uid, null); ecPinUnlock(); return; }
+            const left = ecPinWrong(user.uid);
+            ecPinTyped = '';
+            ecPinNote = left > 0 ? 'Wrong PIN. ' + left + (left === 1 ? ' try' : ' tries') + ' left before a short wait.' : '';
+            ecPinNoteOk = false;
+            ecPinRender(); ecPinShake();
+        }
+        // First time on this computer: the account password once (proves it's really them), then a new PIN
+        async function ecPinPasswordGo() {
+            const user = ecPinUser();
+            const pw = document.getElementById('ecPinPw');
+            if (!user || !pw || ecPinBusy || ecPinMode !== 'password') return;
+            const password = pw.value;
+            if (!password) { ecPinNote = 'Type your password.'; ecPinNoteOk = false; ecPinRender(); return; }
+            if ((ecPinTries(user.uid).until || 0) > Date.now()) return;
+            ecPinBusy = true; ecPinNote = ''; ecPinRender();
+            let err = null;
+            try {
+                const cred = firebase.auth.EmailAuthProvider.credential(user.email, password);
+                await user.reauthenticateWithCredential(cred);
+            } catch (e) { err = e || new Error('failed'); }
+            ecPinBusy = false;
+            if (!ecPinLocked) return;
+            if (!err) { ecPinSet('ec_pin_tries_' + user.uid, null); ecPinMode = 'make'; ecPinNote = 'Password OK.'; ecPinNoteOk = true; ecPinRender(); return; }
+            const code = String(err.code || '');
+            if (/wrong-password|invalid-credential|invalid-login|user-mismatch/.test(code)) {
+                const left = ecPinWrong(user.uid);
+                ecPinNote = 'That password isn\u2019t right.' + (left > 0 ? ' ' + left + (left === 1 ? ' try' : ' tries') + ' left before a short wait.' : '');
+            } else if (/too-many-requests/.test(code)) ecPinNote = 'Too many tries for now. Wait a few minutes, or sign out.';
+            else if (/network/.test(code)) ecPinNote = 'Couldn\u2019t check the password: no internet connection.';
+            else ecPinNote = 'Couldn\u2019t check the password (' + (code || err.message || 'error') + ').';
+            ecPinNoteOk = false;
+            ecPinRender();
+        }
+        function ecPinForgot() {
+            const user = ecPinUser();
+            const q = ecPinMode === 'enter'
+                ? 'Forgot your PIN?\n\nYou\u2019ll be signed out. Sign back in with your password; you\u2019ll make a new PIN the next time this computer wakes up.'
+                : 'Sign out of E&C GPS?';
+            if (!confirm(q)) return;
+            if (user && ecPinMode === 'enter') { ecPinSet('ec_pin_' + user.uid, null); ecPinSet('ec_pin_tries_' + user.uid, null); }
+            ecPinSet('ec_pin_locked', null);
+            ecSignOutNow();
+        }
+
+        if (ecPinOn) {
+            setInterval(ecPinCheck, EC_PIN_BEAT_MS);
+            ['pointerdown', 'mousemove', 'keydown', 'wheel', 'touchstart'].forEach(function(t) {
+                window.addEventListener(t, ecPinCheck, { capture: true, passive: true });
+            });
+            window.addEventListener('focus', ecPinCheck);
+            window.addEventListener('pageshow', ecPinCheck);
+            document.addEventListener('resume', ecPinCheck); // Chrome: a frozen page runs again
+            document.addEventListener('visibilitychange', function() {
+                if (document.hidden) { if (!ecPinHiddenAt) ecPinHiddenAt = Date.now(); return; }
+                const away = ecPinHiddenAt ? Date.now() - ecPinHiddenAt : 0;
+                ecPinHiddenAt = 0;
+                ecPinCheck(); // slept: the gap shows it
+                if (EC_PIN_HIDDEN_MS && away >= EC_PIN_HIDDEN_MS && ecPinSignedIn()) ecPinLock('away');
+            });
+            // Closed or reloaded on purpose (not asleep): opening it again doesn't ask. A locked page stays locked.
+            window.addEventListener('pagehide', function() {
+                if (ecPinLocked || !ecPinSignedIn()) return;
+                ecPinSet('ec_pin_beat', String(Date.now()));
+                ecPinSet('ec_pin_closed', '1');
+            });
+            // Unlocked in another tab: unlock here too
+            window.addEventListener('storage', function(e) {
+                if (e.key === 'ec_pin_locked' && !e.newValue && ecPinLocked) ecPinRelease();
+            });
+            // While locked, keys go to the PIN screen only (digits, Backspace); nothing reaches the map behind it
+            window.addEventListener('keydown', function(e) {
+                if (!ecPinLocked) return;
+                const box = document.getElementById('ecPinLock');
+                const inPw = e.target && e.target.id === 'ecPinPw';
+                e.stopPropagation();
+                if (inPw) { if (e.key === 'Enter') { e.preventDefault(); ecPinPasswordGo(); } return; }
+                if (box && e.target && e.target.closest && e.target.closest('#ecPinLock') && (e.key === 'Enter' || e.key === ' ') && e.target.tagName === 'BUTTON') return; // keyboard press of a pad button
+                if (e.key === 'Tab') return;
+                e.preventDefault();
+                if (/^[0-9]$/.test(e.key)) ecPinKey(e.key);
+                else if (e.key === 'Backspace' || e.key === 'Delete') ecPinKey('del');
+            }, true);
+            document.getElementById('ecPinLock').addEventListener('click', function(e) {
+                const b = e.target && e.target.closest && e.target.closest('[data-k]');
+                if (b && !b.disabled) ecPinKey(b.dataset.k);
+            });
+            auth.onAuthStateChanged(function() { if (ecPinLocked) ecPinRender(); });
+            if (ecPinLocked) ecPinOpen();
+            ecPinCheck();
         }
 
         auth.onAuthStateChanged(user => {
