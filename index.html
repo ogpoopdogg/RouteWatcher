@@ -12606,8 +12606,9 @@
         //   Measure: tap points (or vans) on the map; the straight-line distance is added up. Undo / Clear / Done.
         //   Nearest van: tap a spot; the closest vans in a straight line are listed (tap one to open it), dashed lines to 3.
         //   Fit all: every van, plus the route stops on the map now (Show Routes) and anything a tool put down.
-        //   Follow: pick a van; the map keeps it centred as it moves. Dragging the map or Stop ends it.
-        const ecTool = { mode: '', ov: null, follow: '', followTimer: null, trail: null, meas: { pts: [], line: null, dots: [] }, near: { pin: null, lines: [] }, drag: null, hooked: false };
+        //   Follow: pick a van; the map moves along with it. Drag, zoom and use the map freely while it's followed: only
+        //   Stop (or the Follow icon again) ends it (Justin, 2026-12-28).
+        const ecTool = { mode: '', ov: null, follow: '', followTimer: null, followRef: null, followHold: false, followTouch: false, followZoomAt: 0, trail: null, meas: { pts: [], line: null, dots: [] }, near: { pin: null, lines: [] }, drag: null, hooked: false };
         function ecToolBusy() { return !!ecTool.mode; }
         function ecToolsStart(ok) {
             const bar = document.getElementById('ecTools');
@@ -12630,7 +12631,16 @@
                 if (ecTool.mode === 'measure') ecToolMeasureAdd(at);
                 else if (ecTool.mode === 'nearest') ecToolNearestAt(at);
             });
-            map.addListener('dragstart', () => { if (ecTool.follow) ecToolFollowStop(); });
+            // Following: the map is left alone while a finger or the mouse is on it, while it is dragged (until it settles)
+            // and just after a zoom, so it never fights the user (Justin, 2026-12-28: dragging no longer stops following)
+            map.addListener('dragstart', () => { ecTool.followHold = true; });
+            map.addListener('zoom_changed', () => { ecTool.followZoomAt = Date.now(); });
+            map.addListener('idle', () => { ecTool.followHold = false; if (ecTool.follow) ecToolFollowCentreBtn(); });
+            const mapDiv = document.getElementById('dispatch-map');
+            if (mapDiv) mapDiv.addEventListener('pointerdown', () => { ecTool.followTouch = true; }, true);
+            const touchEnd = () => { ecTool.followTouch = false; };
+            document.addEventListener('pointerup', touchEnd, true);
+            document.addEventListener('pointercancel', touchEnd, true);
             const layer = document.getElementById('ecToolLayer');
             layer.addEventListener('pointerdown', ecToolBoxDown);
             layer.addEventListener('pointermove', ecToolBoxMove);
@@ -12801,7 +12811,6 @@
             ecTool.meas.pts.forEach(add);
             if (ecTool.near.pin) { const p = ecTool.near.pin.getPosition(); add({ lat: p.lat(), lng: p.lng() }); }
             if (!n) return;
-            if (ecTool.follow) ecToolFollowStop();
             if (n === 1) { map.panTo(b.getCenter()); map.setZoom(Math.max(map.getZoom() || 0, 15)); return; }
             map.fitBounds(b, ecMainMapPadding(b));
         }
@@ -12817,9 +12826,11 @@
             if (!v) return;
             ecTool.mode = '';
             ecTool.follow = id;
+            ecTool.followRef = { lat: v.lat, lng: v.lng };
             map.panTo({ lat: v.lat, lng: v.lng });
             if ((map.getZoom() || 0) < 15) map.setZoom(15);
-            ecToolHint('<div class="ec-th-top"><span class="ec-th-dot" style="--c:' + ecEsc(v.color) + '"></span><span class="ec-th-txt">Following <b>' + ecEsc(v.name) + '</b><small>Drag the map to stop</small></span><button type="button" class="ec-th-btn go" onclick="ecToolStop()">Stop</button></div>');
+            ecToolHint('<div class="ec-th-top"><span class="ec-th-dot" style="--c:' + ecEsc(v.color) + '"></span><span class="ec-th-txt">Following <b>' + ecEsc(v.name) + '</b><small>Drag and zoom freely · Stop ends it</small></span>' +
+                '<button type="button" class="ec-th-btn" id="ecFollowCentre" hidden onclick="ecToolFollowCentre()">Centre</button><button type="button" class="ec-th-btn go" onclick="ecToolStop()">Stop</button></div>');
             clearInterval(ecTool.followTimer);
             ecTool.followTimer = setInterval(ecToolFollowTick, 1000);
             // A trail behind the van the whole time it's followed (Justin, 2026-12-21); Stop takes it away
@@ -12828,6 +12839,8 @@
                 strokeColor: v.color, strokeOpacity: 0.9, strokeWeight: 5, zIndex: 930 });
             ecToolSync();
         }
+        // The map moves by as much as the van moved, so the van stays where it is on the screen: in the middle unless the
+        // map was dragged or zoomed somewhere else, then where it was left. Nothing moves while the map is being used.
         function ecToolFollowTick() {
             if (!ecTool.follow || !map) return;
             const v = ecToolVans().find(x => x.id === ecTool.follow);
@@ -12836,13 +12849,39 @@
                 const path = ecTool.trail.getPath(), n = path.getLength(), last = n ? path.getAt(n - 1) : null;
                 if (!last || haversineDistance(last.lat(), last.lng(), v.lat, v.lng) > 3) path.push(new google.maps.LatLng(v.lat, v.lng));
             }
-            const c = map.getCenter();
-            if (!c || haversineDistance(c.lat(), c.lng(), v.lat, v.lng) > 5) map.panTo({ lat: v.lat, lng: v.lng });
+            if (ecTool.followHold || ecTool.followTouch || Date.now() - ecTool.followZoomAt < 700) return;
+            const r = ecTool.followRef, c = map.getCenter();
+            if (!r) { ecTool.followRef = { lat: v.lat, lng: v.lng }; return; }
+            if (!c || haversineDistance(r.lat, r.lng, v.lat, v.lng) <= 3) { ecToolFollowCentreBtn(); return; }
+            ecTool.followRef = { lat: v.lat, lng: v.lng };
+            map.panTo({ lat: c.lat() + (v.lat - r.lat), lng: c.lng() + (v.lng - r.lng) });
+            ecToolFollowCentreBtn();
+        }
+        // Centre button: shown only once the van is away from the middle of the map (dragged or zoomed away)
+        function ecToolFollowCentreBtn() {
+            const b = document.getElementById('ecFollowCentre');
+            if (!b || !ecTool.follow || !map) return;
+            const v = ecToolVans().find(x => x.id === ecTool.follow), proj = ecTool.ov && ecTool.ov.getProjection();
+            const el = document.getElementById('dispatch-map');
+            if (!v || !proj || !el) return;
+            const pt = proj.fromLatLngToContainerPixel(new google.maps.LatLng(v.lat, v.lng));
+            if (!pt) return;
+            const off = Math.hypot(pt.x - el.clientWidth / 2, pt.y - el.clientHeight / 2);
+            b.hidden = off < 60;
+        }
+        function ecToolFollowCentre() {
+            if (!ecTool.follow || !map) return;
+            const v = ecToolVans().find(x => x.id === ecTool.follow);
+            if (!v) return;
+            ecTool.followRef = { lat: v.lat, lng: v.lng };
+            map.panTo({ lat: v.lat, lng: v.lng });
+            const b = document.getElementById('ecFollowCentre'); if (b) b.hidden = true;
         }
         function ecToolFollowStop(quiet) {
             clearInterval(ecTool.followTimer);
             ecTool.followTimer = null;
             if (ecTool.trail) { ecTool.trail.setMap(null); ecTool.trail = null; }
+            ecTool.followRef = null;
             if (!ecTool.follow) return;
             ecTool.follow = '';
             if (!quiet) { ecToolHint(''); ecToolSync(); }
