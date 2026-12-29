@@ -10,7 +10,7 @@ self.addEventListener('install', function(event) {
 });
 
 self.addEventListener('activate', function(event) {
-    event.waitUntil((async function() {
+    const done = (async function() {
         // The page now comes from the saved copy, so the navigation preload request (used before) is not needed
         if (self.registration.navigationPreload) {
             try { await self.registration.navigationPreload.disable(); } catch (e) {}
@@ -18,8 +18,32 @@ self.addEventListener('activate', function(event) {
         const keys = await caches.keys();
         await Promise.all(keys.filter(function(key) { return key !== CACHE_NAME; }).map(function(key) { return caches.delete(key); }));
         await self.clients.claim();
-    })());
+    })();
+    event.waitUntil(done);
+    // Not inside waitUntil: the pages' answers (and a reload) only get through once this worker is active
+    done.then(function() { setTimeout(reloadOldPages, 0); }, function() {});
 });
+
+// Once, when this worker takes over: a window still running a page from before the pages could update
+// themselves (before 2026-12-28) gets reloaded so it picks up the newest version. Pages on newer code answer
+// "ec-hello" and are left alone (they load new versions by themselves at a quiet moment), so this never
+// reloads them; an old page can't answer, so it is reloaded once and is on the newer code from then on.
+const helloBack = new Set();
+async function reloadOldPages() {
+    try {
+        const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: false });
+        if (!list.length) return;
+        list.forEach(function(c) { c.postMessage({ type: 'ec-hello' }); });
+        await new Promise(function(r) { setTimeout(r, 8000); });
+        const scope = self.registration.scope;
+        const now = await self.clients.matchAll({ type: 'window', includeUncontrolled: false });
+        for (const c of now) {
+            if (helloBack.has(c.id) || !list.some(function(o) { return o.id === c.id; })) continue;
+            if (c.url.indexOf(scope) !== 0) continue;
+            try { await c.navigate(c.url); } catch (e) {}
+        }
+    } catch (e) {}
+}
 
 // Only this site's own files (the page, icons, manifest) go through here. Map tiles, Firebase, the Cloud
 // Functions and fonts go straight to the network without a detour through this worker.
@@ -85,6 +109,7 @@ async function tellAll(exceptId) {
 // changed. The answer goes back to the page that asked; a new version also goes to every other open page.
 self.addEventListener('message', function(event) {
     const d = event.data;
+    if (d && d.type === 'ec-hello-back' && event.source) { helloBack.add(event.source.id); return; }
     if (!d || d.type !== 'ec-check-update') return;
     event.waitUntil((async function() {
         let ready = false;

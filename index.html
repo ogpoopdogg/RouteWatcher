@@ -9380,6 +9380,8 @@
         // (see sw.js) and says when a newer version has been downloaded: it then loads by itself (AUTO UPDATE).
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.addEventListener('message', function(e) {
+                // sw.js asks "on the newer code?" when a new worker takes over: yes, so it doesn't reload this page
+                if (e.data && e.data.type === 'ec-hello') { try { (e.source || navigator.serviceWorker.controller).postMessage({ type: 'ec-hello-back' }); } catch (err) {} return; }
                 if (!e.data || e.data.type !== 'ec-update-ready') return;
                 ecUpdateReady = true;
                 ecUpdateMaybeApply('found'); // just opened: load it now; otherwise at the first quiet moment (AUTO UPDATE)
