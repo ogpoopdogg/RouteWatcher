@@ -7682,6 +7682,62 @@
             background: none !important; border: none !important; padding: 0; margin: 0; font: inherit; font-size: 13px;
             color: #f2b705 !important; text-decoration: underline; cursor: pointer;
         }
+        /* PIN screen: is the map behind it fresh yet? (filled in by the WAKE SCREEN script) */
+        #ecPinLock .ec-pin-live { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto 12px; padding: 6px 13px; border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 12.5px; color: #dfe6f3 !important; }
+        #ecPinLock .ec-pin-live:empty { display: none; }
+        #ecPinLock .ec-pin-live .ec-wk-spin { width: 13px; height: 13px; border-width: 2px; }
+
+        /* ===== WAKE SCREEN (Justin, 2026-12-28; he picked "Welcome back"): covers the app while fresh data loads after
+           the app's 5-minute no-use sleep or after the computer / phone slept. Never on first open. Only transform and
+           opacity move (one spinning ring, one sliding light, a fade), no blur, so it costs next to nothing to draw. */
+        #ecWake { display: none; }
+        #ecWake.on {
+            display: flex; position: fixed; inset: 0; z-index: 2147482000; /* over everything but the PIN screen */
+            align-items: center; justify-content: center; padding: 24px; opacity: 1; transition: opacity 0.3s ease;
+            background: radial-gradient(ellipse at 50% 30%, #1a2d52 0%, #0b1528 75%);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: progress;
+        }
+        #ecWake.on.out { opacity: 0; pointer-events: none; }
+        body.light-mode #ecWake.on { background: radial-gradient(ellipse at 50% 30%, #ffffff 0%, #eef1f6 70%); }
+        #ecWake .ec-wk-box { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; max-width: 340px; text-align: center; }
+        #ecWake .ec-wk-ring { position: relative; width: 132px; height: 132px; display: flex; align-items: center; justify-content: center; }
+        #ecWake .ec-wk-ring::before {
+            content: ''; position: absolute; inset: 0; border-radius: 50%; border: 4px solid rgba(255, 255, 255, 0.10);
+            border-top-color: #f2b705; border-right-color: #f2b705; animation: ecWkSpin 1s linear infinite; will-change: transform;
+        }
+        body.light-mode #ecWake .ec-wk-ring::before { border-color: #e3e8f0; border-top-color: #f2b705; border-right-color: #f2b705; }
+        #ecWake .ec-wk-ring img { width: 78px; height: auto; }
+        #ecWake h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 0.01em; color: #fff !important; }
+        #ecWake .ec-wk-sub { margin: 6px 0 0; font-size: 15px; color: #b8c2d6 !important; }
+        #ecWake .ec-wk-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; text-align: left; }
+        #ecWake .ec-wk-steps li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #8f9bb3 !important; }
+        #ecWake .ec-wk-steps li.now { color: #fff !important; font-weight: 600; }
+        #ecWake .ec-wk-steps li.done { color: #fff !important; }
+        #ecWake .ec-wk-ic { width: 18px; height: 18px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+        #ecWake .ec-wk-ic svg { width: 18px; height: 18px; display: block; }
+        #ecWake .ec-wk-wait { width: 17px; height: 17px; border-radius: 50%; border: 1.6px solid #4a5878; }
+        #ecWake .ec-wk-bar { position: relative; width: 220px; height: 4px; margin-top: 6px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.12); }
+        #ecWake .ec-wk-bar i {
+            position: absolute; top: 0; bottom: 0; left: 0; width: 38%; border-radius: 4px;
+            background: linear-gradient(90deg, rgba(242, 183, 5, 0), #f2b705 40%, #ffd84d); animation: ecWkSlide 1.3s ease-in-out infinite; will-change: transform;
+        }
+        #ecWake .ec-wk-foot { margin-top: 2px; font-size: 12px; color: #7d89a3 !important; }
+        body.light-mode #ecWake h2,
+        body.light-mode #ecWake .ec-wk-steps li.now,
+        body.light-mode #ecWake .ec-wk-steps li.done { color: #0f1f3a !important; }
+        body.light-mode #ecWake .ec-wk-sub { color: #4b5a74 !important; }
+        body.light-mode #ecWake .ec-wk-steps li { color: #7a869c !important; }
+        body.light-mode #ecWake .ec-wk-foot { color: #7a869c !important; }
+        body.light-mode #ecWake .ec-wk-wait { border-color: #c3cad6; }
+        body.light-mode #ecWake .ec-wk-bar { background: #e3e8f0; }
+        .ec-wk-spin { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.15); border-top-color: #f2b705; animation: ecWkSpin 0.9s linear infinite; }
+        body.light-mode #ecWake .ec-wk-spin { border-color: #e3e8f0; border-top-color: #f2b705; }
+        @keyframes ecWkSpin { to { transform: rotate(360deg); } }
+        @keyframes ecWkSlide { from { transform: translateX(-100%); } to { transform: translateX(270%); } }
+        @media (max-width: 600px) {
+            #ecWake .ec-wk-box { transform: scale(0.88); }
+        }
     </style>
 </head>
 <body>
@@ -7799,6 +7855,8 @@
     <button type="button" id="ecUpdateBar" class="ec-update-bar" hidden onclick="location.reload()">New version ready · tap to load</button>
 
     <div id="ecIdleBanner" class="ec-idle-banner" aria-hidden="true"></div>
+    <!-- Wake screen: "Welcome back" while fresh data loads after a sleep (filled in by the WAKE SCREEN script) -->
+    <div id="ecWake" role="status" aria-live="polite" aria-label="Getting the latest positions"></div>
 
 
     <!-- Main App -->
@@ -9923,8 +9981,8 @@
             if (!ecPinOn || !currentUserId || ecSessionKicked) return; // not loaded yet: it loads fresh anyway
             ecPinWokeAt = Date.now();
             ecLastInteractionAt = Date.now(); // the person is back: no "paused" right now
-            if (ecIdlePaused) { ecResumeFromIdle(); return; } // reconnects + refreshes the dots
-            if (slept) { try { db.goOffline(); db.goOnline(); } catch (e) {} } // drop the connection that died in sleep
+            if (ecIdlePaused) { ecResumeFromIdle(); return; } // reconnects + refreshes the dots (with the wake screen)
+            ecWakeStart(slept ? 'slept' : 'away', slept); // wake screen behind the PIN; after a sleep, a new connection
             renderAttentionStrip();
             ecPollNow();
         }
@@ -10008,6 +10066,7 @@
                 '<p class="ec-pin-ask">' + ask + '</p>' +
                 (ecPinMode === 'password' ? body + '<p class="ec-pin-msg' + (noteOk ? ' ok' : '') + '" role="status">' + ecEsc(note) + '</p>'
                     : body.replace('<div class="ec-pin-pad">', '<p class="ec-pin-msg' + (noteOk ? ' ok' : '') + '" role="status">' + ecEsc(note) + '</p><div class="ec-pin-pad">')) +
+                '<p class="ec-pin-live" id="ecPinLive" role="status">' + ecPinLiveHtml() + '</p>' +
                 '<div class="ec-pin-foot">Signed in as ' + ecEsc(user.email || '') + '<br>' +
                 '<button type="button" class="ec-pin-link" data-k="forgot">' + (ecPinMode === 'enter' ? 'Forgot PIN? Sign out' : 'Not you? Sign out') + '</button></div>';
             if (ecPinMode === 'password') { const pw = document.getElementById('ecPinPw'); if (pw && !pw.disabled) try { pw.focus({ preventScroll: true }); } catch (e) {} }
@@ -10888,11 +10947,13 @@
             ecLastPollAt = Date.now();
             try {
                 const res = await ecFetchFunction(POLL_NOW_URL);
+                ecPollGotAt = Date.now(); // answered (the wake screen waits for this)
                 if (!res.ok) console.warn('pollNow: server returned ' + res.status);
             } catch (e) {
                 console.warn('pollNow failed:', e && e.message); // next tick tries again
             } finally {
                 ecPollInFlight = false;
+                if (ecWake.on) ecWakeProgress();
             }
         }
         function ecPollTick() {
@@ -11051,17 +11112,31 @@
             banner._watching = true;
             const showSoon = function(delayMs) {
                 if (ecOfflineTimer) return;
-                ecOfflineTimer = setTimeout(function() { ecOfflineTimer = null; banner.classList.add('visible'); }, delayMs);
+                ecOfflineTimer = setTimeout(function() {
+                    ecOfflineTimer = null;
+                    // Asleep or waking up: no red bar (the wake screen says what is going on). It only shows for a real outage.
+                    if (ecIdlePaused || ecWake.on) return;
+                    if (ecConnNow && navigator.onLine !== false) return; // back already
+                    banner.classList.add('visible');
+                }, delayMs);
             };
             db.ref('.info/connected').on('value', snap => {
-                if (snap.val() === true) {
+                ecConnNow = snap.val() === true;
+                if (ecConnNow) {
                     if (ecOfflineTimer) { clearTimeout(ecOfflineTimer); ecOfflineTimer = null; }
                     banner.classList.remove('visible');
                 } else if (!ecIdlePaused) {
                     showSoon(4000); // ignore short blips
                 }
+                if (ecWake.on) ecWakeProgress();
             });
-            window.addEventListener('offline', function() { showSoon(0); }); // the browser knows first
+            window.addEventListener('offline', function() { // the browser knows first
+                // A computer or phone waking up drops its Wi-Fi for a moment and says "offline": that is a wake-up
+                // (wake screen), not an outage. This used to put the red bar up at once, even while the app was asleep.
+                ecWakeGapCheck(false);
+                if (ecIdlePaused || ecWake.on) return;
+                showSoon(0);
+            });
         }
 
         // ===== PAGE HIDDEN / VISIBLE =====
@@ -11070,6 +11145,7 @@
             if (document.hidden) { ecHiddenAt = Date.now(); return; }
             const awayMs = ecHiddenAt ? Date.now() - ecHiddenAt : 0;
             ecHiddenAt = 0;
+            if (ecWakeGapCheck(false)) return; // the phone / computer slept: the wake screen + fresh data
             renderAttentionStrip();
             ecPollNow(); // back on screen: refresh the dots now instead of waiting for the next tick
         }
@@ -11092,6 +11168,7 @@
             if (ecIdlePaused && e && e.type === 'wheel') return; // sleeping: mouse movement, a click, tap or key wakes it
             ecLastInteractionAt = Date.now();
             if (ecIdlePaused) ecResumeFromIdle();
+            else ecWakeGapCheck(true); // first touch after the computer / phone slept (the app's own sleep hadn't started)
         }
         function ecShowIdleBanner(show) {
             const el = document.getElementById('ecIdleBanner');
@@ -11110,12 +11187,13 @@
             const pausedMs = Date.now() - ecIdlePausedAt;
             ecIdlePaused = false;
             ecIdlePausedAt = 0;
+            ecWakeStart('idle'); // "Welcome back" until the fresh data is in
             db.goOnline(); // listeners re-sync to the latest data on their own
             ecShowIdleBanner(false);
             renderAttentionStrip();
             ecPollNow(); // awake again: refresh the dots now instead of waiting for the next tick
             setTimeout(function() { // still no connection after resuming: show the offline banner
-                if (ecIdlePaused) return;
+                if (ecIdlePaused || ecWake.on) return; // the wake screen decides when it ends
                 db.ref('.info/connected').once('value').then(snap => {
                     const banner = document.getElementById('ecOfflineBanner');
                     if (!ecIdlePaused && snap.val() !== true && banner) banner.classList.add('visible');
@@ -11134,6 +11212,155 @@
             });
             if (ecIdleCheckInterval) clearInterval(ecIdleCheckInterval);
             ecIdleCheckInterval = setInterval(ecCheckIdle, EC_IDLE_CHECK_MS);
+            ecWakeReady = true; // loaded: from now on a wake-up shows the wake screen (never on the first open)
+            ecWakeBeatAt = Date.now();
+            if (!ecWakeBeatTimer) ecWakeBeatTimer = setInterval(function() { ecWakeGapCheck(false); }, EC_WAKE_BEAT_MS);
+        }
+
+        // ===== WAKE SCREEN: "Welcome back" while fresh data loads after a sleep (Justin, 2026-12-28) =====
+        // Shown when the app wakes from its 5-minute no-use sleep (ecResumeFromIdle: a key, click or touch), and when the
+        // computer or phone itself slept (the page stopped running for EC_WAKE_GAP_MS or more) and the person is back.
+        // Never on the first open (ecWakeReady is set once the app has loaded) and never just for switching tabs.
+        // It waits for what the app already does on waking: the database connection coming back, the one normal GPS
+        // refresh (pollNow), and the vans being drawn. No extra requests of any kind. It replaces the red Offline bar
+        // during wake-up; that bar only comes back if there is still no connection when the wake screen gives up.
+        // On computers with a PIN the wake screen sits behind the PIN screen, and the PIN card shows a status line.
+        const EC_WAKE_GAP_MS = 2 * 60 * 1000;  // page not running this long = the device slept (old connection likely dead)
+        const EC_WAKE_BEAT_MS = 5000;
+        const EC_WAKE_MIN_MS = 700;            // shown at least this long, so it never just flashes
+        const EC_WAKE_SLOW_MS = 6000;          // then: "Still connecting…"
+        const EC_WAKE_MAX_MS = 12000;          // then it steps aside (red bar if still no connection)
+        let ecWakeReady = false;
+        let ecWakeBeatAt = Date.now();
+        let ecWakeBeatTimer = null;
+        let ecConnNow = false;   // Firebase says it is connected
+        let ecPollGotAt = 0;     // last time pollNow answered
+        let ecDriversAt = 0;     // last time the vans list arrived from the database
+        const ecWake = { on: false, why: '', startAt: 0, connAt: 0, gpsAt: 0, drawnAt: 0, drawing: false, doneAt: 0, ok: false, timer: null, outTimer: null, key: '' };
+
+        // The page wasn't running for a while (the device slept). Returns true if it handled a wake-up.
+        function ecWakeGapCheck(byPerson) {
+            const now = Date.now();
+            const gap = now - ecWakeBeatAt;
+            ecWakeBeatAt = now;
+            if (!ecWakeReady || gap < EC_WAKE_GAP_MS || !currentUserId || ecSessionKicked || ecIdlePaused) return false;
+            if (!byPerson && now - ecLastInteractionAt >= EC_IDLE_MS) { ecPauseForIdle(); return true; } // nobody here yet: their touch wakes it
+            ecWakeStart('slept', true);
+            renderAttentionStrip();
+            ecPollNow();
+            return true;
+        }
+        function ecWakeStart(why, resetConnection) {
+            const el = document.getElementById('ecWake');
+            if (!el || !ecWakeReady || !currentUserId || ecSessionKicked) return;
+            ecWakeBeatAt = Date.now();
+            if (ecWake.on) return; // already showing
+            if (resetConnection) { // the old connection died while asleep and Firebase can take a minute to notice: start a new one
+                ecConnNow = false;
+                try { db.goOffline(); db.goOnline(); } catch (e) {}
+            }
+            const now = Date.now();
+            Object.assign(ecWake, { on: true, why: why, startAt: now, connAt: ecConnNow ? now : 0, gpsAt: 0, drawnAt: 0, drawing: false, ok: false, key: '' });
+            if (ecOfflineTimer) { clearTimeout(ecOfflineTimer); ecOfflineTimer = null; }
+            const banner = document.getElementById('ecOfflineBanner');
+            if (banner) banner.classList.remove('visible');
+            if (ecWake.outTimer) { clearTimeout(ecWake.outTimer); ecWake.outTimer = null; }
+            const n = ecWakeVanCount();
+            el.innerHTML = '<div class="ec-wk-box">' +
+                '<div class="ec-wk-ring"><img src="icon3.png" onerror="this.onerror=null;this.src=\'icon2.png\'" alt=""></div>' +
+                '<div><h2>Welcome back</h2><p class="ec-wk-sub" id="ecWakeSub">Getting the latest positions\u2026</p></div>' +
+                '<ul class="ec-wk-steps"><li data-s="conn"></li><li data-s="gps"></li><li data-s="draw"></li></ul>' +
+                '<div class="ec-wk-bar"><i></i></div>' +
+                '<div class="ec-wk-foot">' + (why === 'idle' ? 'Paused after 5 minutes with no use, to save data' : 'Catching up after sleep') + '</div></div>';
+            el.querySelector('[data-s="conn"]').dataset.t = 'Connected';
+            el.querySelector('[data-s="gps"]').dataset.t = n ? 'Live GPS for ' + n + (n === 1 ? ' van' : ' vans') : 'Live GPS';
+            el.querySelector('[data-s="draw"]').dataset.t = 'Drawing the map';
+            el.classList.remove('out');
+            el.classList.add('on');
+            if (ecWake.timer) clearInterval(ecWake.timer);
+            ecWake.timer = setInterval(ecWakeProgress, 250);
+            ecWakeProgress();
+            ecPinLiveUpdate();
+        }
+        function ecWakeVanCount() {
+            let n = 0;
+            for (const d of Object.values(ecRawDrivers || {})) if (d && d.deviceId) n++;
+            return n;
+        }
+        function ecWakeProgress() {
+            if (!ecWake.on) return;
+            const now = Date.now();
+            if (!currentUserId || ecSessionKicked) { ecWakeEnd(false, true); return; }
+            if (!ecWake.connAt && ecConnNow) ecWake.connAt = now;
+            if (!ecWake.gpsAt && ecPollGotAt >= ecWake.startAt) ecWake.gpsAt = now;
+            // the vans are drawn: their list came in after the connection did (or it didn't change), then two frames
+            if (ecWake.connAt && ecWake.gpsAt && !ecWake.drawnAt && !ecWake.drawing &&
+                (ecDriversAt >= ecWake.connAt || now - Math.max(ecWake.connAt, ecWake.gpsAt) >= 1500)) {
+                ecWake.drawing = true;
+                requestAnimationFrame(function() { requestAnimationFrame(function() {
+                    if (!ecWake.on) return;
+                    ecWake.drawnAt = Date.now();
+                    ecWakeProgress();
+                }); });
+            }
+            ecWakeRender(now);
+            if (ecWake.drawnAt && now - ecWake.startAt >= EC_WAKE_MIN_MS && now - ecWake.drawnAt >= 200) ecWakeEnd(true);
+            else if (now - ecWake.startAt >= EC_WAKE_MAX_MS) ecWakeEnd(false);
+        }
+        function ecWakeStep(li, state) {
+            if (!li || li.dataset.state === state) return;
+            li.dataset.state = state;
+            li.className = state === 'wait' ? '' : state;
+            const ic = state === 'done'
+                ? '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#22c55e"/><path d="M5.5 10.4l3 3 6-6.4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+                : state === 'now' ? '<span class="ec-wk-spin"></span>' : '<span class="ec-wk-wait"></span>';
+            li.innerHTML = '<span class="ec-wk-ic">' + ic + '</span>' + ecEsc(li.dataset.t || '');
+        }
+        function ecWakeRender(now) {
+            const el = document.getElementById('ecWake');
+            if (!el) return;
+            const w = ecWake;
+            ecWakeStep(el.querySelector('[data-s="conn"]'), w.connAt ? 'done' : 'now');
+            ecWakeStep(el.querySelector('[data-s="gps"]'), w.gpsAt ? 'done' : 'now');
+            ecWakeStep(el.querySelector('[data-s="draw"]'), w.drawnAt ? 'done' : (w.connAt && w.gpsAt ? 'now' : 'wait'));
+            const sub = document.getElementById('ecWakeSub');
+            const slow = !w.drawnAt && now - w.startAt >= EC_WAKE_SLOW_MS;
+            const text = w.drawnAt ? 'Up to date' : slow ? (w.connAt ? 'Still getting the GPS\u2026' : 'Still connecting\u2026 the connection is slow') : 'Getting the latest positions\u2026';
+            if (sub && sub.textContent !== text) sub.textContent = text;
+        }
+        function ecWakeEnd(ok, quiet) {
+            if (!ecWake.on) return;
+            ecWake.on = false;
+            ecWake.ok = ok;
+            ecWake.doneAt = Date.now();
+            if (ecWake.timer) { clearInterval(ecWake.timer); ecWake.timer = null; }
+            const el = document.getElementById('ecWake');
+            if (el) {
+                if (quiet) { el.classList.remove('on', 'out'); el.innerHTML = ''; }
+                else {
+                    el.classList.add('out'); // fades away over the fresh map
+                    ecWake.outTimer = setTimeout(function() { ecWake.outTimer = null; if (!ecWake.on) { el.classList.remove('on', 'out'); el.innerHTML = ''; } }, 350);
+                }
+            }
+            // gave up and there is still no connection: now it is a real outage, so the red bar is right
+            if (!quiet && !ecConnNow && !ecIdlePaused) {
+                const banner = document.getElementById('ecOfflineBanner');
+                if (banner) banner.classList.add('visible');
+            }
+            ecPinLiveUpdate();
+        }
+        // The PIN screen's status line: is the map behind it fresh yet?
+        function ecPinLiveHtml() {
+            try {
+                if (ecWake.on) return '<span class="ec-wk-spin"></span>Getting the latest positions\u2026';
+                if (ecWake.ok && ecWake.doneAt && Date.now() - ecWake.doneAt < 10 * 60 * 1000)
+                    return '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#22c55e"/><path d="M5.5 10.4l3 3 6-6.4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Map is up to date';
+            } catch (e) {} // (the PIN screen can draw before this part of the page has loaded)
+            return '';
+        }
+        function ecPinLiveUpdate() {
+            const el = document.getElementById('ecPinLive');
+            if (el) el.innerHTML = ecPinLiveHtml();
         }
 
         // ===== NEEDS ATTENTION STRIP =====
@@ -19881,6 +20108,8 @@
             getDriversRef().on('value', snap => {
                 ecRawDrivers = snap.val() || {};
                 ecApplyDriverSnapshot();
+                ecDriversAt = Date.now();
+                if (ecWake.on) ecWakeProgress();
                 ecVoiceFromShortcut(); // opened from the app icon's "Ask" shortcut: listen once the drivers are here
             });
 

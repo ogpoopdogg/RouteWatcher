@@ -154,6 +154,13 @@ async function open(browser, { w, h, framed }) {
           assert.deepStrictEqual(await rw.evaluate(() => ecDriverOrder), ['g2', 'g1'], `${name}: order saved`);
           await rw.evaluate(() => ecSetDriverOrder(null));
         }
+        // Waking from the 5-minute no-use sleep: "Welcome back" covers the map until fresh data is in, then fades away;
+        // the browser saying "offline" while asleep (Wi-Fi coming back after a computer/phone sleep) is no red bar
+        await rw.evaluate(() => { ecLastInteractionAt = Date.now() - 6 * 60 * 1000; ecCheckIdle(); window.dispatchEvent(new Event('offline')); });
+        assert.ok(await rw.evaluate(() => ecIdlePaused && !document.getElementById('ecOfflineBanner').classList.contains('visible')), `${name}: asleep, no red bar`);
+        await rw.evaluate(() => ecNoteInteraction({ type: 'keydown' }));
+        assert.ok(await rw.evaluate(() => ecWake.on && document.getElementById('ecWake').classList.contains('on') && /Welcome back/.test(document.getElementById('ecWake').textContent)), `${name}: Welcome back on waking`);
+        await rw.waitForFunction(() => !ecWake.on && ecWake.ok && !document.getElementById('ecWake').classList.contains('on'), null, { timeout: 6000 });
         // PIN lock: a computer that slept shows the PIN screen; never inside Dispatch. (Off on real phones too, which have a
         // touch screen instead of a mouse; both test sizes here use a mouse, so the lock is on for both on their own.)
         assert.strictEqual(await rw.evaluate(() => ecPinOn), !framed, `${name}: PIN lock ${framed ? 'off' : 'on'}`);
