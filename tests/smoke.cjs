@@ -161,11 +161,11 @@ async function open(browser, { w, h, framed }) {
         await rw.evaluate(() => ecNoteInteraction({ type: 'keydown' }));
         assert.ok(await rw.evaluate(() => ecWake.on && document.getElementById('ecWake').classList.contains('on') && /Welcome back/.test(document.getElementById('ecWake').textContent)), `${name}: Welcome back on waking`);
         await rw.waitForFunction(() => !ecWake.on && ecWake.ok && !document.getElementById('ecWake').classList.contains('on'), null, { timeout: 6000 });
-        // A new version while someone is busy (Settings open): no reload, only the "New version ready" button
+        // A new version while someone is busy (Settings open): no reload yet and no button to tap; it waits for a quiet moment
         assert.strictEqual(await rw.evaluate(() => ecUpdateCheck()), false, `${name}: no service worker here: no new version`);
-        await rw.evaluate(() => { openSettings(); ecUpdateReady = true; ecUpdateMaybeApply('timer'); });
-        assert.ok(await rw.evaluate(() => !document.getElementById('ecUpdateBar').hidden && !ecUpdateReloading), `${name}: busy: button, no reload`);
-        await rw.evaluate(() => { closeSettings(); ecUpdateReady = false; document.getElementById('ecUpdateBar').hidden = true; });
+        await rw.evaluate(() => { openSettings(); ecUpdateReady = true; ecUpdateMaybeApply('timer'); ecLastInteractionAt = Date.now() - 60000; ecUpdateWaitTick(); });
+        assert.ok(await rw.evaluate(() => !ecUpdateReloading && !!ecUpdateWaitTimer && !document.getElementById('ecUpdateBar')), `${name}: busy: waits, no button`);
+        await rw.evaluate(() => { closeSettings(); ecUpdateReady = false; clearInterval(ecUpdateWaitTimer); ecUpdateWaitTimer = null; ecLastInteractionAt = Date.now(); });
         // PIN lock: a computer that slept shows the PIN screen; never inside Dispatch. (Off on real phones too, which have a
         // touch screen instead of a mouse; both test sizes here use a mouse, so the lock is on for both on their own.)
         assert.strictEqual(await rw.evaluate(() => ecPinOn), !framed, `${name}: PIN lock ${framed ? 'off' : 'on'}`);

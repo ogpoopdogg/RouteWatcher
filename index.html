@@ -3275,27 +3275,6 @@
             display: block;
         }
         body.light-mode .ec-notice { color: #fff !important; }
-        /* "New version ready" (the app opened from its saved copy and sw.js found a newer one): tap to load it */
-        .ec-update-bar {
-            position: fixed;
-            left: 50%;
-            top: calc(env(safe-area-inset-top, 0px) + 58px);
-            transform: translateX(-50%);
-            z-index: 100001;
-            max-width: calc(100vw - 32px);
-            border: 0;
-            border-radius: 999px;
-            padding: 8px 16px;
-            background: #f7c948;
-            color: #0b0b14;
-            font-family: inherit;
-            font-size: 13px;
-            font-weight: 600;
-            white-space: nowrap;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-            cursor: pointer;
-        }
-        .ec-update-bar[hidden] { display: none; }
         /* ===== Inactivity pause: the screen dims slightly while sleeping ===== */
         .ec-idle-banner {
             display: none;
@@ -7857,7 +7836,6 @@
 
     <div id="ecNotice" class="ec-notice" role="alert"></div>
 
-    <button type="button" id="ecUpdateBar" class="ec-update-bar" hidden onclick="location.reload()">New version ready · tap to load</button>
 
     <div id="ecIdleBanner" class="ec-idle-banner" aria-hidden="true"></div>
     <!-- Wake screen: "Welcome back" while fresh data loads after a sleep (filled in by the WAKE SCREEN script) -->
@@ -9399,12 +9377,12 @@
         });
 
         // Register Service Worker (required for PWA installability). It also opens the app from a saved copy
-        // (see sw.js) and says when a newer version has been downloaded: then a tap loads it.
+        // (see sw.js) and says when a newer version has been downloaded: it then loads by itself (AUTO UPDATE).
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.addEventListener('message', function(e) {
                 if (!e.data || e.data.type !== 'ec-update-ready') return;
                 ecUpdateReady = true;
-                ecUpdateMaybeApply('found'); // just opened, or nobody using it right now: load it; otherwise the button below
+                ecUpdateMaybeApply('found'); // just opened: load it now; otherwise at the first quiet moment (AUTO UPDATE)
             });
             try { navigator.serviceWorker.startMessages(); } catch (e) {}
             window.addEventListener('load', () => {
@@ -11461,13 +11439,16 @@
         // The page opens from its saved copy (fast) and sw.js looks for a newer one. Whenever someone comes back to the
         // app (wakes it from sleep, the computer woke, or they switch back to it after EC_UPDATE_BACK_MS) it asks sw.js
         // again, and a new version loads under the wake screen, which carries on through the reload ("Updated to the
-        // newest version"). Also loaded straight away if it shows up in the first seconds after opening. While someone is
-        // using it, it never reloads by itself: the "New version ready" button shows and it loads the next time they come
-        // back. Not while a window is open with something half done (Settings, a van's window, a saved point, typing),
-        // or while following a van. Cost: one more map load per device per new version; the check itself is a short
-        // "not modified" answer from the site.
+        // newest version"). Also loaded straight away if it shows up in the first seconds after opening. Nobody ever has
+        // to tap or refresh anything (Justin, 2026-12-28): while someone is using it, it looks every EC_UPDATE_EVERY_MS
+        // and loads a new version at the first quiet moment (no mouse, key or touch for EC_UPDATE_QUIET_MS; longer with a
+        // van's window open, since the reload closes it). Never in the middle of something a reload would lose: Settings
+        // or the saved point editor open, typing in a box, or following a van; it waits for that to end. Cost: one more
+        // map load per device per new version; the check itself is a short "not modified" answer from the site.
         const EC_UPDATE_BACK_MS = 60 * 1000;         // switched back to the app after this long = "came back"
-        const EC_UPDATE_EVERY_MS = 30 * 60 * 1000;   // and a look every 30 min while it is open and in use
+        const EC_UPDATE_EVERY_MS = 5 * 60 * 1000;    // and a look every 5 min while it is open and in use
+        const EC_UPDATE_QUIET_MS = 15 * 1000;        // in use: load it after this long with no mouse/key/touch
+        const EC_UPDATE_QUIET_WINDOW_MS = 2 * 60 * 1000; // ... or this long while a van's window is open
         const EC_UPDATE_OPEN_MS = 15 * 1000;         // found this soon after opening: load it now
         const ecPageOpenedAt = Date.now();
         let ecUpdateReady = false;
@@ -11499,7 +11480,6 @@
         // Something half done that a reload would lose?
         function ecUpdateBusy() {
             if (typeof settingsOpen !== 'undefined' && settingsOpen) return true;
-            if (typeof activeModalDriverId !== 'undefined' && activeModalDriverId) return true;
             if (ecFollowingNow()) return true;
             const pe = document.getElementById('ecPointEditor');
             if (pe && !pe.hidden) return true;
@@ -11507,22 +11487,28 @@
             if (a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && a.id !== 'ecPinPw' && String(a.value || a.textContent || '').trim()) return true;
             return false;
         }
-        function ecUpdateShowButton() {
-            const bar = document.getElementById('ecUpdateBar');
-            if (bar) bar.hidden = false;
-        }
-        // A new version is ready: load it now if this is a good moment, else show the button (and try at the next wake)
+        // A new version is ready: load it now if this is a good moment, else at the first quiet moment (ecUpdateWaitTick)
+        let ecUpdateWaitTimer = null;
         function ecUpdateMaybeApply(when) {
             if (!ecUpdateReady) return;
             const justOpened = Date.now() - ecPageOpenedAt < EC_UPDATE_OPEN_MS;
-            if (ecWake.on) { ecUpdateApply('wake'); return; }
-            if ((justOpened || when === 'back') && ecUpdateApply(justOpened ? 'open' : 'back')) return;
-            ecUpdateShowButton();
+            if (ecWake.on) { if (ecUpdateApply('wake')) return; }
+            else if ((justOpened || when === 'back') && ecUpdateApply(justOpened ? 'open' : 'back')) return;
+            if (!ecUpdateWaitTimer) ecUpdateWaitTimer = setInterval(ecUpdateWaitTick, 2000);
+        }
+        // Waiting for a quiet moment. Asleep or out of sight: nothing now; waking or coming back loads it.
+        function ecUpdateWaitTick() {
+            if (!ecUpdateReady || ecUpdateReloading) return;
+            if (document.hidden || ecIdlePaused || ecWake.on) return;
+            if (typeof ecPinLocked !== 'undefined' && ecPinLocked) { ecUpdateApply('pin'); return; } // the map is hidden anyway
+            const quietFor = Date.now() - ecLastInteractionAt;
+            const need = (typeof activeModalDriverId !== 'undefined' && activeModalDriverId) ? EC_UPDATE_QUIET_WINDOW_MS : EC_UPDATE_QUIET_MS;
+            if (quietFor >= need) ecUpdateApply('quiet');
         }
         let ecUpdateReloading = false;
         function ecUpdateApply(why) {
             if (ecUpdateReloading) return true;
-            if (ecUpdateBusy()) { ecUpdateShowButton(); return false; }
+            if (ecUpdateBusy()) { if (!ecUpdateWaitTimer) ecUpdateWaitTimer = setInterval(ecUpdateWaitTick, 2000); return false; }
             ecUpdateReloading = true;
             try { sessionStorage.setItem('ec_wake_reload', String(Date.now())); } catch (e) {}
             if (!ecWake.on && ecWakeReady) ecWakeStart('back');

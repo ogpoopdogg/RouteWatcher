@@ -26,7 +26,7 @@ self.addEventListener('activate', function(event) {
 //
 // Fast open: the saved copy is used at once (no waiting for the network, also with weak or no signal), and a
 // fresh copy is downloaded in the background for next time. When the page itself has changed (a new
-// version was put live), the open page is told, and it offers a tap to load the new version.
+// version was put live), the open pages are told, and they load the new version by themselves.
 // With nothing saved yet, it waits for the network as before.
 self.addEventListener('fetch', function(event) {
     const request = event.request;
