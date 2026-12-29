@@ -182,7 +182,13 @@ async function open(browser, { w, h, framed }) {
           await rw.waitForFunction(() => ecPinMode === 'again');
           await page.keyboard.type('2580');
           await rw.waitForFunction(() => !ecPinLocked);
-          assert.ok(!(await rw.evaluate(() => localStorage.getItem('ec_pin_u1'))).includes('2580'), `${name}: only a hash of the PIN is kept`);
+          // the PIN is kept in the database (admins can see it in Settings), nothing on the computer
+          assert.strictEqual(await rw.evaluate(() => (__fakeDb.get('developer/dispatch_dashboard/pins/u1') || {}).pin), '2580', `${name}: PIN saved in the database`);
+          assert.ok(!(await rw.evaluate(() => Object.keys(localStorage).some((k) => (localStorage.getItem(k) || '').includes('2580')))), `${name}: no PIN on the computer`);
+          await rw.evaluate(() => { openSettings(); ecSetTab('vehicles'); });
+          await rw.click('#ecPinListToggle');
+          await rw.waitForFunction(() => /justin@ec\.com/.test(document.getElementById('ecPinList').textContent) && /2580/.test(document.getElementById('ecPinList').textContent));
+          await rw.evaluate(() => closeSettings());
           // asleep long enough for the no-use pause: waking behind the PIN screen turns live data back on at once
           await rw.evaluate(() => { ecLastInteractionAt = Date.now() - 10 * 60 * 1000; ecPauseForIdle(); ecPinLastBeat = Date.now() - 10 * 60 * 1000; ecPinCheck(); });
           assert.ok(await rw.evaluate(() => ecPinLocked && !ecIdlePaused), `${name}: live data awake behind the PIN screen`);
