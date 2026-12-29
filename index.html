@@ -7855,6 +7855,27 @@
     <div id="ecIdleBanner" class="ec-idle-banner" aria-hidden="true"></div>
     <!-- Wake screen: "Welcome back" while fresh data loads after a sleep (filled in by the WAKE SCREEN script) -->
     <div id="ecWake" role="status" aria-live="polite" aria-label="Getting the latest positions"></div>
+    <script>
+        // Just loaded a new version under the wake screen (AUTO UPDATE): the screen is back at first paint and carries on
+        // until the fresh data is in. If the app never takes it over (signed out, say), it goes after 15 s.
+        try {
+            const at = +sessionStorage.getItem('ec_wake_reload') || 0;
+            if (at && Date.now() - at < 60 * 1000) {
+                document.documentElement.classList.add('ec-wake-reload');
+                const el = document.getElementById('ecWake');
+                el.innerHTML = '<div class="ec-wk-box"><div class="ec-wk-ring"><img src="icon3.png" alt=""></div>' +
+                    '<div><h2>Welcome back</h2><p class="ec-wk-sub">Getting the latest positions\u2026</p></div>' +
+                    '<div class="ec-wk-bar"><i></i></div><div class="ec-wk-foot">Updated to the newest version</div></div>';
+                el.classList.add('on');
+                setTimeout(function() {
+                    if (el.dataset.live) return;
+                    el.classList.remove('on'); el.innerHTML = '';
+                    document.documentElement.classList.remove('ec-wake-reload');
+                    try { sessionStorage.removeItem('ec_wake_reload'); } catch (e) {}
+                }, 15000);
+            } else if (at) sessionStorage.removeItem('ec_wake_reload');
+        } catch (e) {}
+    </script>
 
 
     <!-- Main App -->
@@ -9366,8 +9387,8 @@
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.addEventListener('message', function(e) {
                 if (!e.data || e.data.type !== 'ec-update-ready') return;
-                const bar = document.getElementById('ecUpdateBar');
-                if (bar) bar.hidden = false;
+                ecUpdateReady = true;
+                ecUpdateMaybeApply('found'); // just opened, or nobody using it right now: load it; otherwise the button below
             });
             try { navigator.serviceWorker.startMessages(); } catch (e) {}
             window.addEventListener('load', () => {
@@ -9896,6 +9917,8 @@
         function ecShowLogin() {
             ecSetSignedInHint(false);
             ecPinOnLogin(); // the password is needed anyway
+            const wk = document.getElementById('ecWake'); // (a wake screen left from loading a new version: not over the sign-in)
+            if (wk && !wk.dataset.live) { wk.classList.remove('on'); wk.innerHTML = ''; document.documentElement.classList.remove('ec-wake-reload'); }
             document.getElementById('app').style.display = 'none';
             document.getElementById('login-overlay').style.display = 'flex';
         }
@@ -11146,6 +11169,7 @@
             const awayMs = ecHiddenAt ? Date.now() - ecHiddenAt : 0;
             ecHiddenAt = 0;
             if (ecWakeGapCheck(false)) return; // the phone / computer slept: the wake screen + fresh data
+            if (awayMs >= EC_UPDATE_BACK_MS && !ecIdlePaused) ecUpdateCheck().then(function(ready) { if (ready) ecUpdateMaybeApply('back'); });
             renderAttentionStrip();
             ecPollNow(); // back on screen: refresh the dots now instead of waiting for the next tick
         }
@@ -11214,6 +11238,10 @@
             ecIdleCheckInterval = setInterval(ecCheckIdle, EC_IDLE_CHECK_MS);
             ecWakeReady = true; // loaded: from now on a wake-up shows the wake screen (never on the first open)
             ecWakeBeatAt = Date.now();
+            if (document.documentElement.classList.contains('ec-wake-reload')) ecWakeStart('update'); // just loaded the new version under it
+            if (!ecUpdateTimer) ecUpdateTimer = setInterval(function() { // open and in use for hours: look now and then
+                if (!document.hidden && !ecIdlePaused && !ecWake.on) ecUpdateCheck().then(function(ready) { if (ready) ecUpdateMaybeApply('timer'); });
+            }, EC_UPDATE_EVERY_MS);
             if (!ecWakeBeatTimer) ecWakeBeatTimer = setInterval(function() { ecWakeGapCheck(false); }, EC_WAKE_BEAT_MS);
         }
 
@@ -11260,7 +11288,7 @@
                 try { db.goOffline(); db.goOnline(); } catch (e) {}
             }
             const now = Date.now();
-            Object.assign(ecWake, { on: true, why: why, startAt: now, connAt: ecConnNow ? now : 0, gpsAt: 0, drawnAt: 0, drawing: false, ok: false, key: '' });
+            Object.assign(ecWake, { on: true, why: why, startAt: now, connAt: ecConnNow ? now : 0, gpsAt: 0, drawnAt: 0, drawing: false, ok: false, key: '', reloading: false });
             if (ecOfflineTimer) { clearTimeout(ecOfflineTimer); ecOfflineTimer = null; }
             const banner = document.getElementById('ecOfflineBanner');
             if (banner) banner.classList.remove('visible');
@@ -11271,14 +11299,21 @@
                 '<div><h2>Welcome back</h2><p class="ec-wk-sub" id="ecWakeSub">Getting the latest positions\u2026</p></div>' +
                 '<ul class="ec-wk-steps"><li data-s="conn"></li><li data-s="gps"></li><li data-s="draw"></li></ul>' +
                 '<div class="ec-wk-bar"><i></i></div>' +
-                '<div class="ec-wk-foot">' + (why === 'idle' ? 'Paused after 5 minutes with no use, to save data' : 'Catching up after sleep') + '</div></div>';
+                '<div class="ec-wk-foot">' + (why === 'idle' ? 'Paused after 5 minutes with no use, to save data' : why === 'update' ? 'Updated to the newest version' : why === 'back' ? 'Loading the newest version' : 'Catching up after sleep') + '</div></div>';
             el.querySelector('[data-s="conn"]').dataset.t = 'Connected';
             el.querySelector('[data-s="gps"]').dataset.t = n ? 'Live GPS for ' + n + (n === 1 ? ' van' : ' vans') : 'Live GPS';
             el.querySelector('[data-s="draw"]').dataset.t = 'Drawing the map';
             el.classList.remove('out');
             el.classList.add('on');
+            el.dataset.live = '1';
             if (ecWake.timer) clearInterval(ecWake.timer);
             ecWake.timer = setInterval(ecWakeProgress, 250);
+            // someone is back: is there a new version? (loads it under this screen if so; see AUTO UPDATE)
+            ecWake.verDone = why === 'update' || why === 'back';
+            if (!ecWake.verDone) ecUpdateCheck().then(function(ready) {
+                ecWake.verDone = true;
+                if (ready && ecWake.on) ecUpdateApply('wake'); else if (ecWake.on) ecWakeProgress();
+            });
             ecWakeProgress();
             ecPinLiveUpdate();
         }
@@ -11304,7 +11339,9 @@
                 }); });
             }
             ecWakeRender(now);
-            if (ecWake.drawnAt && now - ecWake.startAt >= EC_WAKE_MIN_MS && now - ecWake.drawnAt >= 200) ecWakeEnd(true);
+            const verOk = ecWake.verDone || now - ecWake.startAt >= 3000; // (the new-version check gets up to 3 s)
+            if (ecWake.reloading) return; // loading the new version: the page is about to start again
+            if (ecWake.drawnAt && verOk && now - ecWake.startAt >= EC_WAKE_MIN_MS && now - ecWake.drawnAt >= 200) ecWakeEnd(true);
             else if (now - ecWake.startAt >= EC_WAKE_MAX_MS) ecWakeEnd(false);
         }
         function ecWakeStep(li, state) {
@@ -11325,7 +11362,7 @@
             ecWakeStep(el.querySelector('[data-s="draw"]'), w.drawnAt ? 'done' : (w.connAt && w.gpsAt ? 'now' : 'wait'));
             const sub = document.getElementById('ecWakeSub');
             const slow = !w.drawnAt && now - w.startAt >= EC_WAKE_SLOW_MS;
-            const text = w.drawnAt ? 'Up to date' : slow ? (w.connAt ? 'Still getting the GPS\u2026' : 'Still connecting\u2026 the connection is slow') : 'Getting the latest positions\u2026';
+            const text = w.reloading ? 'Loading the new version\u2026' : w.drawnAt ? 'Up to date' : slow ? (w.connAt ? 'Still getting the GPS\u2026' : 'Still connecting\u2026 the connection is slow') : 'Getting the latest positions\u2026';
             if (sub && sub.textContent !== text) sub.textContent = text;
         }
         function ecWakeEnd(ok, quiet) {
@@ -11334,8 +11371,11 @@
             ecWake.ok = ok;
             ecWake.doneAt = Date.now();
             if (ecWake.timer) { clearInterval(ecWake.timer); ecWake.timer = null; }
+            document.documentElement.classList.remove('ec-wake-reload');
+            try { sessionStorage.removeItem('ec_wake_reload'); } catch (e) {}
             const el = document.getElementById('ecWake');
             if (el) {
+                delete el.dataset.live;
                 if (quiet) { el.classList.remove('on', 'out'); el.innerHTML = ''; }
                 else {
                     el.classList.add('out'); // fades away over the fresh map
@@ -11361,6 +11401,80 @@
         function ecPinLiveUpdate() {
             const el = document.getElementById('ecPinLive');
             if (el) el.innerHTML = ecPinLiveHtml();
+        }
+
+        // ===== AUTO UPDATE (Justin, 2026-12-28): no more hitting refresh for a new version =====
+        // The page opens from its saved copy (fast) and sw.js looks for a newer one. Whenever someone comes back to the
+        // app (wakes it from sleep, the computer woke, or they switch back to it after EC_UPDATE_BACK_MS) it asks sw.js
+        // again, and a new version loads under the wake screen, which carries on through the reload ("Updated to the
+        // newest version"). Also loaded straight away if it shows up in the first seconds after opening. While someone is
+        // using it, it never reloads by itself: the "New version ready" button shows and it loads the next time they come
+        // back. Not while a window is open with something half done (Settings, a van's window, a saved point, typing),
+        // or while following a van. Cost: one more map load per device per new version; the check itself is a short
+        // "not modified" answer from the site.
+        const EC_UPDATE_BACK_MS = 60 * 1000;         // switched back to the app after this long = "came back"
+        const EC_UPDATE_EVERY_MS = 30 * 60 * 1000;   // and a look every 30 min while it is open and in use
+        const EC_UPDATE_OPEN_MS = 15 * 1000;         // found this soon after opening: load it now
+        const ecPageOpenedAt = Date.now();
+        let ecUpdateReady = false;
+        let ecUpdateTimer = null;
+        let ecUpdateAsk = null;
+        function ecUpdateCheck() {
+            if (ecUpdateReady) return Promise.resolve(true);
+            const sw = navigator.serviceWorker;
+            if (!sw || !sw.controller) return Promise.resolve(false);
+            if (ecUpdateAsk) return ecUpdateAsk;
+            try { sw.getRegistration().then(function(r) { if (r) r.update().catch(function() {}); }); } catch (e) {} // a newer sw.js too
+            const id = Date.now() + '-' + Math.random().toString(36).slice(2);
+            ecUpdateAsk = new Promise(function(resolve) {
+                let done = false;
+                const finish = function(ready) {
+                    if (done) return; done = true;
+                    sw.removeEventListener('message', onMsg);
+                    ecUpdateAsk = null;
+                    if (ready) ecUpdateReady = true;
+                    resolve(!!ready);
+                };
+                const onMsg = function(e) { if (e.data && e.data.type === 'ec-update-check' && e.data.id === id) finish(e.data.ready); };
+                sw.addEventListener('message', onMsg);
+                setTimeout(function() { finish(false); }, 4000); // no answer (an older sw.js): no new version this time
+                try { sw.controller.postMessage({ type: 'ec-check-update', id: id }); } catch (e) { finish(false); }
+            });
+            return ecUpdateAsk;
+        }
+        // Something half done that a reload would lose?
+        function ecUpdateBusy() {
+            if (typeof settingsOpen !== 'undefined' && settingsOpen) return true;
+            if (typeof activeModalDriverId !== 'undefined' && activeModalDriverId) return true;
+            if (ecFollowingNow()) return true;
+            const pe = document.getElementById('ecPointEditor');
+            if (pe && !pe.hidden) return true;
+            const a = document.activeElement;
+            if (a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && a.id !== 'ecPinPw' && String(a.value || a.textContent || '').trim()) return true;
+            return false;
+        }
+        function ecUpdateShowButton() {
+            const bar = document.getElementById('ecUpdateBar');
+            if (bar) bar.hidden = false;
+        }
+        // A new version is ready: load it now if this is a good moment, else show the button (and try at the next wake)
+        function ecUpdateMaybeApply(when) {
+            if (!ecUpdateReady) return;
+            const justOpened = Date.now() - ecPageOpenedAt < EC_UPDATE_OPEN_MS;
+            if (ecWake.on) { ecUpdateApply('wake'); return; }
+            if ((justOpened || when === 'back') && ecUpdateApply(justOpened ? 'open' : 'back')) return;
+            ecUpdateShowButton();
+        }
+        let ecUpdateReloading = false;
+        function ecUpdateApply(why) {
+            if (ecUpdateReloading) return true;
+            if (ecUpdateBusy()) { ecUpdateShowButton(); return false; }
+            ecUpdateReloading = true;
+            try { sessionStorage.setItem('ec_wake_reload', String(Date.now())); } catch (e) {}
+            if (!ecWake.on && ecWakeReady) ecWakeStart('back');
+            if (ecWake.on) { ecWake.reloading = true; ecWakeRender(Date.now()); }
+            setTimeout(function() { location.reload(); }, 150); // the screen is drawn first, so the reload happens under it
+            return true;
         }
 
         // ===== NEEDS ATTENTION STRIP =====

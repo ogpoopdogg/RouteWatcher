@@ -63,13 +63,45 @@ self.addEventListener('fetch', function(event) {
     })());
 });
 
-// Tell the page that just opened (from the saved copy) that a newer version is ready. Its window may not
-// exist yet when the download finishes, so this tries for a few seconds.
+// Tell the open pages that a newer version is ready (they all came from the old saved copy). The window that
+// is just opening may not exist yet when the download finishes, so this tries for a few seconds for that one.
 async function tellUpdated(event) {
+    await tellAll(event && (event.resultingClientId || event.clientId));
     for (let i = 0; i < 20; i++) {
-        const id = event.resultingClientId || event.clientId;
+        const id = event && (event.resultingClientId || event.clientId);
         const client = id ? await self.clients.get(id) : null;
         if (client) { client.postMessage({ type: 'ec-update-ready' }); return; }
+        if (!id) return;
         await new Promise(function(r) { setTimeout(r, 500); });
     }
 }
+async function tellAll(exceptId) {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: false });
+    list.forEach(function(c) { if (c.id !== exceptId) c.postMessage({ type: 'ec-update-ready' }); });
+}
+
+// A page that has been open for a while asks "is there a new version?" when someone comes back to it (wakes it
+// from sleep, or switches back to it). Same check as on opening: a short "not modified" answer when nothing
+// changed. The answer goes back to the page that asked; a new version also goes to every other open page.
+self.addEventListener('message', function(event) {
+    const d = event.data;
+    if (!d || d.type !== 'ec-check-update') return;
+    event.waitUntil((async function() {
+        let ready = false;
+        try {
+            const cache = await caches.open(CACHE_NAME);
+            const key = new URL(PAGE, self.registration.scope).href;
+            const cached = await cache.match(key, { ignoreVary: true });
+            const response = await fetch(key, { cache: 'no-cache', credentials: 'same-origin' });
+            if (cached && response && response.ok && response.type === 'basic' && !response.redirected) {
+                const after = await response.clone().text();
+                if ((await cached.text()) !== after) {
+                    await cache.put(key, response);
+                    ready = true;
+                    await tellAll(event.source && event.source.id);
+                }
+            }
+        } catch (e) {}
+        if (event.source) event.source.postMessage({ type: 'ec-update-check', id: d.id, ready: ready });
+    })());
+});
