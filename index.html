@@ -7415,20 +7415,18 @@
             background: rgba(255, 255, 255, 0.06); color: inherit; font: 700 13px/1 inherit; cursor: pointer; }
         .ec-th-dot { width: 11px; height: 11px; flex: none; border-radius: 50%; background: var(--c, #9ca3af); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8); }
         /* Follow a van: its stops as they happen, in a bar under Following / Stop (Justin, 2026-12-28) */
-        .ec-fs-bar { margin-top: 8px; display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
-        .ec-fs-empty { color: #9aa4b8; font-size: 12px; padding: 4px 0; }
-        .ec-fs-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 5px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.18);
-            background: var(--b, rgba(255, 255, 255, 0.06)); color: inherit; font: 700 12px/1 inherit; white-space: nowrap; cursor: pointer; }
-        .ec-fs-chip .ec-stop-num { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box;
-            border-radius: 10px; background: #e74c3c; color: #fff; font-weight: 700; font-size: 11px; line-height: 1; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
-        .ec-fs-chip.now { border-color: #e74c3c; }
-        .ec-fs-chip.on { border-color: #f7c948; box-shadow: 0 0 0 1px #f7c948; }
-        .ec-fs-chip.now .ec-stop-num { animation: ecFsPulse 1.6s ease-in-out infinite; }
-        @keyframes ecFsPulse { 50% { box-shadow: 0 0 0 4px rgba(231, 76, 60, 0.35); } }
-        @media (prefers-reduced-motion: reduce) { .ec-fs-chip.now .ec-stop-num { animation: none; } }
-        body.light-mode .ec-fs-chip { background: var(--b, rgba(15, 31, 58, 0.06)); border-color: #d1d5db; }
-        body.light-mode .ec-fs-chip.now { border-color: #e74c3c; }
-        body.light-mode .ec-fs-empty { color: #6b7280; }
+        .ec-fs-line { margin-top: 6px; font-size: 12.5px; }
+        .ec-fs-line small { color: #9aa4b8; font-size: 12px; }
+        body.light-mode .ec-fs-line small { color: #6b7280; }
+        /* Beside each stop pin: its time and how long, in a pill like the van name labels; border and text coloured like
+           Show Track's stop list (Justin, 2026-12-28): grey under 5 min, yellow 5 min+, orange 10 min+, red 25 min+ */
+        .ec-fs-tag { position: absolute; transform: translate(15px, -50%); padding: 4px 9px; border-radius: 99px; background: rgba(10, 12, 20, 0.88);
+            border: 2px solid var(--bc, #9ca3af); color: var(--tc, #fff); font: 800 12px/1 Inter, sans-serif; white-space: nowrap; cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 2px #000; user-select: none; -webkit-user-select: none; }
+        .ec-fs-tag.s1 { --bc: #ffe100; --tc: #ffe94d; --tl: #a16207; }
+        .ec-fs-tag.s2 { --bc: #ffa500; --tc: #ffb52e; --tl: #c2410c; }
+        .ec-fs-tag.s3 { --bc: #ff2d2d; --tc: #ff5a5a; --tl: #dc2626; }
+        body.light-mode .ec-fs-tag { background: rgba(255, 255, 255, 0.96); color: var(--tl, #111827); text-shadow: none; box-shadow: 0 2px 6px rgba(15, 31, 58, 0.25); }
         .ec-tool-layer { position: absolute; inset: 0; z-index: 26; cursor: crosshair; touch-action: none; background: rgba(0, 0, 0, 0.06); }
         .ec-tool-layer[hidden] { display: none; }
         .ec-tool-rect { position: absolute; border: 2px solid #f7c948; background: rgba(247, 201, 72, 0.16); border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); pointer-events: none; }
@@ -7920,6 +7918,8 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>
                     </button>
                 </div>
+                <!-- Follow a van has its own box: the other tools open theirs under it and work while it follows -->
+                <div id="ecFollowBox" class="ec-tool-hint ec-follow-box" role="status" aria-live="polite" hidden></div>
                 <div id="ecToolHint" class="ec-tool-hint" role="status" aria-live="polite" hidden></div>
                 <div id="ecToolLayer" class="ec-tool-layer" hidden><div id="ecToolRect" class="ec-tool-rect" hidden></div></div>
                 <!-- Place info (like Google Maps): business details from Google, coordinates, plus code (see PLACE INFO PANEL) -->
@@ -12854,7 +12854,8 @@
             let top = 12;
             // Phones: below the driver buttons at the top of the map too (mapDriverControl), never under them (Justin, 2026-12-24:
             // the Show Routes list was hidden behind the tool bar and the driver buttons)
-            ['ecSearch', 'ecTools', 'headerGroupToggles', 'mapDriverControl'].forEach(id => {
+            // ...and below the Follow box and a tool's box (phones: they are full width too)
+            ['ecSearch', 'ecTools', 'headerGroupToggles', 'mapDriverControl', 'ecFollowBox', 'ecToolHint'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el || !el.offsetParent) return;
                 const r = el.getBoundingClientRect();
@@ -13007,8 +13008,9 @@
         //   Measure: tap points (or vans) on the map; the straight-line distance is added up. Undo / Clear / Done.
         //   Nearest van: tap a spot; the closest vans in a straight line are listed (tap one to open it), dashed lines to 3.
         //   Fit all: every van, plus the route stops on the map now (Show Routes) and anything a tool put down.
-        //   Follow: pick a van; the map moves along with it. Drag, zoom and use the map freely while it's followed: only
-        //   Stop (or the Follow icon again) ends it (Justin, 2026-12-28).
+        //   Follow: pick a van; the map moves along with it. Drag, zoom and use the map and every other tool while it's
+        //   followed: only Stop (or the Follow icon again) ends it (Justin, 2026-12-28). It has its own box; another
+        //   tool's box opens under it.
         const ecTool = { mode: '', ov: null, follow: '', followTimer: null, followRef: null, fs: { list: [], at: null, markers: [], info: null, key: '' }, followHold: false, followTouch: false, followZoomAt: 0, trail: null, meas: { pts: [], line: null, dots: [] }, near: { pin: null, lines: [] }, drag: null, hooked: false };
         function ecToolBusy() { return !!ecTool.mode; }
         function ecToolsStart(ok) {
@@ -13016,11 +13018,11 @@
             if (!bar) return;
             bar.hidden = !ok;
             document.body.classList.toggle('ec-has-tools', ok);
-            if (!ok) { ecToolStop(); return; }
+            if (!ok) { ecToolStop(); ecToolFollowStop(); return; }
             document.body.style.setProperty('--ec-tools-w', Math.ceil(bar.getBoundingClientRect().width) + 'px');
             if (ecTool.hooked || !map) return;
             ecTool.hooked = true;
-            window.addEventListener('resize', () => { if (!bar.hidden) document.body.style.setProperty('--ec-tools-w', Math.ceil(bar.getBoundingClientRect().width) + 'px'); });
+            window.addEventListener('resize', () => { if (!bar.hidden) document.body.style.setProperty('--ec-tools-w', Math.ceil(bar.getBoundingClientRect().width) + 'px'); ecToolHintPlace(); });
             // turns box corners on the screen into map positions
             ecTool.ov = new google.maps.OverlayView();
             ecTool.ov.onAdd = function() {}; ecTool.ov.draw = function() {}; ecTool.ov.onRemove = function() {};
@@ -13047,7 +13049,7 @@
             layer.addEventListener('pointermove', ecToolBoxMove);
             layer.addEventListener('pointerup', ecToolBoxUp);
             layer.addEventListener('pointercancel', () => { ecTool.drag = null; document.getElementById('ecToolRect').hidden = true; });
-            document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && (ecTool.mode || ecTool.follow)) ecToolStop(); });
+            document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ecTool.mode) ecToolStop(); }); // following carries on
         }
         function ecToolSync() {
             document.querySelectorAll('#ecTools .ec-tool[data-tool]').forEach(b => {
@@ -13064,11 +13066,20 @@
             if (!h) return;
             h.hidden = !html;
             h.innerHTML = html || '';
+            ecToolHintPlace();
+        }
+        // While following, the other tools' box sits under the Follow box
+        function ecToolHintPlace() {
+            const h = document.getElementById('ecToolHint'), fb = document.getElementById('ecFollowBox');
+            if (!h) return;
+            h.style.top = fb && !fb.hidden && fb.offsetHeight ? (fb.offsetTop + fb.offsetHeight + 6) + 'px' : '';
+            if (typeof ecRmPlace === 'function') ecRmPlace(); // the Show Routes list goes below them
         }
         function ecToolPick(name) {
             if (name === 'fit') { ecToolFit(); return; }
-            const was = ecTool.mode || (ecTool.follow ? 'follow' : '');
-            ecToolStop();
+            if (name === 'follow' && ecTool.follow) { ecToolFollowStop(); return; } // the Follow icon again: stop following
+            const was = ecTool.mode;
+            ecToolStop(); // the tool in use ends; following carries on
             if (was === name) return; // pressed again: off
             if (typeof ecPoints !== 'undefined' && ecPoints.adding && typeof ecPointsCancelAdd === 'function') ecPointsCancelAdd();
             ecTool.mode = name;
@@ -13078,7 +13089,8 @@
             else if (name === 'follow') ecToolFollowPicker();
             ecToolSync();
         }
-        // Everything off: graphics removed, hint hidden
+        // The tool in use off (Box zoom, Measure, Nearest van, picking a van to follow): its graphics removed, its box hidden.
+        // Following carries on: only its Stop button or the Follow icon ends it.
         function ecToolStop() {
             ecTool.mode = '';
             ecTool.drag = null;
@@ -13086,7 +13098,6 @@
             ecTool.meas.pts = [];
             ecToolMeasureDraw();
             ecToolNearestClear();
-            ecToolFollowStop(true);
             ecToolHint('');
             ecToolSync();
         }
@@ -13230,9 +13241,13 @@
             ecTool.followRef = { lat: v.lat, lng: v.lng };
             map.panTo({ lat: v.lat, lng: v.lng });
             if ((map.getZoom() || 0) < 15) map.setZoom(15);
-            ecToolHint('<div class="ec-th-top"><span class="ec-th-dot" style="--c:' + ecEsc(v.color) + '"></span><span class="ec-th-txt">Following <b>' + ecEsc(v.name) + '</b><small>Drag and zoom freely · Stop ends it</small></span>' +
-                '<button type="button" class="ec-th-btn" id="ecFollowCentre" hidden onclick="ecToolFollowCentre()">Centre</button><button type="button" class="ec-th-btn go" onclick="ecToolStop()">Stop</button></div>' +
-                '<div class="ec-fs-bar" id="ecFollowStops" aria-label="Stops while followed"></div>');
+            ecToolHint(''); // the van picker
+            const box = document.getElementById('ecFollowBox');
+            box.innerHTML = '<div class="ec-th-top"><span class="ec-th-dot" style="--c:' + ecEsc(v.color) + '"></span><span class="ec-th-txt">Following <b>' + ecEsc(v.name) + '</b><small>Drag and zoom freely · Stop ends it</small></span>' +
+                '<button type="button" class="ec-th-btn" id="ecFollowCentre" hidden onclick="ecToolFollowCentre()">Centre</button><button type="button" class="ec-th-btn go" onclick="ecToolFollowStop()">Stop</button></div>' +
+                '<div class="ec-fs-line" id="ecFollowStops"></div>';
+            box.hidden = false;
+            ecToolHintPlace();
             ecFollowStopsStart(id);
             ecFollowAwake(true);
             clearInterval(ecTool.followTimer);
@@ -13291,7 +13306,10 @@
             if (!ecTool.follow) return;
             ecFollowAwake(false);
             ecTool.follow = '';
-            if (!quiet) { ecToolHint(''); ecToolSync(); }
+            const box = document.getElementById('ecFollowBox');
+            if (box) { box.hidden = true; box.innerHTML = ''; }
+            ecToolHintPlace();
+            ecToolSync();
         }
         // ----- Follow a van: the screen stays on (Justin, 2026-12-28: no dimming or sleep at all while following) -----
         // The page's own 5-minute sleep is off while following (ecIsIdle / ecCheckIdle), and the phone or computer is asked
@@ -13321,72 +13339,124 @@
         // ----- Follow a van: its stops (Justin, 2026-12-28) -----
         // While a van is followed, every stop it makes shows on the map as a numbered red pin, the same pin and details as
         // Show Track (tap: time, how long, copy buttons), and in a bar under Following / Stop that fills up as it goes.
-        // A stop = the van stays within EC_FS_NEAR_M of where it pulled up for at least 30 s (Show Track's limit), or 3 GPS
-        // updates if its updates are slower, so one late update while driving isn't a stop. The stop it is at now shows too,
-        // its time counting up. Stops are kept only while it's followed; Stop clears them.
-        const EC_FS_NEAR_M = 20; // GPS wander while parked stays inside this
+        // A stop needs the GPS to say so (Justin, 2026-12-28: a van still driving showed as stopped, because the tracker only
+        // sends a new position every so often and the page counted "no new position yet" as standing still). Only what the
+        // page already gets is used, so there are no extra GPS / API calls:
+        //   - seen still: a newer position at the same spot (within EC_FS_NEAR_M) 30 s or more after it pulled up there
+        //     (the way Show Track finds stops), or
+        //   - the tracker's own speed was 0 there (PAJ sends km/h with each position): it shows as stopped once the tracker
+        //     has then sent nothing for EC_FS_QUIET_MS (a parked tracker goes quiet; a driving one keeps sending).
+        // When it shows up somewhere else, the time it would have needed to drive there (at EC_FS_DRIVE_MPS) is taken off,
+        // so a late position after a short red light isn't a stop. Stops are kept only while it's followed; Stop clears them.
+        const EC_FS_NEAR_M = 20;        // GPS wander while parked stays inside this
+        const EC_FS_QUIET_MS = 2 * 60 * 1000;
+        const EC_FS_DRIVE_MPS = 50 / 3.6; // 50 km/h: town driving, a little generous
         function ecFollowStopsClear() {
             const f = ecTool.fs;
             f.markers.forEach(m => m.setMap(null));
             if (f.info) f.info.close();
-            f.list = []; f.at = null; f.markers = []; f.key = '';
+            if (f.tags) { f.tags.setMap(null); f.tags = null; }
+            f.list = []; f.at = null; f.markers = []; f.key = ''; f.seenT = 0;
         }
         function ecFollowFix(id) {
             const drv = (getFilteredDrivers() || {})[id], L = drv && drv.lastLocation;
             if (!L || !isFinite(Number(L.lat)) || !isFinite(Number(L.lng))) return null;
-            return { lat: Number(L.lat), lng: Number(L.lng), t: Number(L.updatedAt) || ecServerNow(), drv: drv };
+            const sp = drv.provider === 'fleethunt' ? null : ecSpeedNumber(drv.speed);
+            return { lat: Number(L.lat), lng: Number(L.lng), t: Number(L.updatedAt) || 0, speed: sp, drv: drv };
         }
+        // Where it is now: arrived t, last position there lastT, zero = the tracker said 0 km/h there
+        function ecFollowSpot(fx, t) { return { lat: fx.lat, lng: fx.lng, t: t, lastT: fx.t, zero: fx.speed !== null && fx.speed <= 2, shown: false }; }
         function ecFollowStopsStart(id) {
             ecFollowStopsClear();
             const fx = ecFollowFix(id);
             if (!fx) return;
-            // Already standing still: from when it pulled up there (the live track keeps the first point at each spot)
+            // Already there a while: from when it pulled up (the live track keeps the first position at each spot)
             const tr = driverTracks[id] || [], last = tr.length ? tr[tr.length - 1] : null;
             const t = last && last.timestamp <= fx.t && haversineDistance(last.lat, last.lng, fx.lat, fx.lng) <= EC_FS_NEAR_M ? last.timestamp : fx.t;
-            ecTool.fs.at = { lat: fx.lat, lng: fx.lng, t: t, shown: false };
+            ecTool.fs.at = ecFollowSpot(fx, t);
+            ecTool.fs.seenT = fx.t;
             ecFollowStopsTick();
         }
-        function ecFollowStopMin(drv) { return Math.max(STOP_DETECTION_THRESHOLD, 3 * ecDriverGpsIntervalSec(drv)); }
-        // The stop it is at now (or null)
+        // The stop it is at now (or null): seen still for 30 s, or said 0 km/h and quiet since
         function ecFollowStopNow(fx) {
             const a = ecTool.fs.at;
             if (!a || !fx) return null;
-            const d = (ecServerNow() - a.t) / 1000;
-            if (d < ecFollowStopMin(fx.drv)) return null;
-            return { lat: a.lat, lng: a.lng, startTime: a.t, duration: d, now: true };
+            const seenStill = (a.lastT - a.t) / 1000 >= STOP_DETECTION_THRESHOLD;
+            const quietStop = a.zero && ecServerNow() - a.lastT >= EC_FS_QUIET_MS;
+            if (!seenStill && !quietStop && !a.shown) return null;
+            return { lat: a.lat, lng: a.lng, startTime: a.t, duration: (ecServerNow() - a.t) / 1000, now: true };
         }
         function ecFollowStopsTick() {
             const f = ecTool.fs;
             if (!ecTool.follow) return;
             const fx = ecFollowFix(ecTool.follow);
             if (!fx) return;
-            if (!f.at) f.at = { lat: fx.lat, lng: fx.lng, t: fx.t, shown: false };
-            else if (haversineDistance(f.at.lat, f.at.lng, fx.lat, fx.lng) > EC_FS_NEAR_M) {
-                // it drove off: the place it stood is a stop if it was shown as one (or was long enough)
-                const a = f.at, dur = (fx.t - a.t) / 1000;
-                if (a.shown || dur >= ecFollowStopMin(fx.drv)) f.list.push({ lat: a.lat, lng: a.lng, startTime: a.t, endTime: fx.t, duration: Math.max(0, dur) });
-                f.at = { lat: fx.lat, lng: fx.lng, t: fx.t, shown: false };
+            if (!f.at) { f.at = ecFollowSpot(fx, fx.t); f.seenT = fx.t; }
+            else if (fx.t && fx.t !== f.seenT) { // a new position from the tracker (nothing new = nothing decided)
+                f.seenT = fx.t;
+                const a = f.at, dist = haversineDistance(a.lat, a.lng, fx.lat, fx.lng);
+                if (dist <= EC_FS_NEAR_M) {
+                    a.lastT = Math.max(a.lastT, fx.t);
+                    if (fx.speed !== null && fx.speed <= 2) a.zero = true;
+                } else {
+                    // it drove off: a stop if it was seen still, or said 0 km/h and was there 30 s once the drive is taken off
+                    const end = Math.max(a.lastT, fx.t - dist / EC_FS_DRIVE_MPS * 1000);
+                    const dur = (end - a.t) / 1000;
+                    const seenStill = (a.lastT - a.t) / 1000 >= STOP_DETECTION_THRESHOLD;
+                    if (a.shown || seenStill || (a.zero && dur >= STOP_DETECTION_THRESHOLD)) {
+                        f.list.push({ lat: a.lat, lng: a.lng, startTime: a.t, endTime: end, duration: Math.max(0, dur) });
+                    }
+                    f.at = ecFollowSpot(fx, fx.t);
+                }
             }
             const cur = ecFollowStopNow(fx);
             if (cur) f.at.shown = true;
             const all = cur ? f.list.concat([cur]) : f.list;
             const key = ecTool.follow + '|' + f.list.length + '|' + (cur ? cur.startTime : '');
             if (key !== f.key) { f.key = key; ecFollowStopsDraw(all); }
-            else if (cur) { // only the time counts up
-                const el = document.querySelector('#ecFollowStops .ec-fs-chip.now .ec-fs-dur');
-                if (el) el.textContent = ecFollowDur(cur.duration);
-                const b = document.querySelector('#ecFollowStops .ec-fs-chip.now');
-                if (b) b.style.setProperty('--b', ecFollowStopBg(cur.duration));
-            }
+            else if (cur && f.tags) { f.tags.stops = all; f.tags.draw(); } // only the time counts up
+        }
+        // Pill text: "4:15 PM · 14m" (seconds only under a minute)
+        function ecFollowTagText(ev) {
+            const sec = Math.max(0, Math.floor(ev.duration));
+            const d = sec < 60 ? sec + 's' : ecFollowDur(sec).replace(/ \d+s$/, '');
+            return formatTimestampTo12h(ev.startTime) + ' · ' + d;
+        }
+        function ecFollowTagLevel(sec) { return sec >= 1500 ? 3 : sec >= 600 ? 2 : sec >= 300 ? 1 : 0; }
+        // One layer on the map that holds every stop's pill, beside its pin; tap one = its details
+        function ecFollowTagLayer() {
+            const ov = new google.maps.OverlayView();
+            ov.stops = [];
+            ov.onAdd = function() {
+                this.div = document.createElement('div');
+                this.div.addEventListener('click', ev => { const t = ev.target.closest('.ec-fs-tag'); if (t) { ev.stopPropagation(); ecFollowStopOpen(Number(t.dataset.i)); } });
+                this.getPanes().overlayMouseTarget.appendChild(this.div);
+            };
+            ov.draw = function() {
+                const pr = this.getProjection();
+                if (!this.div || !pr) return;
+                // the pills are changed in place (never rebuilt), so a tap on one that is counting up isn't lost
+                const kids = this.div.children;
+                while (kids.length > this.stops.length) kids[kids.length - 1].remove();
+                this.stops.forEach((ev, i) => {
+                    let el = kids[i];
+                    if (!el) { el = document.createElement('div'); el.dataset.i = String(i); el.title = 'Stop ' + (i + 1); this.div.appendChild(el); }
+                    const xy = pr.fromLatLngToDivPixel(new google.maps.LatLng(ev.lat, ev.lng));
+                    const lv = ecFollowTagLevel(ev.duration), cls = 'ec-fs-tag' + (lv ? ' s' + lv : ''), txt = ecFollowTagText(ev);
+                    if (el.className !== cls) el.className = cls;
+                    if (el.textContent !== txt) el.textContent = txt;
+                    el.style.left = Math.round(xy.x) + 'px';
+                    el.style.top = Math.round(xy.y) + 'px';
+                });
+            };
+            ov.onRemove = function() { if (this.div) this.div.remove(); this.div = null; };
+            ov.setMap(map);
+            return ov;
         }
         function ecFollowDur(sec) {
             sec = Math.max(0, Math.floor(sec));
             const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60;
             return h ? h + 'h ' + m + 'm' : (m ? m + 'm ' : '') + s2 + 's';
-        }
-        // Same colours as Show Track's stop list: 5 min yellow, 10 min orange, 25 min red
-        function ecFollowStopBg(sec) {
-            return sec >= 1500 ? 'rgba(255,0,0,0.6)' : sec >= 600 ? 'rgba(255,165,0,0.6)' : sec >= 300 ? 'rgba(255,255,0,0.4)' : '';
         }
         function ecFollowStopsDraw(all) {
             const f = ecTool.fs;
@@ -13403,16 +13473,14 @@
                 mk.addListener('click', () => ecFollowStopOpen(i));
                 f.markers.push(mk);
             });
-            const bar = document.getElementById('ecFollowStops');
-            if (!bar) return;
-            bar.innerHTML = all.length ? all.map((ev, i) => {
-                const bg = ecFollowStopBg(ev.duration);
-                return '<button type="button" class="ec-fs-chip' + (ev.now ? ' now' : '') + '"' + (bg ? ' style="--b:' + bg + '"' : '') + ' onclick="ecFollowStopOpen(' + i + ')" title="Stop ' + (i + 1) + '">' +
-                    '<span class="ec-stop-num">' + (i + 1) + '</span>' + ecEsc(formatTimestampTo12h(ev.startTime)) + ' · ⏸ <span class="ec-fs-dur">' + ecFollowDur(ev.duration) + '</span>' + (ev.now ? ' · now' : '') + '</button>';
-            }).join('') : '<span class="ec-fs-empty">Stops show here as they happen</span>';
-            bar.scrollLeft = bar.scrollWidth; // the newest in sight
+            if (!f.tags) f.tags = ecFollowTagLayer();
+            f.tags.stops = all;
+            f.tags.draw();
+            const line = document.getElementById('ecFollowStops');
+            if (line) line.innerHTML = all.length ? '<b>' + all.length + (all.length === 1 ? ' stop' : ' stops') + '</b> on the map · <small>tap a pin for details</small>' : '<small>Stops show on the map as they happen</small>';
+            ecToolHintPlace();
         }
-        // A stop tapped (pin or bar): the map goes there and shows its details, like Show Track. Following carries on.
+        // A stop tapped (pin or its pill): the map goes there and shows its details, like Show Track. Following carries on.
         function ecFollowStopOpen(i) {
             const f = ecTool.fs, fx = ecTool.follow ? ecFollowFix(ecTool.follow) : null;
             const cur = ecFollowStopNow(fx), all = cur ? f.list.concat([cur]) : f.list, ev = all[i], mk = f.markers[i];
@@ -13428,7 +13496,6 @@
                 '<div style="font-size:15px; color:#000;">🕒 ' + ecEsc(ecFormat(ev.startTime, { hour: '2-digit', minute: '2-digit', second: '2-digit' })) + '</div>' +
                 '<div style="font-size:18px; color:#e74c3c;">⏸ ' + ecFollowDur(ev.duration) + (ev.now ? ' so far' : '') + '</div></div>');
             f.info.open(map, mk);
-            document.querySelectorAll('#ecFollowStops .ec-fs-chip').forEach((b, k) => b.classList.toggle('on', k === i));
         }
         // A van tapped while a tool is on: Follow picks it, Measure uses where it is. true = handled (no van window)
         function ecToolVanTap(id) {
