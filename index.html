@@ -7670,6 +7670,27 @@
             html body .driver-modal .modal-card .modal-side .ec-sum-v { font-size: 16px; line-height: 1.1; }
             html body .driver-modal .modal-card .modal-side .header-top h2 { line-height: 1.15; }
         }
+        /* Phones and tablets, Show Track on (Justin, 2026-12-30): only the van's name, the day summary and the map. The
+           summary has the Exit track button; Who's driving, Time on route, From/To and Drove this van come back on exit. */
+        html body .driver-modal .ec-sum-exit { display: none; }
+        @media (max-width: 1099px), (max-height: 559px) {
+            html body .driver-modal.ec-track-solo .modal-card .modal-side .header-status,
+            html body .driver-modal.ec-track-solo .modal-card .modal-side .tc-driver-row:not([hidden]),
+            html body .driver-modal.ec-track-solo .modal-card .modal-side .route-time-box,
+            html body .driver-modal.ec-track-solo .modal-card .modal-side #historyQuery > #ecTrackBox,
+            html body .driver-modal.ec-track-solo .modal-card .modal-side #ecWhoBox,
+            html body .driver-modal.ec-track-solo .modal-card .modal-side #ecRoutePickRow,
+            html body .driver-modal.ec-track-solo .modal-card .modal-side #routePlanMsg,
+            html body .driver-modal.ec-track-solo .modal-card .modal-side #nicknameBtn,
+            html body #driverModal.ec-track-solo #routeTimeBox,
+            html body #driverModal.ec-track-solo #tcDriverRow { display: none !important; } /* ids: stronger than the in-Dispatch rules */
+            /* the map fills the rest of the screen, no scrolling */
+            html body #driverModal.ec-track-solo #driverMapBox { flex: 1 1 0 !important; height: auto !important; min-height: 280px !important; }
+            html body #driverModal.ec-track-solo #driver-map { height: 100% !important; }
+            html body .driver-modal.ec-track-solo .ec-sum-exit { display: inline-flex; flex: none; min-height: 32px; padding: 0 11px; font-size: 13px; margin-left: auto; }
+            html body .driver-modal.ec-track-solo .ec-sum-when { order: 5; flex-basis: 100%; margin-left: 0; margin-top: -4px; }
+            html body .driver-modal.ec-track-solo #historyQuery { margin-top: 0 !important; }
+        }
         /* Driver window close button (Justin, 2026-12-30): a real button, rounded square, not a round X */
         html body .driver-modal .modal-header .close-modal-btn.ec-x-btn { width: 38px !important; height: 38px !important; min-width: 38px; padding: 0 !important; display: grid !important;
             place-items: center; border-radius: 10px !important; border: 1px solid rgba(255, 255, 255, 0.18) !important; background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)) !important;
@@ -11715,6 +11736,10 @@
             if (exit) exit.hidden = !on;
             const btn = document.getElementById('ecTrackBtn');
             if (btn) btn.textContent = on ? 'Update track' : 'Show Track';
+            // Phones and tablets (Justin, 2026-12-30): while a track is shown, only the map and the day summary (with its
+            // own Exit track button). Only when there is a summary, so there is always a way out.
+            const sum = document.getElementById('ecSumBox'), modal = document.getElementById('driverModal');
+            if (modal) modal.classList.toggle('ec-track-solo', !!on && !!sum && !sum.hidden);
         }
         function ecTrackModeOn(driverId) {
             ecTrackModeLook(true);
@@ -11724,7 +11749,7 @@
             let n = 0;
             (historicalRawTracks[driverId] || historicalTracks[driverId] || []).forEach(p => { bounds.extend({ lat: p.lat, lng: p.lng }); n++; });
             (historicalStopEvents[driverId] || []).forEach(e => { bounds.extend({ lat: e.lat, lng: e.lng }); n++; });
-            if (n) driverModalMap.fitBounds(bounds, 40);
+            if (n) { driverModalMap.fitBounds(bounds, 40); setTimeout(() => { if (ecTrackModeIsOn()) driverModalMap.fitBounds(bounds, 40); }, 120); } // again once the phone layout has settled
         }
         function ecTrackModeIsOn() {
             const box = document.getElementById('ecTrackBox');
@@ -13792,7 +13817,8 @@
                 (sub ? '<small class="ec-sum-s">' + sub + '</small>' : '') + '</div>';
             const day = ecFormat(fromMs, { weekday: 'short', month: 'short', day: 'numeric' });
             box.innerHTML = '<div class="ec-sum-head"><span class="ec-sum-title">Day summary</span><span class="ec-sum-new">New</span>' +
-                '<span class="ec-sum-when">' + ecEsc(day) + ' · ' + ecEsc(formatTimestampTo12h(fromMs)) + ' – ' + ecEsc(formatTimestampTo12h(toMs)) + '</span></div>' +
+                '<span class="ec-sum-when">' + ecEsc(day) + ' · ' + ecEsc(formatTimestampTo12h(fromMs)) + ' – ' + ecEsc(formatTimestampTo12h(toMs)) + '</span>' +
+                '<button type="button" class="ec-track-exit ec-sum-exit" onclick="ecTrackExit()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Exit track</button></div>' +
                 '<div class="ec-sum-grid">' +
                 tile('Distance', km.toFixed(km < 10 ? 1 : 0) + ' km', (dist / 1609).toFixed(1) + ' mi') +
                 tile('Driving', ecSumDur(driving), span ? Math.round(driving / span * 100) + '% of the time' : '') +
@@ -13823,6 +13849,8 @@
         function ecSumClear() {
             const box = document.getElementById('ecSumBox');
             if (box) { box.hidden = true; box.innerHTML = ''; box.classList.remove('glow', 'is-new'); }
+            const modal = document.getElementById('driverModal');
+            if (modal) modal.classList.remove('ec-track-solo');
             ecSum.driverId = null; ecSum.pending = false;
         }
 
