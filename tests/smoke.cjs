@@ -55,7 +55,7 @@ const PARENT = `<!DOCTYPE html><html><body style="margin:0"><iframe id="rw" src=
 <script>window.got = []; addEventListener('message', (e) => { if (e.source === document.getElementById('rw').contentWindow) got.push(e.data); });
 window.hasSettings = () => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-has-settings' }, '*');</script></body></html>`;
 
-async function open(browser, { w, h, framed }) {
+async function open(browser, { w, h, framed, data, history }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const errors = [];
@@ -63,7 +63,7 @@ async function open(browser, { w, h, framed }) {
   await page.addInitScript((d) => {
     window.__FAKE = { user: { uid: 'u1', email: 'justin@ec.com' }, data: d };
     try { localStorage.setItem('ec_signed_in', '1'); } catch (e) { /* */ }
-  }, DATA);
+  }, data || DATA);
   // nothing reaches the real database, the real site or other servers (routes added later win over these)
   await page.route(/firebaseio\.com|firebasedatabase\.app|googleapis\.com\/identitytoolkit|securetoken/, (r) => r.fulfill({ status: 204, body: '' }));
   await page.route(/app\.eandccourier\.ca\//, (r) => r.fulfill({ status: 404, body: '' }));
@@ -72,6 +72,12 @@ async function open(browser, { w, h, framed }) {
   await page.route(/maps\.googleapis\.com\/maps\/api\/js/, (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_MAPS }));
   await page.route(/maps\.(googleapis|gstatic)\.com\/(?!maps\/api\/js)/, (r) => r.fulfill({ status: 204, body: '' }));
   await page.route(/cloudfunctions\.net/, (r) => r.fulfill({ status: 204, body: '' }));
+  // GPS history (Show Track, Driver Log): a stand-in track, when the check gives one
+  if (history) await page.route(/cloudfunctions\.net\/pajApi\?action=history/, (r) => {
+    const u = new URL(r.request().url());
+    history.calls.push(u.searchParams.get('deviceId'));
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: history.points(+u.searchParams.get('dateStart'), +u.searchParams.get('dateEnd')) }) });
+  });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 204, body: '' }));
   await page.route(/app\.eandccourier\.ca\/RouteWatcher\/(index\.html)?(\?.*)?$/, (r) => r.fulfill({ contentType: 'text/html', body: PAGE }));
   await page.route(/app\.eandccourier\.ca\/RouteWatcher\/sw\.js/, (r) => r.fulfill({ status: 404, body: '' }));
@@ -262,6 +268,72 @@ async function open(browser, { w, h, framed }) {
         console.log(`  ok: ${name}`);
         await ctx.close();
       }
+    }
+    // Driver Log (Justin, 2026-12-30): a column on the left of the map on computers, for Justin, Desirae, Celeste and Gil.
+    // Everyone in the Time Clock, a day picker (today first), "2 vans · 3h 00m" under each name; tap a name = their day
+    // (vans, a summary per van from its GPS track, its stops); tap a van = its track and stops on the map.
+    {
+      const H = 3600000, inAt = now - 3 * H;
+      const data = JSON.parse(JSON.stringify(DATA));
+      data.timeclock = {
+        employees: { 'kevyn@ec,com': { name: 'Kevyn Laurent', email: 'kevyn@ec.com' }, 'matt@ec,com': { name: 'Matt Ross', email: 'matt@ec.com' } },
+        shifts: { 'kevyn@ec,com': { s1: { in: inAt, vehicleId: 'g2', vans: { a: { at: inAt, vehicleId: 'g1', how: 'pick' }, b: { at: now - H, vehicleId: 'g2', how: 'pick' } } } } },
+        open: { 'kevyn@ec,com': 's1' }, vehicle_claims: { g2: { ek: 'kevyn@ec,com', shiftId: 's1' } }
+      };
+      // a track that drives, stops 6 minutes (yellow), and drives on: one point every 30 s
+      const history = { calls: [], points: (from, to) => {
+        const pts = [];
+        for (let t = from, i = 0; t <= Math.min(to, Math.floor(Date.now() / 1000)); t += 30, i++) {
+          const still = i >= 20 && i < 32;
+          const k = still ? 20 : i < 20 ? i : i - 12;
+          pts.push({ lat: 49.84 + k * 0.001, lng: -99.95, dateunix: t, speed: still ? 0 : 48 });
+        }
+        return pts;
+      } };
+      for (const [label, w, h, framed] of [['computer', 1400, 800, false], ['computer, inside Dispatch', 1400, 800, true], ['phone', 390, 800, false]]) {
+        const name = `Driver Log, ${label}`;
+        const { ctx, page, rw, errors } = await open(browser, { w, h, framed, data, history });
+        if (label !== 'computer') {
+          await rw.waitForTimeout(800);
+          assert.ok(!(await rw.isVisible('#ecLog')), `${name}: not shown`);
+          assert.deepStrictEqual(errors, [], `${name}: no page errors`);
+          console.log(`  ok: ${name}`);
+          await ctx.close();
+          continue;
+        }
+        await rw.waitForSelector('#ecLog .ec-log-p[data-ek="kevyn@ec,com"] small:has-text("2 vans")');
+        assert.deepStrictEqual(await rw.$$eval('#ecLogList .ec-log-p b', (bs) => bs.map((b) => b.textContent)), ['Kevyn Laurent', 'Matt Ross'], `${name}: everyone in the Time Clock`);
+        assert.match(await rw.textContent('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"] small'), /2 vans\s*·\s*3h 0\dm/, `${name}: summary line`);
+        assert.match(await rw.textContent('#ecLogList .ec-log-p[data-ek="matt@ec,com"] small'), /No shift/, `${name}: no shift says so`);
+        assert.strictEqual(await rw.textContent('#ecLogDateMain'), 'Today', `${name}: today first`);
+        assert.ok(await rw.evaluate(() => { const l = document.getElementById('ecLog').getBoundingClientRect(), d = document.getElementById('driverBadges').getBoundingClientRect(), m = document.getElementById('mainMapWrapper').getBoundingClientRect();
+          return l.width > 150 && d.left >= l.right && m.left >= l.right - 1; }), `${name}: map and driver cards beside the column`);
+        await rw.click('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"]');
+        await rw.waitForSelector('#ecLogDay .ec-log-card[data-i="1"] .ec-log-stop.sev-5');
+        assert.deepStrictEqual(await rw.$$eval('#ecLogDay .ec-log-card .ec-log-cn b', (bs) => bs.map((b) => b.textContent)), ['Van 1', 'Van 2'], `${name}: the vans, in order`);
+        assert.ok(await rw.isVisible('#ecLogDay .ec-log-card[data-i="1"] .ec-log-tag.live'), `${name}: the van driven now`);
+        assert.match(await rw.textContent('#ecLogDay .ec-log-card[data-i="1"] .ec-log-stop'), /6 min/, `${name}: stop and how long`);
+        assert.ok(history.calls.length >= 2 && history.calls.every((d) => d === 'd1' || d === 'd2'), `${name}: one GPS read per van`);
+        await rw.click('#ecLogDay .ec-log-card[data-i="1"] .ec-log-ch');
+        assert.ok(await rw.evaluate(() => ecLog.drawn === 1 && ecLog.layers.lines.length > 0 && ecLog.layers.marks.length > 1), `${name}: van's track and stops on the map`);
+        assert.strictEqual(await rw.getAttribute('#ecLogDay .ec-log-card[data-i="1"]', 'aria-pressed'), 'true', `${name}: van card lit`);
+        await rw.click('#ecLogDay .ec-log-card[data-i="1"] .ec-log-stop');
+        assert.ok(await rw.evaluate(() => !!document.querySelector('#ecLogDay .ec-log-stop.active')), `${name}: tapped stop lit`);
+        await page.keyboard.press('Escape');
+        assert.ok(await rw.evaluate(() => ecLog.drawn === null && ecLog.layers.lines.length === 0 && ecLog.sel === 'kevyn@ec,com'), `${name}: Escape takes the track off`);
+        await rw.click('#ecLog [data-act="prev"]');
+        await rw.waitForFunction(() => /Yesterday/.test(document.getElementById('ecLogDateMain').textContent) && /No shift/.test(document.getElementById('ecLogDay').textContent));
+        assert.ok(await rw.isEnabled('#ecLogNext'), `${name}: can go forward again`);
+        await rw.click('#ecLog [data-act="today"]');
+        await rw.waitForSelector('#ecLogDay .ec-log-card');
+        await page.keyboard.press('Escape');
+        assert.ok(await rw.evaluate(() => ecLog.sel === null && document.getElementById('ecLogDay').hidden), `${name}: Escape closes the day`);
+        assert.deepStrictEqual(errors, [], `${name}: no page errors`);
+        console.log(`  ok: ${name}`);
+        await ctx.close();
+      }
+      // someone who isn't Justin, Desirae, Celeste or Gil never sees it (they can't sign in either, but the column checks too)
+      assert.ok(PAGE.includes("const EC_LOG_EMAILS = ['justin@ec.com', 'desirae@ec.com', 'celeste@ec.com', 'gil@ec.com'];"), 'Driver Log: only the four admins');
     }
   } finally {
     await browser.close();

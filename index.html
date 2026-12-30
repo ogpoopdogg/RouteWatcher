@@ -7886,6 +7886,293 @@
             #driverMapBox.ec-has-trk-stops > #ecTrkStops { max-height: min(170px, 36%); padding: 7px 8px; gap: 5px; }
             #ecTrkStops .stop-event { font-size: 12px; padding: 3px 9px 3px 3px !important; }
         }
+
+        /* ===== DRIVER LOG (Justin, 2026-12-30): a column on the left of the map on computers (script: DRIVER LOG) =====
+           Navy and gold like the header, Space Grotesk for names, times and numbers, Inter for the rest, 1px borders.
+           Light mode turns every text colour black and every button grey with !important, so colours here beat that. */
+        #ecLog { display: none; }
+        @media (min-width: 1200px) and (min-height: 560px) {
+            html:not(.ec-dispatch-frame) body.ec-log-on { --ec-log-rail: 236px; --ec-log-dayw: 404px; --ec-log-w: var(--ec-log-rail); }
+            html:not(.ec-dispatch-frame) body.ec-log-on.ec-log-open { --ec-log-w: calc(var(--ec-log-rail) + var(--ec-log-dayw)); }
+            html:not(.ec-dispatch-frame) body.ec-log-on #app .app-grid { padding-left: var(--ec-log-w) !important; }
+            html:not(.ec-dispatch-frame) body.ec-log-on #driverBadges { left: calc(var(--ec-log-w) + 12px); }
+            html:not(.ec-dispatch-frame) body.ec-log-on #ecLog:not([hidden]) {
+                display: flex; position: absolute; left: 0; top: 0; bottom: 0; width: var(--ec-log-w); z-index: 32;
+                --ec-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+                --lg-bg: #0d1424; --lg-bg2: #0b111f; --lg-line: rgba(255, 255, 255, 0.085); --lg-line2: rgba(255, 255, 255, 0.14);
+                --lg-tile: rgba(255, 255, 255, 0.028); --lg-text: #eef1f7; --lg-muted: #8f98ad; --lg-gold: #f7c948; --lg-gold-t: #f7c948; --lg-go: #34d27b;
+                font-family: 'Inter', system-ui, sans-serif; color: var(--lg-text);
+                animation: ecLogRailIn .45s var(--ec-ease-out, ease-out) both;
+            }
+        }
+        html.ec-dispatch-frame #ecLog { display: none !important; }
+        /* smaller computer screens: a narrower column, so the search bar and the tool bar still fit beside it */
+        @media (min-width: 1200px) and (max-width: 1499px) and (min-height: 560px) {
+            html:not(.ec-dispatch-frame) body.ec-log-on { --ec-log-rail: 224px; --ec-log-dayw: 360px; }
+        }
+        @keyframes ecLogRailIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+        @keyframes ecLogIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        @keyframes ecLogDayIn { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+        @keyframes ecLogGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+        @keyframes ecLogShimmer { from { background-position: -160px 0; } to { background-position: 160px 0; } }
+        @keyframes ecLogPulse { 0% { box-shadow: 0 0 0 0 rgba(52, 210, 123, 0.55); } 70%, 100% { box-shadow: 0 0 0 6px rgba(52, 210, 123, 0); } }
+        @keyframes ecLogFlash { 0%, 60% { box-shadow: 0 0 0 3px rgba(247, 201, 72, 0.55); } 100% { box-shadow: 0 0 0 0 rgba(247, 201, 72, 0); } }
+
+        #ecLog button { font-family: inherit; position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+        #ecLog svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        #ecLog .ec-log-rail { width: var(--ec-log-rail); flex: none; display: flex; flex-direction: column; min-height: 0;
+            background: linear-gradient(180deg, #101b33 0%, var(--lg-bg) 38%, var(--lg-bg2) 100%); border-right: 1px solid var(--lg-line); }
+        #ecLog .ec-log-head { padding: 14px 14px 11px; border-bottom: 1px solid var(--lg-line); }
+        #ecLog .ec-log-title { display: flex; align-items: center; gap: 8px; font: 700 12.5px/1 var(--ec-display); letter-spacing: .14em; text-transform: uppercase; color: var(--lg-gold-t); }
+        #ecLog .ec-log-title svg { width: 17px; height: 17px; }
+        #ecLog .ec-log-daybar { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; gap: 6px; margin-top: 13px; }
+        #ecLog .ec-log-arrow, #ecLog .ec-log-date { height: 42px; border-radius: 10px; border: 1px solid var(--lg-line2); background: rgba(255, 255, 255, 0.035); color: var(--lg-text);
+            cursor: pointer; transition: border-color .18s, background .18s, transform .12s; }
+        #ecLog .ec-log-arrow { display: grid; place-items: center; padding: 0; }
+        #ecLog .ec-log-arrow svg { width: 16px; height: 16px; stroke-width: 2.4; }
+        #ecLog .ec-log-arrow:hover:not(:disabled), #ecLog .ec-log-date:hover { border-color: var(--lg-gold); background: rgba(247, 201, 72, 0.08); }
+        #ecLog .ec-log-arrow:active:not(:disabled), #ecLog .ec-log-date:active { transform: scale(.97); }
+        #ecLog .ec-log-arrow:disabled { opacity: .35; cursor: default; }
+        #ecLog .ec-log-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 6px; min-width: 0; }
+        #ecLog .ec-log-date span { font: 700 15px/1.05 var(--ec-display); letter-spacing: -.01em; white-space: nowrap; }
+        #ecLog .ec-log-date small { font-size: 11px; color: var(--lg-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        #ecLog.is-past .ec-log-date { border-color: rgba(247, 201, 72, 0.6); background: rgba(247, 201, 72, 0.07); }
+        #ecLog .ec-log-date-input { position: absolute; left: 38px; right: 38px; bottom: 0; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+        #ecLog .ec-log-sub { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 18px; margin-top: 10px; font-size: 11.5px; color: var(--lg-muted); }
+        #ecLog .ec-log-sub b { color: var(--lg-text); font-family: var(--ec-display); }
+        #ecLog .ec-log-oncl { display: inline-flex; align-items: center; gap: 5px; color: var(--lg-go); }
+        #ecLog .ec-log-link { border: 0; background: none; padding: 0; color: var(--lg-gold-t); font: 700 11.5px/1.3 inherit; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(247, 201, 72, 0.4); }
+        #ecLog .ec-log-link:hover { text-decoration-color: currentColor; }
+        #ecLog .ec-log-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 8px 14px; display: flex; flex-direction: column; gap: 3px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent; }
+        #ecLog .ec-log-p { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 8px 9px; border-radius: 11px;
+            border: 1px solid transparent; background: transparent; color: var(--lg-text); text-align: left; cursor: pointer;
+            transition: background .18s, border-color .18s, transform .18s; animation: ecLogIn .38s var(--ec-ease-out, ease-out) both; animation-delay: calc(min(var(--i, 0), 18) * 22ms); }
+        #ecLog .no-anim .ec-log-p, #ecLog .no-anim.ec-log-list .ec-log-p { animation: none; }
+        #ecLog .ec-log-p:hover { background: rgba(255, 255, 255, 0.045); border-color: var(--lg-line); }
+        #ecLog .ec-log-p:active { transform: scale(.985); }
+        #ecLog .ec-log-p.is-sel { background: linear-gradient(90deg, rgba(247, 201, 72, 0.17), rgba(247, 201, 72, 0.04)); border-color: rgba(247, 201, 72, 0.75); }
+        #ecLog .ec-log-av { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font: 700 12.5px/1 var(--ec-display); letter-spacing: .02em; color: #fff;
+            background: color-mix(in srgb, var(--van, #f7c948) 24%, #141d33); border: 1px solid color-mix(in srgb, var(--van, #f7c948) 70%, transparent); }
+        #ecLog .ec-log-p.is-live .ec-log-av::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border-radius: 50%; background: var(--lg-go); border: 2px solid var(--lg-bg); }
+        #ecLog .ec-log-pt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+        #ecLog .ec-log-pt b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #ecLog .ec-log-pt small { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--lg-muted); white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+        #ecLog .ec-log-num { font-family: var(--ec-display); font-weight: 600; color: var(--lg-text); }
+        #ecLog .ec-log-sep { opacity: .5; }
+        #ecLog .ec-log-off { color: var(--lg-muted); }
+        #ecLog .ec-log-live { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--lg-go); animation: ecLogPulse 2s ease-out infinite; }
+        #ecLog .ec-log-dots { display: flex; padding-left: 4px; }
+        #ecLog .ec-log-dots i { width: 10px; height: 10px; border-radius: 50%; margin-left: -4px; border: 2px solid var(--lg-bg); box-sizing: content-box; }
+        #ecLog .ec-log-div { display: flex; align-items: center; gap: 8px; margin: 12px 6px 5px; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--lg-muted); }
+        #ecLog .ec-log-div::after { content: ''; flex: 1; height: 1px; background: var(--lg-line); }
+        #ecLog .is-skel { pointer-events: none; animation: none; }
+        #ecLog .is-skel .ec-log-av, #ecLog .is-skel b, #ecLog .is-skel small, #ecLog .ec-log-skel {
+            display: block; border: 0; border-radius: 6px; color: transparent;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.05) 100%) 0 0 / 160px 100%;
+            animation: ecLogShimmer 1.2s linear infinite; }
+        #ecLog .is-skel .ec-log-av { border-radius: 50%; }
+        #ecLog .is-skel b { width: 70%; height: 12px; }
+        #ecLog .is-skel small { width: 45%; height: 9px; }
+        #ecLog .ec-log-skel { display: inline-block; width: 56px; height: 1em; vertical-align: middle; }
+        #ecLog.is-loading .ec-log-list > :not(.is-skel) { opacity: .55; transition: opacity .2s; }
+        #ecLog .ec-log-note { padding: 9px 11px; border-radius: 10px; border: 1px dashed var(--lg-line2); font-size: 12.5px; line-height: 1.4; color: var(--lg-muted); }
+        #ecLog .ec-log-note.err { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+
+        /* one person's day, beside the list */
+        #ecLog .ec-log-day { width: var(--ec-log-dayw); flex: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+            background: var(--lg-bg2); border-right: 1px solid var(--lg-line); box-shadow: 14px 0 34px rgba(0, 0, 0, 0.32); }
+        #ecLog .ec-log-day[hidden] { display: none; }
+        #ecLog .ec-log-day.in { animation: ecLogDayIn .34s var(--ec-ease-out, ease-out) both; }
+        #ecLog .ec-log-dh { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 15px 16px 14px; border-bottom: 1px solid var(--lg-line);
+            background: linear-gradient(180deg, #0f1a31, rgba(11, 17, 31, 0.96)); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+        #ecLog .ec-log-dh::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: -1px; height: 1px; background: linear-gradient(90deg, var(--lg-gold), transparent 70%); opacity: .55; }
+        #ecLog .ec-log-av.big { width: 46px; height: 46px; font-size: 16px; flex: none; }
+        #ecLog .ec-log-dn { flex: 1; min-width: 0; }
+        #ecLog .ec-log-dn h3 { margin: 0; font: 700 19px/1.15 var(--ec-display); letter-spacing: -.015em; color: var(--lg-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #ecLog .ec-log-dd { display: flex; align-items: center; gap: 7px; margin-top: 5px; font-size: 12.5px; color: var(--lg-muted); }
+        #ecLog .ec-log-tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; border: 1px solid; white-space: nowrap; }
+        #ecLog .ec-log-tag.today, #ecLog .ec-log-tag.live { color: #6ee7a4; border-color: rgba(52, 210, 123, 0.6); background: rgba(52, 210, 123, 0.1); }
+        #ecLog .ec-log-tag.past { color: #fcd56b; border-color: rgba(247, 201, 72, 0.6); background: rgba(247, 201, 72, 0.1); }
+        #ecLog .ec-log-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 10px; border: 1px solid var(--lg-line2); background: rgba(255, 255, 255, 0.04); color: var(--lg-text); cursor: pointer; transition: border-color .18s, background .18s, transform .15s; }
+        #ecLog .ec-log-x svg { width: 16px; height: 16px; stroke-width: 2.4; }
+        #ecLog .ec-log-x:hover { border-color: var(--lg-gold); background: rgba(247, 201, 72, 0.1); transform: rotate(90deg); }
+        #ecLog .ec-log-body { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 22px; }
+        #ecLog .ec-log-body > * { animation: ecLogIn .4s var(--ec-ease-out, ease-out) both; }
+        #ecLog .ec-log-body > :nth-child(2) { animation-delay: 50ms; } #ecLog .ec-log-body > :nth-child(3) { animation-delay: 100ms; } #ecLog .ec-log-body > :nth-child(n+4) { animation-delay: 140ms; }
+        #ecLog .no-anim .ec-log-body > *, #ecLog .no-anim .ec-log-card, #ecLog .no-anim .ec-log-tl-seg { animation: none !important; }
+        #ecLog .ec-log-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        #ecLog .ec-log-tile { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--lg-line); background: var(--lg-tile); }
+        #ecLog .ec-log-tl { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--lg-muted); white-space: nowrap; }
+        #ecLog .ec-log-tv { font: 700 22px/1.1 var(--ec-display); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--lg-text); white-space: nowrap; }
+        #ecLog .ec-log-tile small { font-size: 11.5px; color: var(--lg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+        #ecLog .ec-log-hero .ec-log-tile:first-child { border-color: rgba(247, 201, 72, 0.5); background: linear-gradient(160deg, rgba(247, 201, 72, 0.1), rgba(247, 201, 72, 0.02)); }
+        #ecLog .ec-log-hero .ec-log-tile.live .ec-log-tl::after { content: ' · now'; color: var(--lg-go); }
+        #ecLog .ec-log-tile.warn .ec-log-tv { color: #fb923c; }
+        #ecLog .ec-log-tile.fast .ec-log-tv { color: #f87171; }
+        #ecLog .ec-log-tile.sev-5 .ec-log-tv { color: #fde047; } #ecLog .ec-log-tile.sev-10 .ec-log-tv { color: #fb923c; } #ecLog .ec-log-tile.sev-25 .ec-log-tv { color: #f87171; }
+
+        /* the day's timeline */
+        #ecLog .ec-log-tline { padding: 12px 12px 9px; border-radius: 12px; border: 1px solid var(--lg-line); background: var(--lg-tile); }
+        #ecLog .ec-log-tl-bar { position: relative; height: 16px; border-radius: 8px; overflow: hidden; background: rgba(255, 255, 255, 0.04); }
+        #ecLog .ec-log-tl-clock { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0 4px, transparent 4px 8px); }
+        #ecLog .ec-log-tl-seg { position: absolute; top: 2px; bottom: 2px; border-radius: 5px; background: var(--van); cursor: pointer; transform-origin: left center;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35) inset; transition: filter .18s, box-shadow .18s; animation: ecLogGrow .6s var(--ec-ease-out, ease-out) both; animation-delay: calc(var(--d, 0ms) + 120ms); }
+        #ecLog .ec-log-tl-seg:hover { filter: brightness(1.15); }
+        #ecLog .ec-log-tl-seg.on { box-shadow: 0 0 0 2px #fff inset, 0 0 12px var(--van); }
+        #ecLog .ec-log-tl-now { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -3px; background: var(--lg-go); box-shadow: 0 0 8px var(--lg-go); }
+        #ecLog .ec-log-tl-ticks { position: relative; height: 15px; margin-top: 4px; }
+        #ecLog .ec-log-tl-ticks span { position: absolute; top: 0; transform: translateX(-50%); font-size: 10px; color: var(--lg-muted); font-variant-numeric: tabular-nums; }
+        #ecLog .ec-log-tl-ticks span::before { content: ''; position: absolute; left: 50%; top: -4px; width: 1px; height: 3px; background: var(--lg-line2); }
+        #ecLog .ec-log-tl-ends { display: flex; justify-content: space-between; margin-top: 1px; font: 600 11.5px/1 var(--ec-display); color: var(--lg-text); font-variant-numeric: tabular-nums; }
+
+        #ecLog .ec-log-acts { display: flex; gap: 8px; }
+        #ecLog .ec-log-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+            border: 1px solid rgba(247, 201, 72, 0.6); background: rgba(247, 201, 72, 0.08); color: var(--lg-gold-t); font-size: 12.5px; font-weight: 700; transition: background .18s, color .18s, transform .12s; }
+        #ecLog .ec-log-btn svg { width: 16px; height: 16px; }
+        #ecLog .ec-log-btn:hover:not(:disabled) { background: rgba(247, 201, 72, 0.16); }
+        #ecLog .ec-log-btn:active:not(:disabled) { transform: scale(.97); }
+        #ecLog .ec-log-btn.on, #ecLog .ec-log-btn.on:hover:not(:disabled) { background: var(--lg-gold); color: #0b1020; }
+        #ecLog .ec-log-btn:disabled { opacity: .4; cursor: default; }
+        #ecLog .ec-log-btn.ghost { border-color: var(--lg-line2); background: transparent; color: var(--lg-text); }
+        #ecLog .ec-log-btn.ghost:hover { border-color: var(--lg-gold); background: transparent; }
+        #ecLog .ec-log-btn[hidden] { display: none; }
+        #ecLog .ec-log-sec { display: flex; align-items: center; gap: 10px; margin: 4px 0 -4px; }
+        #ecLog .ec-log-sec span { font: 700 10.5px/1 var(--ec-display); letter-spacing: .14em; text-transform: uppercase; color: var(--lg-gold-t); white-space: nowrap; }
+        #ecLog .ec-log-sec i { flex: 1; height: 1px; background: var(--lg-line); }
+
+        /* one card per van stretch */
+        #ecLog .ec-log-card { position: relative; padding: 13px 12px 10px; border-radius: 14px; border: 1px solid var(--lg-line2); background: var(--lg-tile); cursor: pointer; overflow: hidden; outline: none;
+            transition: border-color .2s, background .2s, box-shadow .25s, transform .2s; animation: ecLogIn .42s var(--ec-ease-out, ease-out) both; animation-delay: calc(var(--d, 0ms) + 150ms); }
+        #ecLog .ec-log-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--van); opacity: .9; }
+        #ecLog .ec-log-card:hover { border-color: color-mix(in srgb, var(--van) 65%, transparent); transform: translateY(-1px); }
+        #ecLog .ec-log-card:focus-visible { box-shadow: 0 0 0 2px var(--lg-gold); }
+        #ecLog .ec-log-card.on { border-color: var(--van); background: color-mix(in srgb, var(--van) 9%, transparent); box-shadow: 0 8px 26px color-mix(in srgb, var(--van) 22%, transparent); }
+        #ecLog .ec-log-ch { display: flex; align-items: center; gap: 10px; }
+        #ecLog .ec-log-chip { flex: none; width: 12px; height: 12px; border-radius: 4px; background: var(--van); box-shadow: 0 0 0 3px color-mix(in srgb, var(--van) 22%, transparent); }
+        #ecLog .ec-log-cn { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 7px; }
+        #ecLog .ec-log-cn b { font: 700 15px/1.2 var(--ec-display); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--lg-text); }
+        #ecLog .ec-log-cn small { font-size: 11.5px; color: var(--lg-muted); white-space: nowrap; }
+        #ecLog .ec-log-ct { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 7px 0 11px; }
+        #ecLog .ec-log-ct span { font-size: 12.5px; color: var(--lg-muted); font-variant-numeric: tabular-nums; }
+        #ecLog .ec-log-ct b { font: 700 16px/1 var(--ec-display); color: var(--lg-text); font-variant-numeric: tabular-nums; }
+        #ecLog .ec-log-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+        #ecLog .ec-log-grid .ec-log-tile { padding: 8px 9px; border-radius: 10px; gap: 2px; }
+        #ecLog .ec-log-grid .ec-log-tv { font-size: 16.5px; }
+        #ecLog .ec-log-grid .ec-log-tl { font-size: 9.5px; }
+        #ecLog .ec-log-stops { margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--lg-line); }
+        #ecLog .ec-log-sh { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--lg-muted); }
+        #ecLog .ec-log-sh b { color: var(--lg-gold-t); font-family: var(--ec-display); font-size: 12px; }
+        #ecLog .ec-log-sh span { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 11.5px; }
+        #ecLog .ec-log-stops .ec-log-note { margin-top: 6px; }
+        #ecLog .ec-log-stops ol { list-style: none; margin: 7px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+        #ecLog .ec-log-stop { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; padding: 5px 7px 5px 6px; border-radius: 9px; text-align: left; cursor: pointer;
+            border: 1px solid var(--lg-line); background: rgba(255, 255, 255, 0.02); color: var(--lg-text); font-size: 12.5px; transition: border-color .15s, background .15s; }
+        #ecLog .ec-log-stop:hover { border-color: rgba(247, 201, 72, 0.55); }
+        #ecLog .ec-log-stop.active { border-color: var(--lg-gold); background: rgba(247, 201, 72, 0.12); }
+        #ecLog .ec-log-stop.flash { animation: ecLogFlash 1.4s ease-out 1; }
+        #ecLog .ec-log-sn { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #e74c3c; color: #fff; font: 700 11px/1 var(--ec-display); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
+        #ecLog .ec-log-st { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        #ecLog .ec-log-st small { font-size: 11px; color: var(--lg-gold-t); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #ecLog .ec-log-sd { padding: 3px 9px; border-radius: 99px; border: 1px solid var(--lg-line2); background: rgba(255, 255, 255, 0.05); font: 700 12px/1.2 var(--ec-display); white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--lg-text); }
+        #ecLog .ec-log-stop.sev-5 .ec-log-sd { background: rgba(255, 230, 0, 0.2); border-color: rgba(255, 230, 0, 0.75); color: #fde047; }
+        #ecLog .ec-log-stop.sev-10 .ec-log-sd { background: rgba(255, 150, 0, 0.22); border-color: #ff9f1a; color: #ffb547; }
+        #ecLog .ec-log-stop.sev-25 .ec-log-sd { background: #dc2626; border-color: #ef4444; color: #fff; }
+        #ecLog .ec-log-link.more { display: block; margin: 8px auto 0; }
+        #ecLog .ec-log-cf { display: flex; justify-content: flex-end; margin-top: 9px; }
+        #ecLog .ec-log-show { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--lg-muted); transition: color .18s; }
+        #ecLog .ec-log-show svg { width: 14px; height: 14px; }
+        #ecLog .ec-log-card:hover .ec-log-show { color: var(--lg-text); }
+        #ecLog .ec-log-card.on .ec-log-show { color: var(--lg-gold-t); }
+        #ecLog .ec-log-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 7px; padding: 26px 18px; border-radius: 14px; border: 1px dashed var(--lg-line2); }
+        #ecLog .ec-log-empty svg { width: 36px; height: 36px; color: var(--lg-gold-t); stroke-width: 1.6; margin-bottom: 4px; }
+        #ecLog .ec-log-empty b { font: 700 15.5px/1.2 var(--ec-display); color: var(--lg-text); }
+        #ecLog .ec-log-empty span { font-size: 12.5px; line-height: 1.45; color: var(--lg-muted); }
+
+        /* last 7 days */
+        #ecLog .ec-log-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+        #ecLog .ec-log-wd { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 2px 7px; border-radius: 10px; border: 1px solid var(--lg-line); background: transparent; color: var(--lg-text); cursor: pointer; transition: border-color .18s, background .18s; }
+        #ecLog .ec-log-wd:hover { border-color: rgba(247, 201, 72, 0.55); }
+        #ecLog .ec-log-wd.on { border-color: var(--lg-gold); background: rgba(247, 201, 72, 0.1); }
+        #ecLog .ec-log-wv { height: 13px; font: 700 11px/13px var(--ec-display); font-variant-numeric: tabular-nums; }
+        #ecLog .ec-log-wd.off .ec-log-wv { color: var(--lg-muted); }
+        #ecLog .ec-log-wb { display: flex; align-items: flex-end; width: 10px; height: 44px; border-radius: 5px; overflow: hidden; background: rgba(255, 255, 255, 0.06); }
+        #ecLog .ec-log-wb i { display: block; width: 100%; border-radius: 5px; background: linear-gradient(180deg, #ffd85e, #e0a800); transition: height .55s var(--ec-ease-out, ease-out); }
+        #ecLog .ec-log-wd.on .ec-log-wb i { background: linear-gradient(180deg, #fff1b8, #f7c948); box-shadow: 0 0 8px rgba(247, 201, 72, 0.6); }
+        #ecLog .ec-log-wl { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--lg-muted); }
+        #ecLog .ec-log-wl small { font: 700 12.5px/1 var(--ec-display); letter-spacing: 0; color: var(--lg-text); }
+        #ecLog .ec-log-wd.is-skel .ec-log-wb { background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.05) 100%) 0 0 / 160px 100%; animation: ecLogShimmer 1.2s linear infinite; }
+
+        /* the bubble on a stop pin (Google's white bubble, so dark text in both modes) */
+        .ec-log-pop { font-family: Inter, system-ui, sans-serif; padding: 2px 4px 2px 2px; display: flex; flex-direction: column; gap: 3px; min-width: 150px; }
+        .ec-log-pop .ec-log-pop-h { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #334155 !important; }
+        .ec-log-pop .ec-log-pop-h i { width: 9px; height: 9px; border-radius: 3px; background: var(--van); }
+        .ec-log-pop b { font: 700 22px/1.1 'Space Grotesk', Inter, sans-serif; color: #0f172a !important; }
+        .ec-log-pop b.sev-5 { color: #a16207 !important; } .ec-log-pop b.sev-10 { color: #c2410c !important; } .ec-log-pop b.sev-25 { color: #dc2626 !important; }
+        .ec-log-pop span { font-size: 12.5px; color: #334155 !important; font-variant-numeric: tabular-nums; }
+        .ec-log-pop .ec-log-pop-pt { color: #8a6200 !important; font-weight: 700; }
+
+        /* light mode: white column, navy text, gold accents */
+        html:not(.ec-dispatch-frame) body.light-mode.ec-log-on #ecLog:not([hidden]) { --lg-bg: #ffffff; --lg-bg2: #f7f8fb; --lg-line: #e3e7ee; --lg-line2: #cfd6e2; --lg-tile: #ffffff; --lg-text: #0f1f3a; --lg-muted: #5f6b80; --lg-gold-t: #9a6b00; --lg-go: #16a34a; }
+        html body.light-mode #ecLog .ec-log-rail { background: linear-gradient(180deg, #fbfcfe 0%, #ffffff 40%, #f8f9fc 100%); }
+        html body.light-mode #ecLog .ec-log-day { box-shadow: 14px 0 30px rgba(15, 31, 58, 0.12); }
+        html body.light-mode #ecLog .ec-log-dh { background: linear-gradient(180deg, #ffffff, rgba(247, 248, 251, 0.96)); }
+        html body.light-mode #ecLog, html body.light-mode #ecLog * { color: var(--lg-text) !important; }
+        html body.light-mode #ecLog .ec-log-title, html body.light-mode #ecLog .ec-log-title *, html body.light-mode #ecLog .ec-log-sec span, html body.light-mode #ecLog .ec-log-link, html body.light-mode #ecLog .ec-log-sh b,
+        html body.light-mode #ecLog .ec-log-st small, html body.light-mode #ecLog .ec-log-card.on .ec-log-show { color: var(--lg-gold-t) !important; }
+        html body.light-mode #ecLog .ec-log-date small, html body.light-mode #ecLog .ec-log-sub, html body.light-mode #ecLog .ec-log-pt small, html body.light-mode #ecLog .ec-log-off,
+        html body.light-mode #ecLog .ec-log-div, html body.light-mode #ecLog .ec-log-dd, html body.light-mode #ecLog .ec-log-tl, html body.light-mode #ecLog .ec-log-tile small,
+        html body.light-mode #ecLog .ec-log-tl-ticks span, html body.light-mode #ecLog .ec-log-ct span, html body.light-mode #ecLog .ec-log-cn small, html body.light-mode #ecLog .ec-log-sh,
+        html body.light-mode #ecLog .ec-log-show, html body.light-mode #ecLog .ec-log-wl, html body.light-mode #ecLog .ec-log-note, html body.light-mode #ecLog .ec-log-empty span,
+        html body.light-mode #ecLog .ec-log-wd.off .ec-log-wv { color: var(--lg-muted) !important; }
+        html body.light-mode #ecLog .ec-log-sub b, html body.light-mode #ecLog .ec-log-num, html body.light-mode #ecLog .ec-log-wl small { color: var(--lg-text) !important; }
+        html body.light-mode #ecLog .ec-log-oncl, html body.light-mode #ecLog .ec-log-hero .ec-log-tile.live .ec-log-tl::after { color: var(--lg-go) !important; }
+        html body.light-mode #ecLog .ec-log-av { color: #0f1f3a !important; background: color-mix(in srgb, var(--van, #f7c948) 20%, #ffffff); }
+        html body.light-mode #ecLog .is-skel .ec-log-av, html body.light-mode #ecLog .is-skel b, html body.light-mode #ecLog .is-skel small, html body.light-mode #ecLog .ec-log-skel,
+        html body.light-mode #ecLog .ec-log-wd.is-skel .ec-log-wb { background: linear-gradient(90deg, #eef1f6 0, #dfe4ec 50%, #eef1f6 100%) 0 0 / 160px 100% !important; color: transparent !important; }
+        html body.light-mode #ecLog .ec-log-arrow, html body.light-mode #ecLog .ec-log-date, html body.light-mode #ecLog .ec-log-x { background: #ffffff !important; border: 1px solid var(--lg-line2) !important; }
+        html body.light-mode #ecLog .ec-log-arrow:hover:not(:disabled), html body.light-mode #ecLog .ec-log-date:hover, html body.light-mode #ecLog .ec-log-x:hover { border-color: #d9a400 !important; background: #fff8e1 !important; }
+        html body.light-mode #ecLog.is-past .ec-log-date { border-color: #e0b000 !important; background: #fffaeb !important; }
+        html body.light-mode #ecLog .ec-log-link { background: none !important; border: 0 !important; }
+        html body.light-mode #ecLog .ec-log-p { background: transparent !important; border: 1px solid transparent !important; }
+        html body.light-mode #ecLog .ec-log-p:hover { background: #f3f5f9 !important; border-color: var(--lg-line) !important; }
+        html body.light-mode #ecLog .ec-log-p.is-sel { background: linear-gradient(90deg, #fff4cc, #fffbea) !important; border-color: #e0b000 !important; }
+        html body.light-mode #ecLog .ec-log-p.is-live .ec-log-av::after, html body.light-mode #ecLog .ec-log-dots i { border-color: #ffffff; }
+        html body.light-mode #ecLog .ec-log-tile { box-shadow: 0 1px 2px rgba(15, 31, 58, 0.05); }
+        html body.light-mode #ecLog .ec-log-hero .ec-log-tile:first-child { border-color: #e7c35a; background: linear-gradient(160deg, #fff8dd, #ffffff); }
+        html body.light-mode #ecLog .ec-log-tile.warn .ec-log-tv, html body.light-mode #ecLog .ec-log-tile.sev-10 .ec-log-tv { color: #c2410c !important; }
+        html body.light-mode #ecLog .ec-log-tile.fast .ec-log-tv, html body.light-mode #ecLog .ec-log-tile.sev-25 .ec-log-tv { color: #dc2626 !important; }
+        html body.light-mode #ecLog .ec-log-tile.sev-5 .ec-log-tv { color: #a16207 !important; }
+        html body.light-mode #ecLog .ec-log-tl-bar { background: #eef1f6; }
+        html body.light-mode #ecLog .ec-log-tl-clock { background: repeating-linear-gradient(135deg, rgba(15, 31, 58, 0.12) 0 4px, transparent 4px 8px); }
+        html body.light-mode #ecLog .ec-log-tl-seg { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15) inset; }
+        html body.light-mode #ecLog .ec-log-tl-seg.on { box-shadow: 0 0 0 2px #0f1f3a inset, 0 0 10px var(--van); }
+        html body.light-mode #ecLog .ec-log-btn { background: #fff8e1 !important; border: 1px solid #e0b000 !important; color: #7a5500 !important; }
+        html body.light-mode #ecLog .ec-log-btn * { color: #7a5500 !important; }
+        html body.light-mode #ecLog .ec-log-btn.on { background: #f7c948 !important; border-color: #d9a400 !important; }
+        html body.light-mode #ecLog .ec-log-btn.on, html body.light-mode #ecLog .ec-log-btn.on * { color: #1a1300 !important; }
+        html body.light-mode #ecLog .ec-log-btn.ghost { background: #fff !important; border-color: var(--lg-line2) !important; }
+        html body.light-mode #ecLog .ec-log-btn.ghost, html body.light-mode #ecLog .ec-log-btn.ghost * { color: var(--lg-text) !important; }
+        html body.light-mode #ecLog .ec-log-card { box-shadow: 0 1px 3px rgba(15, 31, 58, 0.06); }
+        html body.light-mode #ecLog .ec-log-card.on { background: color-mix(in srgb, var(--van) 7%, #ffffff); box-shadow: 0 8px 24px color-mix(in srgb, var(--van) 20%, transparent); }
+        html body.light-mode #ecLog .ec-log-stop { background: #ffffff !important; border: 1px solid var(--lg-line) !important; }
+        html body.light-mode #ecLog .ec-log-stop:hover { border-color: #e0b000 !important; }
+        html body.light-mode #ecLog .ec-log-stop.active { background: #fff6d6 !important; border-color: #d9a400 !important; }
+        html body.light-mode #ecLog .ec-log-sn, html body.light-mode #ecLog .ec-log-sn * { color: #fff !important; }
+        html body.light-mode #ecLog .ec-log-sd { background: #f3f5f9; border-color: var(--lg-line2); }
+        html body.light-mode #ecLog .ec-log-stop.sev-5 .ec-log-sd { background: rgba(255, 220, 0, 0.35); border-color: #e0b000; color: #6b4e00 !important; }
+        html body.light-mode #ecLog .ec-log-stop.sev-10 .ec-log-sd { background: rgba(255, 150, 0, 0.3); border-color: #f08c00; color: #8a3b00 !important; }
+        html body.light-mode #ecLog .ec-log-stop.sev-25 .ec-log-sd { background: #dc2626; border-color: #b91c1c; color: #fff !important; }
+        html body.light-mode #ecLog .ec-log-tag.today, html body.light-mode #ecLog .ec-log-tag.live { color: #15803d !important; background: #ecfdf3; border-color: #86d9a8; }
+        html body.light-mode #ecLog .ec-log-tag.past { color: #8a6200 !important; background: #fff8e1; border-color: #e7c35a; }
+        html body.light-mode #ecLog .ec-log-wd { background: #fff !important; border: 1px solid var(--lg-line) !important; }
+        html body.light-mode #ecLog .ec-log-wd:hover { border-color: #e0b000 !important; }
+        html body.light-mode #ecLog .ec-log-wd.on { background: #fff6d6 !important; border-color: #d9a400 !important; }
+        html body.light-mode #ecLog .ec-log-wb { background: #eef1f6; }
+        html body.light-mode #ecLog .ec-log-note.err { color: #b91c1c !important; }
+        html body.light-mode #ecLog .ec-log-empty svg { color: #b58300 !important; }
+        @media (prefers-reduced-motion: reduce) {
+            #ecLog, #ecLog *, #ecLog *::after { animation: none !important; transition: none !important; }
+        }
     </style>
 </head>
 <body>
@@ -8085,6 +8372,23 @@
         </div>
 
         <div class="app-grid">
+            <!-- Driver Log: computers only, Justin / Desirae / Celeste / Gil (see DRIVER LOG in the script) -->
+            <aside id="ecLog" class="ec-log" aria-label="Driver Log" hidden>
+                <div class="ec-log-rail">
+                    <div class="ec-log-head">
+                        <div class="ec-log-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Driver Log</span></div>
+                        <div class="ec-log-daybar">
+                            <button type="button" class="ec-log-arrow" data-act="prev" aria-label="Day before" title="Day before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+                            <button type="button" class="ec-log-date" data-act="date" title="Pick a day"><span id="ecLogDateMain">Today</span><small id="ecLogDateSub"></small></button>
+                            <button type="button" class="ec-log-arrow" id="ecLogNext" data-act="next" aria-label="Day after" title="Day after"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+                            <input type="date" id="ecLogDateInput" class="ec-log-date-input" tabindex="-1" aria-label="Pick a day">
+                        </div>
+                        <div class="ec-log-sub"><span id="ecLogCount"></span><button type="button" class="ec-log-link" id="ecLogTodayBtn" data-act="today" hidden>Back to today</button></div>
+                    </div>
+                    <div class="ec-log-list" id="ecLogList"></div>
+                </div>
+                <section class="ec-log-day" id="ecLogDay" aria-label="Driver's day" hidden></section>
+            </aside>
             <div class="map-wrapper" id="mainMapWrapper">
                 <div id="dispatch-map"></div>
                 <!-- Address search: Google suggestions as you type; pick one -> the map zooms there, a red pin marks it and
@@ -10084,6 +10388,7 @@
             } else {
                 ecWarmStop();
                 ecGateSeq++;
+                if (typeof ecLogOff === 'function') ecLogOff();
                 currentUserId = null;
                 isAdminUser = false;
                 ecShowLogin();
@@ -11708,6 +12013,29 @@
             });
         })();
 
+        // Stops in a GPS track: the van stayed within 5 m of the last point for STOP_DETECTION_THRESHOLD seconds or more.
+        // [{ lat, lng, startTime, endTime, duration (s) }]. Show Track and the Driver Log use the same rule.
+        function ecDetectStops(rawTrack) {
+            const out = [];
+            let st = null;
+            for (let i = 1; i < rawTrack.length; i++) {
+                const prev = rawTrack[i - 1], curr = rawTrack[i];
+                if (haversineDistance(prev.lat, prev.lng, curr.lat, curr.lng) < 5) {
+                    if (!st) st = { startTime: prev.timestamp, lat: prev.lat, lng: prev.lng };
+                } else if (st) {
+                    const duration = (prev.timestamp - st.startTime) / 1000;
+                    if (duration >= STOP_DETECTION_THRESHOLD) out.push({ lat: st.lat, lng: st.lng, startTime: st.startTime, endTime: prev.timestamp, duration: duration });
+                    st = null;
+                }
+            }
+            if (st && rawTrack.length) {
+                const last = rawTrack[rawTrack.length - 1];
+                const duration = (last.timestamp - st.startTime) / 1000;
+                if (duration >= STOP_DETECTION_THRESHOLD) out.push({ lat: st.lat, lng: st.lng, startTime: st.startTime, endTime: last.timestamp, duration: duration });
+            }
+            return out;
+        }
+
         // ===== HISTORICAL TRACK FUNCTIONS =====
         async function loadHistoricalTrack() {
             if (!activeModalDriverId) return;
@@ -11766,43 +12094,7 @@
                 try { ecRtCacheTrack(activeModalDriverId, rawTrack); } catch (rtErr) { console.warn('Route time calc failed:', rtErr); }
 
                 // ---- DETECT STOPS ON RAW TRACK ----
-                const tempStopEvents = [];
-                let tempStopState = null;
-                for (let i = 1; i < rawTrack.length; i++) {
-                    const prev = rawTrack[i-1];
-                    const curr = rawTrack[i];
-                    const dist = haversineDistance(prev.lat, prev.lng, curr.lat, curr.lng);
-                    if (dist < 5) {
-                        if (!tempStopState) tempStopState = { startTime: prev.timestamp, lat: prev.lat, lng: prev.lng };
-                    } else {
-                        if (tempStopState) {
-                            const duration = (prev.timestamp - tempStopState.startTime) / 1000;
-                            if (duration >= STOP_DETECTION_THRESHOLD) {
-                                tempStopEvents.push({
-                                    lat: tempStopState.lat,
-                                    lng: tempStopState.lng,
-                                    startTime: tempStopState.startTime,
-                                    endTime: prev.timestamp,
-                                    duration: duration
-                                });
-                            }
-                            tempStopState = null;
-                        }
-                    }
-                }
-                if (tempStopState) {
-                    const last = rawTrack[rawTrack.length - 1];
-                    const duration = (last.timestamp - tempStopState.startTime) / 1000;
-                    if (duration >= STOP_DETECTION_THRESHOLD) {
-                        tempStopEvents.push({
-                            lat: tempStopState.lat,
-                            lng: tempStopState.lng,
-                            startTime: tempStopState.startTime,
-                            endTime: last.timestamp,
-                            duration: duration
-                        });
-                    }
-                }
+                const tempStopEvents = ecDetectStops(rawTrack);
 
                 // Use the combined simplification (decimate + DP) instead of pure DP
                 let track = rawTrack;
@@ -17909,7 +18201,7 @@
 
         function ecDockMaxW() {
             const grid = document.querySelector('#app .app-grid');
-            const gw = grid ? grid.clientWidth : window.innerWidth;
+            const gw = (grid ? grid.clientWidth : window.innerWidth) - ecLogWidth(); // the Driver Log column takes its share
             return Math.max(EC_DOCK_MIN_W, gw - 12 - EC_DOCK_RIGHT_ROOM);
         }
         // Width in px -> width that is really used + buttons per line
@@ -19324,6 +19616,615 @@
             }, true);
         }
 
+        // ===== DRIVER LOG (Justin, 2026-12-30) =====
+        // Computers only (the same 1200 x 560 layout as the floating driver cards), RouteWatcher on its own (not inside
+        // Dispatch's Map tab), and only for Justin, Desirae, Celeste and Gil. A slim column on the left of the map lists
+        // everyone in the Time Clock, with a day picker (today by default) and one line under each name: how many vans
+        // they drove that day and how long they were on the clock. Nobody is greyed out; a day with no shift says so.
+        // Tapping a name opens that person's day beside the list: time on the clock, a timeline of the vans they had,
+        // and one card per van stretch with its own summary (km, driving, stopped, stops, longest stop, top speed) and
+        // its stops (how long each one was, coloured like Show Track: 5+ yellow, 10+ orange, 25+ red), plus their last
+        // 7 days. Tapping a van card draws that stretch's track and numbered stops on the main map.
+        // Reads: the same Time Clock reads as "Drove this van" (ecWhoShifts: admins and Gil), and one GPS history call
+        // per van stretch (the pajApi function Show Track uses; no Google calls), kept so going back to a person is
+        // instant. The map stays live underneath; nothing is written anywhere.
+        const EC_LOG_EMAILS = ['justin@ec.com', 'desirae@ec.com', 'celeste@ec.com', 'gil@ec.com'];
+        const EC_LOG_MQ = window.matchMedia('(min-width: 1200px) and (min-height: 560px)');
+        const EC_LOG_STOPS_SHOWN = 6; // stops listed per van before "Show all"
+        const ecLog = { on: false, people: [], day: null, sel: null, seq: 0, data: null, byEk: {}, tracks: {}, drawn: null, want: null,
+            layers: { lines: [], marks: [], info: null }, week: {}, timer: null, openStops: {}, bound: false };
+
+        function ecLogAllowed() {
+            const u = auth.currentUser;
+            const email = String((u && u.email) || '').trim().toLowerCase();
+            return EC_LOG_EMAILS.includes(email) && !ecInDispatchFrame();
+        }
+        function ecLogToday() { return ecDayBounds(ecServerNow()).start; }
+        function ecLogDayOf(start) { return { start: start, end: ecDayBounds(start + 12 * 3600000).end }; }
+        function ecLogInitials(name) {
+            const w = String(name || '?').trim().split(/\s+/).filter(Boolean);
+            return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase();
+        }
+        function ecLogDur(ms) {
+            const m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60);
+            return h ? h + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + 'm';
+        }
+        function ecLogStopDur(sec) {
+            const m = Math.round(sec / 60);
+            if (m < 1) return Math.round(sec) + 's';
+            return m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + ' min';
+        }
+        function ecLogSev(sec) { return sec >= 1500 ? 'sev-25' : sec >= 600 ? 'sev-10' : sec >= 300 ? 'sev-5' : ''; }
+        function ecLogVan(gpsId, fallbackName) {
+            const drv = drivers && drivers[gpsId];
+            const nick = (typeof driverNicknames !== 'undefined' && driverNicknames && driverNicknames[gpsId]) || '';
+            return {
+                name: (drv && String(drv.name || '').trim()) || String(fallbackName || '').trim() || 'Vehicle',
+                color: (drv && drv.color) || '#8b93a7',
+                gps: !!(drv && String(drv.deviceId || '').trim()),
+                nick: nick
+            };
+        }
+
+        // Turn on (signed in, allowed, could read the Time Clock). Called once from initApp.
+        async function ecLogInit() {
+            if (ecLog.on || !ecLogAllowed()) return;
+            const box = document.getElementById('ecLog');
+            if (!box) return;
+            let people = null;
+            try { people = await ecShiftLoadPeople(); } catch (e) { people = null; }
+            if (!people || !people.length || !ecLogAllowed()) return; // can't read the Time Clock: no Driver Log
+            people.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+            ecLog.people = people;
+            ecLog.on = true;
+            ecLog.needDrivers = !Object.keys(drivers || {}).length;
+            ecLog.day = ecLogToday();
+            ecLogBind();
+            box.hidden = false;
+            document.body.classList.add('ec-log-on');
+            ecLogLayoutChanged();
+            ecLogRenderDayBar();
+            ecLogRenderList(true);
+            ecLogLoadDay();
+            // Today's numbers keep up: times every 30 s from what was read, a fresh read every 2 minutes
+            ecLog.timer = setInterval(() => {
+                if (document.hidden || !ecLog.on) return;
+                if (ecLog.day !== ecLogToday() && ecLog.wasToday) { ecLog.day = ecLogToday(); ecLogRenderDayBar(); ecLogLoadDay(); return; }
+                if (ecLog.day !== ecLogToday()) return;
+                ecLog.tick = (ecLog.tick || 0) + 1;
+                if (ecLog.tick % 4 === 0) ecLogLoadDay(true); else ecLogRebuild(true);
+            }, 30000);
+        }
+        // The column takes room from the map: the floating driver cards move over and the map is told its new size
+        function ecLogLayoutChanged() {
+            // everything that places itself on window resize (driver cards, tool boxes, lists) places itself again
+            const again = () => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} };
+            again();
+            setTimeout(again, 340); // after the column's slide
+        }
+        function ecLogWidth() {
+            try { // (the driver cards ask before this part of the script has run)
+                const box = document.getElementById('ecLog');
+                if (!ecLog.on || !box || !EC_LOG_MQ.matches) return 0;
+                return Math.round(box.getBoundingClientRect().width);
+            } catch (e) { return 0; }
+        }
+
+        // ---- the day picker ----
+        function ecLogRenderDayBar() {
+            const main = document.getElementById('ecLogDateMain'), sub = document.getElementById('ecLogDateSub');
+            const input = document.getElementById('ecLogDateInput'), next = document.getElementById('ecLogNext');
+            const today = ecLogToday(), diff = Math.round((ecLog.day - today) / 86400000);
+            ecLog.wasToday = diff === 0;
+            if (main) main.textContent = diff === 0 ? 'Today' : diff === -1 ? 'Yesterday' : ecFormat(ecLog.day + 43200000, { weekday: 'long' });
+            if (sub) sub.textContent = ecFormat(ecLog.day + 43200000, { weekday: 'short', month: 'short', day: 'numeric', year: diff < -300 ? 'numeric' : undefined });
+            if (next) next.disabled = diff >= 0;
+            const box = document.getElementById('ecLog');
+            if (box) box.classList.toggle('is-past', diff < 0);
+            const todayBtn = document.getElementById('ecLogTodayBtn');
+            if (todayBtn) todayBtn.hidden = diff === 0;
+            if (input) {
+                const z = ecWall(ecLog.day + 43200000), t = ecWall(today + 43200000);
+                const ymd = w => w.y + '-' + String(w.m).padStart(2, '0') + '-' + String(w.d).padStart(2, '0');
+                input.value = ymd(z);
+                input.max = ymd(t);
+            }
+        }
+        function ecLogSetDay(start) {
+            start = Math.min(ecDayBounds(start).start, ecLogToday()); // any time on the day; never after today
+            if (start === ecLog.day) return;
+            ecLog.day = start;
+            ecLogClearMap();
+            ecLog.openStops = {};
+            ecLogRenderDayBar();
+            ecLogLoadDay();
+        }
+        function ecLogStep(n) { ecLogSetDay(ecLog.day + n * 86400000 + 43200000); }
+        function ecLogPickDate(value) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
+            if (m) ecLogSetDay(ecFromWall(+m[1], +m[2], +m[3], 12, 0));
+        }
+
+        // ---- reading and building a day ----
+        async function ecLogLoadDay(quiet) {
+            const seq = ++ecLog.seq, day = ecLogDayOf(ecLog.day);
+            const box = document.getElementById('ecLog');
+            if (!quiet && box) box.classList.add('is-loading');
+            let data = null;
+            try { data = await ecWhoDayShifts(day, ecLog.people); } catch (e) { data = null; }
+            if (seq !== ecLog.seq) return;
+            if (box) box.classList.remove('is-loading');
+            ecLog.data = data;
+            ecLog.failed = data === null;
+            ecLogRebuild(quiet);
+        }
+        function ecLogRebuild(quiet) {
+            const day = ecLogDayOf(ecLog.day), byEk = {};
+            ecLog.people.forEach(p => { byEk[p.ek] = ecLogPersonDay(p.ek, (ecLog.data || []).filter(r => r.ek === p.ek).map(r => r.shift), day); });
+            ecLog.byEk = byEk;
+            ecLogRenderList(false, quiet);
+            if (ecLog.sel) ecLogRenderDetail(quiet);
+        }
+        // One person on one day: their shifts, time on the clock, and each stretch they had a vehicle (clipped to the day)
+        function ecLogPersonDay(ek, shifts, day) {
+            const nowMs = ecServerNow();
+            const out = { ek: ek, shifts: [], clockMs: 0, spans: [], gaps: [], live: false, first: null, last: null, vans: 0 };
+            shifts.slice().sort((a, b) => a.in - b.in).forEach(sh => {
+                const outAt = ecWhoCountedOut(sh), live = outAt === null;
+                const a = Math.max(sh.in, day.start), b = Math.min(live ? nowMs : outAt, day.end);
+                if (b <= a) return;
+                out.shifts.push({ from: a, to: b, live: live && b >= nowMs - 60000, inAt: sh.in, outAt: outAt });
+                out.clockMs += b - a;
+                if (live) out.live = true;
+                out.first = out.first === null ? a : Math.min(out.first, a);
+                out.last = out.last === null ? b : Math.max(out.last, b);
+                // every vehicle this shift touched
+                const ids = new Set();
+                if (sh.vehicleId) ids.add(sh.vehicleId);
+                const names = {};
+                Object.values(sh.vans && typeof sh.vans === 'object' ? sh.vans : {}).forEach(v => {
+                    if (v && v.vehicleId) { ids.add(v.vehicleId); if (v.vehicleName) names[v.vehicleId] = v.vehicleName; }
+                });
+                if (sh.vehicleId && sh.vehicleName) names[sh.vehicleId] = sh.vehicleName;
+                ids.forEach(id => ecWhoShiftSpans(sh, id, nowMs).forEach(sp => {
+                    const f = Math.max(sp.from, day.start), t = Math.min(sp.to, day.end);
+                    if (t <= f || (!sp.live && t - f < 60000)) return; // a tap on the wrong van, fixed straight away
+                    const van = ecLogVan(id, names[id]);
+                    out.spans.push({ gpsId: id, from: f, to: t, live: sp.live, cutStart: sp.from < day.start, cutEnd: sp.to > day.end, name: van.name, color: van.color, gps: van.gps });
+                }));
+            });
+            out.spans.sort((a, b) => a.from - b.from);
+            out.vans = new Set(out.spans.map(s => s.gpsId)).size;
+            return out;
+        }
+
+        // ---- the list of names ----
+        function ecLogLine(pd) {
+            if (!pd || !pd.shifts.length) return '<span class="ec-log-off">No shift</span>';
+            const vans = pd.vans ? pd.vans + (pd.vans === 1 ? ' van' : ' vans') : 'No van';
+            return (pd.live ? '<i class="ec-log-live" aria-hidden="true"></i>' : '') + '<span>' + vans + '</span><span class="ec-log-sep">·</span><span class="ec-log-num">' + ecLogDur(pd.clockMs) + '</span>';
+        }
+        function ecLogRenderList(skeleton, quiet) {
+            const list = document.getElementById('ecLogList'), count = document.getElementById('ecLogCount');
+            if (!list) return;
+            if (skeleton) {
+                list.innerHTML = ecLog.people.map(() => '<div class="ec-log-p is-skel"><span class="ec-log-av"></span><span class="ec-log-pt"><b></b><small></small></span></div>').join('');
+                return;
+            }
+            const worked = [], rest = [];
+            ecLog.people.forEach(p => { const pd = ecLog.byEk[p.ek]; (pd && pd.shifts.length ? worked : rest).push(p); });
+            const row = (p, i) => {
+                const pd = ecLog.byEk[p.ek];
+                const dots = pd && pd.spans.length ? '<span class="ec-log-dots">' + Array.from(new Map(pd.spans.map(s => [s.gpsId, s.color])).values()).slice(0, 4)
+                    .map(c => '<i style="background:' + ecEsc(c) + '"></i>').join('') + '</span>' : '';
+                const color = pd && pd.spans.length ? pd.spans[pd.spans.length - 1].color : '';
+                return '<button type="button" class="ec-log-p' + (ecLog.sel === p.ek ? ' is-sel' : '') + (pd && pd.live ? ' is-live' : '') + '" data-ek="' + ecEsc(p.ek) + '" style="--i:' + i + (color ? ';--van:' + ecEsc(color) : '') + '">' +
+                    '<span class="ec-log-av">' + ecEsc(ecLogInitials(p.name)) + '</span>' +
+                    '<span class="ec-log-pt"><b>' + ecEsc(p.name) + '</b><small>' + ecLogLine(pd) + '</small></span>' + dots + '</button>';
+            };
+            let html = '';
+            if (ecLog.failed) html += '<div class="ec-log-note">Couldn\'t read the Time Clock for this day. <button type="button" class="ec-log-link" data-act="retry">Try again</button></div>';
+            html += worked.map(row).join('');
+            if (rest.length) html += '<div class="ec-log-div"><span>No shift this day</span></div>' + rest.map((p, i) => row(p, worked.length + i)).join('');
+            const scroll = list.scrollTop;
+            list.innerHTML = html;
+            list.classList.toggle('no-anim', !!quiet);
+            list.scrollTop = scroll;
+            if (count) count.innerHTML = ecLog.failed ? '' : '<b>' + worked.length + '</b> of ' + ecLog.people.length + ' worked' +
+                (worked.some(p => ecLog.byEk[p.ek].live) ? ' · <span class="ec-log-oncl"><i class="ec-log-live" aria-hidden="true"></i>' + worked.filter(p => ecLog.byEk[p.ek].live).length + ' on the clock</span>' : '');
+        }
+
+        // ---- one person's day ----
+        function ecLogName(ek) { const p = ecLog.people.find(x => x.ek === ek); return p ? p.name : ecTcDisplayName(null, ek); }
+        function ecLogOpen(ek) {
+            if (!ecLog.on) return;
+            if (ecLog.sel === ek) { ecLogClose(); return; }
+            ecLogClearMap();
+            ecLog.sel = ek;
+            ecLog.openStops = {};
+            document.body.classList.add('ec-log-open');
+            const det = document.getElementById('ecLogDay');
+            if (det) { det.hidden = false; det.classList.remove('in'); void det.offsetWidth; det.classList.add('in'); det.scrollTop = 0; }
+            document.querySelectorAll('#ecLogList .ec-log-p').forEach(b => b.classList.toggle('is-sel', b.dataset.ek === ek));
+            ecLogRenderDetail(false);
+            ecLogLayoutChanged();
+        }
+        function ecLogClose() {
+            ecLogClearMap();
+            ecLog.sel = null;
+            document.body.classList.remove('ec-log-open');
+            const det = document.getElementById('ecLogDay');
+            if (det) { det.hidden = true; det.innerHTML = ''; }
+            document.querySelectorAll('#ecLogList .ec-log-p.is-sel').forEach(b => b.classList.remove('is-sel'));
+            ecLogLayoutChanged();
+        }
+        function ecLogTrackKey(sp) { return sp.gpsId + '|' + sp.from + '|' + (sp.live ? 'live' : sp.to); }
+        function ecLogTrack(sp) { return ecLog.tracks[ecLogTrackKey(sp)] || null; }
+        function ecLogStats(t) {
+            const raw = t.raw, stops = t.stops;
+            let dist = 0;
+            const pts = decimatePoints(raw, TRACK_FILTER_DISTANCE); // the same km as Show Track and its Day summary
+            for (let i = 1; i < pts.length; i++) dist += haversineDistance(pts[i - 1].lat, pts[i - 1].lng, pts[i].lat, pts[i].lng);
+            const span = raw.length > 1 ? raw[raw.length - 1].timestamp - raw[0].timestamp : 0;
+            const stopped = stops.reduce((a, e) => a + e.duration * 1000, 0);
+            let longest = null, top = null;
+            stops.forEach(e => { if (!longest || e.duration > longest.duration) longest = e; });
+            raw.forEach(p => { if (p.speed !== null && p.speed !== undefined && isFinite(p.speed) && (!top || p.speed > top.speed)) top = p; });
+            return { km: dist / 1000, driving: Math.max(0, span - stopped), stopped: stopped, span: span, longest: longest, top: top, stops: stops.length, long: stops.filter(e => e.duration >= 1500).length };
+        }
+        function ecLogTile(label, value, sub, cls) {
+            return '<div class="ec-log-tile' + (cls ? ' ' + cls : '') + '"><span class="ec-log-tl">' + label + '</span><b class="ec-log-tv">' + value + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+        }
+        function ecLogRenderDetail(quiet) {
+            const det = document.getElementById('ecLogDay');
+            if (!det || !ecLog.sel) return;
+            const ek = ecLog.sel, name = ecLogName(ek), pd = ecLog.byEk[ek] || ecLogPersonDay(ek, [], ecLogDayOf(ecLog.day));
+            const today = ecLogToday(), diff = Math.round((ecLog.day - today) / 86400000);
+            const dayText = ecFormat(ecLog.day + 43200000, { weekday: 'long', month: 'short', day: 'numeric' });
+            const tag = diff === 0 ? '<span class="ec-log-tag today">Today</span>' : '<span class="ec-log-tag past">' + (diff === -1 ? 'Yesterday' : (-diff) + ' days ago') + '</span>';
+            const color = pd.spans.length ? pd.spans[pd.spans.length - 1].color : '';
+            let html = '<div class="ec-log-dh"><span class="ec-log-av big"' + (color ? ' style="--van:' + ecEsc(color) + '"' : '') + '>' + ecEsc(ecLogInitials(name)) + '</span>' +
+                '<div class="ec-log-dn"><h3>' + ecEsc(name) + '</h3><div class="ec-log-dd">' + tag + '<span>' + ecEsc(dayText) + '</span></div></div>' +
+                '<button type="button" class="ec-x-btn ec-log-x" data-act="close" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+            html += '<div class="ec-log-body">';
+            if (!pd.shifts.length) {
+                html += '<div class="ec-log-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>No shift on ' + ecEsc(ecFormat(ecLog.day + 43200000, { weekday: 'short', month: 'short', day: 'numeric' })) + '</b>' +
+                    '<span>' + ecEsc(name.split(/\s+/)[0]) + ' didn\'t punch in this day. Pick another day above, or one of the last 7 days below.</span></div>';
+            } else {
+                // totals for the whole day
+                let km = 0, stops = 0, long = 0, loaded = 0, withGps = 0;
+                pd.spans.forEach(sp => { if (!sp.gps) return; withGps++; const t = ecLogTrack(sp); if (t && t.raw) { const s = ecLogStats(t); km += s.km; stops += s.stops; long += s.long; loaded++; } });
+                const allIn = withGps > 0 && loaded === withGps;
+                const clockSub = pd.shifts.map(s => formatTimestampTo12h(s.from) + ' – ' + (s.live ? 'now' : formatTimestampTo12h(s.to))).join(', ');
+                html += '<div class="ec-log-hero">' +
+                    ecLogTile('On the clock', ecLogDur(pd.clockMs), ecEsc(clockSub), pd.live ? 'live' : '') +
+                    ecLogTile('Vans', String(pd.vans), pd.spans.length + (pd.spans.length === 1 ? ' stretch' : ' stretches')) +
+                    ecLogTile('Distance', withGps ? (allIn ? km.toFixed(km < 10 ? 1 : 0) + ' km' : '<span class="ec-log-skel"></span>') : '—', withGps ? (allIn ? (km / 1.609).toFixed(1) + ' mi' : 'Reading GPS…') : 'no GPS') +
+                    ecLogTile('Stops', withGps ? (allIn ? String(stops) : '<span class="ec-log-skel"></span>') : '—', allIn ? (long ? long + ' over 25 min' : 'none over 25 min') : '', allIn && long ? 'warn' : '') +
+                    '</div>';
+                html += ecLogTimeline(pd);
+                html += '<div class="ec-log-acts"><button type="button" class="ec-log-btn' + (ecLog.drawn === 'all' ? ' on' : '') + '" data-act="all"' + (withGps ? '' : ' disabled') + '>' +
+                    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Whole day on the map</button>' +
+                    '<button type="button" class="ec-log-btn ghost" data-act="clear"' + (ecLog.drawn !== null ? '' : ' hidden') + '>Clear map</button></div>';
+                html += '<div class="ec-log-sec"><span>Vans driven</span><i></i></div>';
+                if (!pd.spans.length) html += '<div class="ec-log-note">On the clock, but not on any vehicle this day.</div>';
+                pd.spans.forEach((sp, i) => { html += ecLogCard(sp, i); });
+            }
+            html += '<div class="ec-log-sec"><span>Last 7 days</span><i></i></div><div class="ec-log-week" id="ecLogWeek">' + ecLogWeekHtml(ek) + '</div>';
+            html += '</div>';
+            const scroll = det.scrollTop;
+            det.innerHTML = html;
+            det.classList.toggle('no-anim', !!quiet);
+            det.scrollTop = scroll;
+            ecLogLoadTracks(pd);
+            ecLogLoadWeek(ek);
+        }
+        // A bar across the day: each van stretch in the van's colour, time with no vehicle hatched, now marked
+        function ecLogTimeline(pd) {
+            const a = pd.first, b = Math.max(pd.last, a + 60000), w = b - a;
+            const pct = x => ((x - a) / w * 100).toFixed(2) + '%';
+            let bar = '';
+            pd.shifts.forEach(s => { bar += '<i class="ec-log-tl-clock" style="left:' + pct(s.from) + ';width:' + pct(a + (s.to - s.from)) + '"></i>'; });
+            pd.spans.forEach((sp, i) => {
+                bar += '<i class="ec-log-tl-seg' + (ecLog.drawn === i ? ' on' : '') + '" data-i="' + i + '" title="' + ecEsc(sp.name + ' · ' + formatTimestampTo12h(sp.from) + ' – ' + (sp.live ? 'now' : formatTimestampTo12h(sp.to))) + '" style="left:' + pct(sp.from) + ';width:' + pct(a + (sp.to - sp.from)) + ';--van:' + ecEsc(sp.color) + ';--d:' + (i * 90) + 'ms"></i>';
+            });
+            // hour ticks
+            let ticks = '';
+            const z = ecWall(a), h0 = ecFromWall(z.y, z.m, z.d, z.hh + 1, 0);
+            const step = w > 10 * 3600000 ? 3 : w > 5 * 3600000 ? 2 : 1;
+            for (let t = h0; t < b; t += 3600000) {
+                const hh = ecWall(t).hh;
+                if (hh % step) continue;
+                ticks += '<span style="left:' + pct(t) + '">' + ((hh % 12) || 12) + (hh < 12 ? 'a' : 'p') + '</span>';
+            }
+            return '<div class="ec-log-tline"><div class="ec-log-tl-bar">' + bar + (pd.live ? '<i class="ec-log-tl-now" style="left:100%"></i>' : '') + '</div>' +
+                '<div class="ec-log-tl-ticks">' + ticks + '</div>' +
+                '<div class="ec-log-tl-ends"><span>' + ecEsc(formatTimestampTo12h(a)) + '</span><span>' + (pd.live ? 'now' : ecEsc(formatTimestampTo12h(b))) + '</span></div></div>';
+        }
+        function ecLogCard(sp, i) {
+            const t = ecLogTrack(sp), drawn = ecLog.drawn === i;
+            const time = (sp.cutStart ? 'from midnight' : formatTimestampTo12h(sp.from)) + ' – ' + (sp.live ? 'now' : sp.cutEnd ? 'midnight' : formatTimestampTo12h(sp.to));
+            const van = ecLogVan(sp.gpsId, sp.name);
+            let html = '<div class="ec-log-card' + (drawn ? ' on' : '') + (sp.live ? ' is-live' : '') + '" data-i="' + i + '" style="--van:' + ecEsc(sp.color) + ';--d:' + (i * 70) + 'ms" role="button" tabindex="0" aria-pressed="' + drawn + '" aria-label="Show ' + ecEsc(sp.name) + ' on the map">' +
+                '<div class="ec-log-ch"><span class="ec-log-chip"></span><div class="ec-log-cn"><b>' + ecEsc(sp.name) + '</b>' + (van.nick ? '<small>' + ecEsc(van.nick) + '</small>' : '') + '</div>' +
+                (sp.live ? '<span class="ec-log-tag live"><i class="ec-log-live" aria-hidden="true"></i>Driving now</span>' : '') + '</div>' +
+                '<div class="ec-log-ct"><span>' + ecEsc(time) + '</span><b>' + ecLogDur(sp.to - sp.from) + '</b></div>';
+            if (!sp.gps) html += '<div class="ec-log-note">No GPS on this vehicle, so there is no track.</div>';
+            else if (!t || (t.loading && !t.raw)) html += '<div class="ec-log-grid">' + ['Distance', 'Driving', 'Stopped', 'Stops', 'Longest stop', 'Top speed'].map(l => ecLogTile(l, '<span class="ec-log-skel"></span>', '')).join('') + '</div>';
+            else if (t.error) html += '<div class="ec-log-note err">Couldn\'t read this van\'s GPS. <button type="button" class="ec-log-link" data-act="retrack" data-i="' + i + '">Try again</button></div>';
+            else if (!t.raw || t.raw.length < 2) html += '<div class="ec-log-note">No GPS points for this stretch.</div>';
+            else {
+                const s = ecLogStats(t);
+                const share = x => s.span ? Math.round(x / s.span * 100) + '%' : '';
+                html += '<div class="ec-log-grid">' +
+                    ecLogTile('Distance', s.km.toFixed(s.km < 10 ? 1 : 0) + ' km', (s.km / 1.609).toFixed(1) + ' mi') +
+                    ecLogTile('Driving', ecLogDur(s.driving), share(s.driving)) +
+                    ecLogTile('Stopped', ecLogDur(s.stopped), share(s.stopped)) +
+                    ecLogTile('Stops', String(s.stops), s.long ? s.long + ' over 25 min' : '', s.long ? 'warn' : '') +
+                    ecLogTile('Longest stop', s.longest ? ecLogStopDur(s.longest.duration) : '—', s.longest ? 'at ' + ecEsc(formatTimestampTo12h(s.longest.startTime)) : '', s.longest ? ecLogSev(s.longest.duration) : '') +
+                    ecLogTile('Top speed', s.top ? Math.round(s.top.speed) + ' km/h' : '—', s.top ? 'at ' + ecEsc(formatTimestampTo12h(s.top.timestamp)) : 'no speed', s.top && s.top.speed >= 100 ? 'fast' : '') +
+                    '</div>';
+                html += ecLogStopsHtml(t.stops, i);
+            }
+            html += '<div class="ec-log-cf"><span class="ec-log-show"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>' + (drawn ? 'On the map' : 'Show on the map') + '</span></div>';
+            return html + '</div>';
+        }
+        function ecLogStopsHtml(stops, i) {
+            if (!stops.length) return '<div class="ec-log-stops"><div class="ec-log-sh">Stops</div><div class="ec-log-note">No stops over ' + Math.round(STOP_DETECTION_THRESHOLD) + ' s.</div></div>';
+            const all = !!ecLog.openStops[i];
+            const total = stops.reduce((a, e) => a + e.duration, 0);
+            let html = '<div class="ec-log-stops"><div class="ec-log-sh">Stops <b>' + stops.length + '</b><span>' + ecLogDur(total * 1000) + ' stopped</span></div><ol>';
+            stops.forEach((e, k) => {
+                if (!all && k >= EC_LOG_STOPS_SHOWN) return;
+                const pt = ecPointAt(e.lat, e.lng);
+                html += '<li><button type="button" class="ec-log-stop ' + ecLogSev(e.duration) + '" data-i="' + i + '" data-k="' + k + '"><span class="ec-log-sn">' + (k + 1) + '</span>' +
+                    '<span class="ec-log-st">' + ecEsc(formatTimestampTo12h(e.startTime)) + ' – ' + ecEsc(formatTimestampTo12h(e.endTime)) + (pt ? '<small>' + ecEsc(pt.name) + '</small>' : '') + '</span>' +
+                    '<span class="ec-log-sd">' + ecLogStopDur(e.duration) + '</span></button></li>';
+            });
+            html += '</ol>';
+            if (stops.length > EC_LOG_STOPS_SHOWN) html += '<button type="button" class="ec-log-link more" data-act="stops" data-i="' + i + '">' + (all ? 'Show fewer' : 'Show all ' + stops.length + ' stops') + '</button>';
+            return html + '</div>';
+        }
+
+        // ---- GPS tracks (one history call per van stretch, kept) ----
+        async function ecLogFetchTrack(sp) {
+            const drv = drivers[sp.gpsId];
+            if (!drv || !drv.deviceId) return { raw: [], stops: [] };
+            const fromUnix = Math.floor(sp.from / 1000), toUnix = Math.ceil((sp.live ? ecServerNow() : sp.to) / 1000);
+            const fh = drv.provider === 'fleethunt';
+            const url = fh
+                ? `${FLEETHUNT_HISTORY_URL}?asset_id=${encodeURIComponent(String(drv.deviceId).trim())}&dateStart=${fromUnix}&dateEnd=${toUnix}`
+                : `${PAJ_API_URL}?action=history&deviceId=${encodeURIComponent(String(drv.deviceId).trim())}&dateStart=${fromUnix}&dateEnd=${toUnix}`;
+            const res = await ecFetchFunction(url);
+            if (!res.ok) throw new Error('GPS history ' + res.status);
+            const data = await res.json();
+            const raw = (data.success || []).slice().sort((a, b) => a.dateunix - b.dateunix).map(p => ({
+                lat: p.lat, lng: p.lng, timestamp: p.dateunix * 1000, heading: p.direction || null, speed: fh ? null : ecSpeedNumber(p.speed)
+            })).filter(p => isFinite(p.lat) && isFinite(p.lng) && isFinite(p.timestamp));
+            return { raw: raw, stops: ecDetectStops(raw) };
+        }
+        async function ecLogLoadTracks(pd) {
+            const ek = ecLog.sel, day = ecLog.day;
+            for (let i = 0; i < pd.spans.length; i++) {
+                const sp = pd.spans[i];
+                if (!sp.gps) continue;
+                const key = ecLogTrackKey(sp), have = ecLog.tracks[key];
+                if (have && (have.loading || (!have.error && (!sp.live || ecServerNow() - have.at < 60000)))) continue;
+                ecLog.tracks[key] = Object.assign({}, have && !have.error ? have : {}, { loading: !(have && have.raw), at: have ? have.at : 0 });
+                let t;
+                try { t = await ecLogFetchTrack(sp); t.at = ecServerNow(); } catch (e) { t = { error: true, at: ecServerNow() }; }
+                ecLog.tracks[key] = t;
+                if (ecLog.sel !== ek || ecLog.day !== day) return;
+                ecLogRenderDetail(true);
+                if (ecLog.want === i || ecLog.drawn === i || ecLog.drawn === 'all' || ecLog.want === 'all') ecLogDraw(ecLog.want !== null ? ecLog.want : ecLog.drawn, true);
+                return; // ecLogRenderDetail started the next one
+            }
+        }
+
+        // ---- the last 7 days (one read per person, kept 2 minutes for today, 10 for older weeks) ----
+        // The 7 days end today while the picked day is one of them, so today is always a tap away; an older day ends them.
+        function ecLogWeekEnd() {
+            const today = ecLogToday();
+            return ecLog.day > today - 6.5 * 86400000 ? today : ecLog.day;
+        }
+        function ecLogWeekHtml(ek) {
+            const end = ecLogWeekEnd(), have = ecLog.week[ek + '|' + end], w = have && 'hours' in have ? have : null;
+            const days = [];
+            for (let n = 6; n >= 0; n--) days.push(ecDayBounds(end - n * 86400000 + 43200000).start);
+            const max = w && w.hours ? Math.max(8 * 3600000, ...Object.values(w.hours)) : 8 * 3600000;
+            return days.map(d => {
+                const ms = w && w.hours ? (w.hours[d] || 0) : 0, vans = w && w.vans ? (w.vans[d] || 0) : 0;
+                const h = w ? Math.max(ms ? 8 : 0, Math.round(ms / max * 100)) : 0;
+                return '<button type="button" class="ec-log-wd' + (d === ecLog.day ? ' on' : '') + (!w ? ' is-skel' : '') + (w && !ms ? ' off' : '') + '" data-day="' + d + '" title="' +
+                    ecEsc(ecFormat(d + 43200000, { weekday: 'long', month: 'short', day: 'numeric' }) + (w ? (ms ? ' · ' + ecLogDur(ms) + ' · ' + vans + (vans === 1 ? ' van' : ' vans') : ' · no shift') : '')) + '">' +
+                    '<span class="ec-log-wv">' + (w ? (ms ? (ms >= 3600000 ? (ms / 3600000).toFixed(1).replace(/\.0$/, '') + 'h' : Math.round(ms / 60000) + 'm') : '–') : '') + '</span>' +
+                    '<span class="ec-log-wb"><i style="height:' + h + '%"></i></span>' +
+                    '<span class="ec-log-wl">' + ecEsc(ecFormat(d + 43200000, { weekday: 'short' }).slice(0, 3)) + '<small>' + ecWall(d + 43200000).d + '</small></span></button>';
+            }).join('');
+        }
+        async function ecLogLoadWeek(ek) {
+            const end = ecLogWeekEnd(), key = ek + '|' + end, have = ecLog.week[key];
+            if (have && (have.loading || ecServerNow() - have.at < (end === ecLogToday() ? 120000 : 600000))) return;
+            ecLog.week[key] = Object.assign({}, have || {}, { loading: true });
+            const first = ecDayBounds(end - 6 * 86400000 + 43200000).start, last = ecLogDayOf(end).end;
+            let list = null;
+            try { list = await ecWhoShiftsRange(ek, first - EC_WHO_LOOKBACK_MS, last); } catch (e) { list = null; }
+            const hours = {}, vans = {};
+            for (let d = first; d <= last; d = ecDayBounds(d + 36 * 3600000).start) {
+                const pd = ecLogPersonDay(ek, list || [], ecLogDayOf(d));
+                hours[d] = pd.clockMs; vans[d] = pd.vans;
+            }
+            ecLog.week[key] = { at: ecServerNow(), hours: list ? hours : null, vans: vans };
+            const el = document.getElementById('ecLogWeek');
+            if (el && ecLog.sel === ek && ecLogWeekEnd() === end) el.innerHTML = ecLogWeekHtml(ek);
+        }
+
+        // ---- drawing on the main map ----
+        function ecLogClearMap() {
+            const L = ecLog.layers;
+            L.lines.forEach(l => l.setMap(null));
+            L.marks.forEach(m => m.setMap(null));
+            L.lines = []; L.marks = [];
+            if (L.info) L.info.close();
+            const was = ecLog.drawn;
+            ecLog.drawn = null; ecLog.want = null;
+            if (was !== null) {
+                document.querySelectorAll('#ecLogDay .ec-log-card.on, #ecLogDay .ec-log-tl-seg.on, #ecLogDay .ec-log-btn.on').forEach(el => el.classList.remove('on'));
+                document.querySelectorAll('#ecLogDay .ec-log-card').forEach(el => el.setAttribute('aria-pressed', 'false'));
+                document.querySelectorAll('#ecLogDay .ec-log-show').forEach(el => { el.lastChild.textContent = 'Show on the map'; });
+                const clr = document.querySelector('#ecLogDay [data-act="clear"]');
+                if (clr) clr.hidden = true;
+            }
+        }
+        function ecLogStopIcon(n, color, small) {
+            return {
+                path: small ? google.maps.SymbolPath.CIRCLE : 'M 0,-15 L 10,-5 L 10,5 L 0,15 L -10,5 L -10,-5 Z',
+                fillColor: color || '#e74c3c', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2, scale: small ? 6 : 1.25, labelOrigin: new google.maps.Point(0, 0)
+            };
+        }
+        function ecLogEndIcon(color, start) {
+            return { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: start ? '#ffffff' : color, fillOpacity: 1, strokeColor: start ? color : '#ffffff', strokeWeight: 3 };
+        }
+        // which = a stretch's index (its speed-coloured track + numbered stops) or 'all' (every stretch in its van's colour,
+        // stops of 5 min or more as dots). quiet = redraw after a track came in (no new zoom when it was already drawn).
+        function ecLogDraw(which, quiet) {
+            const pd = ecLog.byEk[ecLog.sel];
+            if (!pd || !map || !window.google) return;
+            const wasSame = ecLog.drawn === which;
+            const list = which === 'all' ? pd.spans.map((sp, i) => ({ sp: sp, i: i })).filter(x => x.sp.gps) : [{ sp: pd.spans[which], i: which }];
+            if (!list.length || !list[0].sp) return;
+            ecLogClearMap();
+            ecLog.drawn = which;
+            const L = ecLog.layers;
+            if (!L.info) L.info = new google.maps.InfoWindow();
+            const bounds = new google.maps.LatLngBounds();
+            let n = 0, waiting = false;
+            list.forEach(({ sp, i }) => {
+                const t = ecLogTrack(sp);
+                if (!t || !t.raw) { waiting = true; return; }
+                if (t.raw.length < 2) return;
+                t.raw.forEach(p => { bounds.extend(p); n++; });
+                const path = simplifyTrack(t.raw, 25).map(p => ({ lat: p.lat, lng: p.lng }));
+                // a dark edge under the line so it reads on any map
+                L.lines.push(new google.maps.Polyline({ path: path, map: map, strokeColor: '#0b1020', strokeOpacity: 0.55, strokeWeight: 9, zIndex: 3, clickable: false }));
+                if (which !== 'all' && ecTrackHasSpeed(t.raw)) ecDrawSpeedTrack(map, t.raw, L.info).forEach(l => L.lines.push(l));
+                else L.lines.push(new google.maps.Polyline({ path: path, map: map, strokeColor: sp.color, strokeOpacity: 0.95, strokeWeight: 5, zIndex: 4,
+                    icons: [{ icon: { path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW, scale: 2.4, strokeColor: '#fff', strokeWeight: 1, fillColor: sp.color, fillOpacity: 1 }, offset: '8%', repeat: '140px' }] }));
+                const a = t.raw[0], b = t.raw[t.raw.length - 1];
+                L.marks.push(new google.maps.Marker({ position: a, map: map, icon: ecLogEndIcon(sp.color, true), zIndex: 1500, title: 'Start ' + formatTimestampTo12h(a.timestamp) }));
+                if (!sp.live) L.marks.push(new google.maps.Marker({ position: b, map: map, icon: ecLogEndIcon(sp.color, false), zIndex: 1500, title: 'End ' + formatTimestampTo12h(b.timestamp) }));
+                t.stops.forEach((e, k) => {
+                    if (which === 'all' && e.duration < 300) return;
+                    const mk = new google.maps.Marker({
+                        position: { lat: e.lat, lng: e.lng }, map: map, zIndex: 1600 + k,
+                        icon: ecLogStopIcon(k + 1, which === 'all' ? sp.color : '#e74c3c', which === 'all'),
+                        label: which === 'all' ? null : { text: String(k + 1), color: '#ffffff', fontSize: k + 1 >= 100 ? '10px' : '12px', fontWeight: '700' },
+                        title: 'Stop ' + (k + 1) + ' · ' + ecLogStopDur(e.duration)
+                    });
+                    mk._ecLog = { i: i, k: k };
+                    mk.addListener('click', () => ecLogStopPick(i, k, false));
+                    L.marks.push(mk);
+                });
+            });
+            // the panel shows what is drawn
+            document.querySelectorAll('#ecLogDay .ec-log-card').forEach(c => {
+                const on = which !== 'all' && Number(c.dataset.i) === which;
+                c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
+                const s = c.querySelector('.ec-log-show'); if (s) s.lastChild.textContent = on ? 'On the map' : 'Show on the map';
+            });
+            document.querySelectorAll('#ecLogDay .ec-log-tl-seg').forEach(s => s.classList.toggle('on', which === 'all' || Number(s.dataset.i) === which));
+            const allBtn = document.querySelector('#ecLogDay [data-act="all"]'); if (allBtn) allBtn.classList.toggle('on', which === 'all');
+            const clr = document.querySelector('#ecLogDay [data-act="clear"]'); if (clr) clr.hidden = false;
+            ecLog.want = waiting ? which : null;
+            if (n && !(quiet && wasSame && !waiting && ecLog.fitted === which)) {
+                const dock = document.getElementById('driverBadges');
+                const bottom = dock && getComputedStyle(dock).position === 'absolute' ? Math.round(dock.getBoundingClientRect().height) + 36 : 40;
+                map.fitBounds(bounds, { top: 80, left: 40, right: 60, bottom: bottom });
+                ecLog.fitted = which;
+            }
+        }
+        // A stop: from the list = the map goes there and its bubble opens; from the map = its line in the list lights up
+        function ecLogStopPick(i, k, fromList) {
+            const pd = ecLog.byEk[ecLog.sel];
+            const sp = pd && pd.spans[i], t = sp && ecLogTrack(sp), e = t && t.stops && t.stops[k];
+            if (!e) return;
+            if (ecLog.drawn !== i && ecLog.drawn !== 'all') ecLogDraw(i);
+            if (k >= EC_LOG_STOPS_SHOWN && !ecLog.openStops[i]) { ecLog.openStops[i] = true; ecLogRenderDetail(true); }
+            document.querySelectorAll('#ecLogDay .ec-log-stop.active').forEach(b => b.classList.remove('active'));
+            const row = document.querySelector('#ecLogDay .ec-log-stop[data-i="' + i + '"][data-k="' + k + '"]');
+            if (row) {
+                row.classList.add('active');
+                if (!fromList) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+            }
+            const pt = ecPointAt(e.lat, e.lng);
+            const L = ecLog.layers;
+            if (!L.info) L.info = new google.maps.InfoWindow();
+            L.info.setContent('<div class="ec-log-pop"><div class="ec-log-pop-h" style="--van:' + ecEsc(sp.color) + '"><i></i>' + ecEsc(sp.name) + ' · stop ' + (k + 1) + '</div>' +
+                '<b class="' + ecLogSev(e.duration) + '">' + ecLogStopDur(e.duration) + '</b>' +
+                '<span>' + ecEsc(formatTimestampTo12h(e.startTime)) + ' – ' + ecEsc(formatTimestampTo12h(e.endTime)) + '</span>' +
+                (pt ? '<span class="ec-log-pop-pt">at ' + ecEsc(pt.name) + '</span>' : '') + '</div>');
+            const mk = L.marks.find(m => m._ecLog && m._ecLog.i === i && m._ecLog.k === k);
+            if (mk) L.info.open(map, mk); else { L.info.setPosition({ lat: e.lat, lng: e.lng }); L.info.open(map); }
+            if (fromList) { map.panTo({ lat: e.lat, lng: e.lng }); if ((map.getZoom() || 0) < 16) map.setZoom(16); }
+        }
+
+        function ecLogBind() {
+            if (ecLog.bound) return;
+            ecLog.bound = true;
+            const box = document.getElementById('ecLog');
+            box.addEventListener('click', ev => {
+                const t = ev.target instanceof Element ? ev.target : null;
+                if (!t) return;
+                const act = t.closest('[data-act]');
+                if (act) {
+                    const a = act.dataset.act;
+                    if (a === 'close') ecLogClose();
+                    else if (a === 'retry') ecLogLoadDay();
+                    else if (a === 'all') { if (ecLog.drawn === 'all') ecLogClearMap(); else ecLogDraw('all'); }
+                    else if (a === 'clear') ecLogClearMap();
+                    else if (a === 'stops') { const i = Number(act.dataset.i); ecLog.openStops[i] = !ecLog.openStops[i]; ecLogRenderDetail(true); }
+                    else if (a === 'retrack') { const pd = ecLog.byEk[ecLog.sel]; const sp = pd && pd.spans[Number(act.dataset.i)]; if (sp) { delete ecLog.tracks[ecLogTrackKey(sp)]; ecLogRenderDetail(true); } }
+                    else if (a === 'prev') ecLogStep(-1);
+                    else if (a === 'next') ecLogStep(1);
+                    else if (a === 'today') ecLogSetDay(ecLogToday());
+                    else if (a === 'date') { const inp = document.getElementById('ecLogDateInput'); try { inp.showPicker(); } catch (e) { inp.focus(); inp.click(); } }
+                    return;
+                }
+                const p = t.closest('.ec-log-p[data-ek]');
+                if (p) { ecLogOpen(p.dataset.ek); return; }
+                const stop = t.closest('.ec-log-stop');
+                if (stop) { ecLogStopPick(Number(stop.dataset.i), Number(stop.dataset.k), true); return; }
+                const wd = t.closest('.ec-log-wd[data-day]');
+                if (wd) { ecLogSetDay(Number(wd.dataset.day)); return; }
+                const seg = t.closest('.ec-log-tl-seg');
+                const card = seg || t.closest('.ec-log-card');
+                if (card) { const i = Number(card.dataset.i); if (ecLog.drawn === i && !seg) ecLogClearMap(); else ecLogDraw(i); if (seg) { const c = document.querySelector('#ecLogDay .ec-log-card[data-i="' + i + '"]'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+            });
+            box.addEventListener('keydown', ev => {
+                if ((ev.key === 'Enter' || ev.key === ' ') && ev.target instanceof Element && ev.target.matches('.ec-log-card')) { ev.preventDefault(); ev.target.click(); }
+            });
+            const inp = document.getElementById('ecLogDateInput');
+            if (inp) inp.addEventListener('change', () => ecLogPickDate(inp.value));
+            // Escape: the drawn track first, then the person's day (not while a window or Settings is open)
+            document.addEventListener('keydown', ev => {
+                if (ev.key !== 'Escape' || !ecLog.on || !EC_LOG_MQ.matches) return;
+                if (activeModalDriverId || settingsOpen || document.body.classList.contains('modal-open')) return;
+                if (ev.target instanceof Element && ev.target.closest('input, textarea, [contenteditable]')) return;
+                if (ecLog.drawn !== null) ecLogClearMap(); else if (ecLog.sel) ecLogClose();
+            });
+            const onMq = () => { if (!EC_LOG_MQ.matches) ecLogClearMap(); ecLogLayoutChanged(); };
+            if (EC_LOG_MQ.addEventListener) EC_LOG_MQ.addEventListener('change', onMq); else if (EC_LOG_MQ.addListener) EC_LOG_MQ.addListener(onMq);
+        }
+        // Signed out: everything goes
+        function ecLogOff() {
+            if (!ecLog.on) return;
+            ecLogClose();
+            clearInterval(ecLog.timer);
+            ecLog.on = false; ecLog.tracks = {}; ecLog.week = {}; ecLog.byEk = {}; ecLog.data = null;
+            const box = document.getElementById('ecLog'); if (box) box.hidden = true;
+            document.body.classList.remove('ec-log-on');
+        }
+
         function cleanupRouteTimeOnClose() {
             ecRtReset();
             clearStartPointCircles();
@@ -20439,6 +21340,7 @@
             ecLoadDockPref(); // this user's driver buttons width (computer screens)
             ecLoadDriverOrder(); // this person's own order of the driver buttons (dragged)
             ecLoadCustomPref(); // this person's icons, map type/style and trail (Your view in Settings)
+            ecLogInit(); // Driver Log column (computers; Justin, Desirae, Celeste, Gil)
 
             getDriversRef().off('value');
             getDriversRef().on('value', snap => {
@@ -20447,6 +21349,8 @@
                 ecDriversAt = Date.now();
                 if (ecWake.on) ecWakeProgress();
                 ecVoiceFromShortcut(); // opened from the app icon's "Ask" shortcut: listen once the drivers are here
+                // Driver Log: van names, colours and GPS units come from here; redraw once when they first arrive
+                if (ecLog.on && ecLog.needDrivers && Object.keys(drivers || {}).length) { ecLog.needDrivers = false; ecLogRebuild(true); }
             });
 
             getMasterRef().once('value').then(snap => {
