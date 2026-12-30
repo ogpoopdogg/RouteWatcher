@@ -171,6 +171,25 @@ async function open(browser, { w, h, framed }) {
         await rw.evaluate(() => { ecLastInteractionAt = Date.now(); ecWakeBeatAt = Date.now() - 3 * 60 * 1000; ecWakeGapCheck(true); }); // as if the computer had slept 3 min
         assert.ok(await rw.evaluate(() => ecWake.on && !document.documentElement.classList.contains('ec-pin-locked')), `${name}: after sleep: Welcome back, no PIN`);
         await rw.waitForFunction(() => !ecWake.on, null, { timeout: 15000 });
+        // Show Track's full-screen map: no Stop List there; the map tool bar moves to its top right corner and works there,
+        // then goes back to the main map when it closes (Justin, 2026-12-30)
+        await rw.evaluate(() => {
+          const t = Date.now();
+          historicalTracks.g1 = [{ lat: 49.85, lng: -99.95, timestamp: t - 600000 }, { lat: 49.86, lng: -99.96, timestamp: t }];
+          historicalStopEvents.g1 = [{ lat: 49.86, lng: -99.96, startTime: t - 300000, endTime: t, duration: 300 }];
+          openDriverModal('g1');
+          openFullScreenHistoricalOverlay('g1');
+        });
+        assert.ok(await rw.evaluate(() => !!document.querySelector('#historicalOverlay .overlay-map #ecTools') && ecTool.where === 'track'), `${name}: tool bar on the Show Track map`);
+        assert.ok(await rw.isVisible('#historicalOverlay #ecTools'), `${name}: tool bar shows on the Show Track map`);
+        assert.ok(await rw.evaluate(() => { const b = document.getElementById('ecTools').getBoundingClientRect(); return b.right > innerWidth - 40 && b.top < 140; }), `${name}: tool bar in the top right corner`);
+        assert.strictEqual(await rw.locator('#historicalOverlay .ec-contact-list').count(), 0, `${name}: no Stop List on the Show Track map`);
+        await rw.click('#historicalOverlay .ec-tool[data-tool="measure"]');
+        assert.strictEqual(await rw.getAttribute('#historicalOverlay .ec-tool[data-tool="measure"]', 'aria-pressed'), 'true', `${name}: Measure on, on the Show Track map`);
+        assert.ok(await rw.isVisible('#historicalOverlay #ecToolHint'), `${name}: Measure box on the Show Track map`);
+        await rw.evaluate(() => { closeHistoricalOverlay(); closeDriverModal(); });
+        assert.ok(await rw.evaluate(() => document.getElementById('mainMapWrapper').contains(document.getElementById('ecTools')) && ecTool.where === 'main' && !ecTool.mode), `${name}: tool bar back on the main map, Measure off`);
+        assert.ok(await rw.isVisible('#ecTools'), `${name}: tool bar shows on the main map again`);
         assert.deepStrictEqual(errors, [], `${name}: no page errors`);
         console.log(`  ok: ${name}`);
         await ctx.close();
