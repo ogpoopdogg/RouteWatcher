@@ -35,6 +35,7 @@
     startAt(v) { return new Ref(this.path, Object.assign({}, this.q, { start: v })); }
     endAt(v) { return new Ref(this.path, Object.assign({}, this.q, { end: v })); }
     limitToLast(n) { return new Ref(this.path, Object.assign({}, this.q, { last: n })); }
+    limitToFirst(n) { return new Ref(this.path, Object.assign({}, this.q, { first: n })); }
     value() {
       let v = get(this.path);
       const q = this.q;
@@ -49,6 +50,7 @@
       });
       rows.sort((a, b) => (at(a) > at(b) ? 1 : -1));
       if (q.last) rows = rows.slice(-q.last);
+      if (q.first) rows = rows.slice(0, q.first);
       return rows.length ? Object.fromEntries(rows) : null;
     }
     on(ev, cb) {
@@ -61,7 +63,7 @@
     update(o) { Object.entries(o).forEach(([k, v]) => put(`${this.path}/${k}`, v)); notify(); return Promise.resolve(); }
     remove() { return this.set(null); }
     // Firebase writes this when the phone drops off; the fake never drops off
-    onDisconnect() { return { update: () => Promise.resolve(), set: () => Promise.resolve(), cancel: () => Promise.resolve() }; }
+    onDisconnect() { return { update: () => Promise.resolve(), set: () => Promise.resolve(), remove: () => Promise.resolve(), cancel: () => Promise.resolve() }; }
     push(v) { const r = this.child(pushId()); const p = v === undefined ? Promise.resolve() : r.set(v); r.then = p.then.bind(p); return r; }
     // Returning undefined aborts, like the real one (nothing is written)
     transaction(fn) {
