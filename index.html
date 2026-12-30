@@ -7418,7 +7418,9 @@
         body.light-mode .ec-tools, body.light-mode .ec-tool-hint { background: rgba(255, 255, 255, 0.97) !important; border-color: #cfd5df !important; box-shadow: 0 3px 12px rgba(15, 31, 58, 0.18); }
         body.light-mode .ec-tool-hint { border-color: #e0b400 !important; }
         body.light-mode .ec-tool:hover { background: rgba(15, 31, 58, 0.07); }
-        body.light-mode .ec-tool[aria-pressed="true"] { background: #f7c948; }
+        /* the tool in use: gold in light mode too (the old rule that greys every light-mode button with !important hid it) */
+        html body.light-mode .ec-tool[aria-pressed="true"] { background: #f7c948 !important; border-color: #d4a500 !important; color: #111 !important;
+            box-shadow: 0 0 0 2px rgba(247, 201, 72, 0.45); }
         body.light-mode .ec-th-btn, body.light-mode .ec-th-chip { background: rgba(15, 31, 58, 0.06); border-color: #d1d5db; }
         body.light-mode .ec-th-btn.go { background: #f7c948; border-color: #eab308; }
         body.light-mode .ec-th-row:hover { background: rgba(15, 31, 58, 0.05); }
@@ -7572,6 +7574,53 @@
             color: #b79cff !important; white-space: nowrap; }
         html body.light-mode .driver-modal .modal-side .tc-driver-row label { color: #5b21b6 !important; }
         html body .driver-modal .tc-driver-msg, html body .driver-modal #routeTimeSub, html body .driver-modal .ec-who-open-s { font-size: 12px !important; letter-spacing: .005em; }
+        /* Day summary card (Justin, 2026-12-30): teal box like the others; glows slowly when it is new */
+        .ec-sum { --ec-sum: #14b8a6; border: 1px solid var(--ec-sum); border-radius: 14px; padding: 14px 16px; background: rgba(20, 184, 166, 0.07);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); display: flex; flex-direction: column; gap: 12px; }
+        .ec-sum[hidden] { display: none; }
+        .ec-sum-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        html body .driver-modal .ec-sum-title { font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #5eead4 !important; }
+        html body .driver-modal .ec-sum-when { margin-left: auto; font-size: 12px; color: var(--muted) !important; }
+        html body .driver-modal .ec-sum-new { display: none; padding: 2px 7px; border-radius: 99px; background: #14b8a6; color: #04201c !important; font-size: 10px; font-weight: 800;
+            letter-spacing: .08em; text-transform: uppercase; }
+        .ec-sum.is-new .ec-sum-new { display: inline-block; }
+        .ec-sum-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .ec-sum-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.03); }
+        html body .driver-modal .ec-sum-l { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        html body .driver-modal .ec-sum-v { font-family: var(--ec-display, Inter, sans-serif); font-size: 20px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text) !important; }
+        html body .driver-modal .ec-sum-s { font-size: 11.5px; color: var(--muted) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        html body .driver-modal .ec-sum-t.fast .ec-sum-v { color: #f87171 !important; }
+        .ec-sum.glow { animation: ecSumGlow 3s ease-in-out 4; }
+        @keyframes ecSumGlow {
+            0%, 100% { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18), 0 0 0 0 rgba(20, 184, 166, 0); border-color: var(--ec-sum); }
+            50% { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18), 0 0 22px 4px rgba(20, 184, 166, 0.55); border-color: #5eead4; }
+        }
+        @media (prefers-reduced-motion: reduce) { .ec-sum.glow { animation: none; } }
+        body.light-mode .ec-sum { background: #effcfa; box-shadow: 0 2px 6px rgba(15, 31, 58, 0.08); --ec-sum: #0d9488; }
+        html body.light-mode .driver-modal .ec-sum-title { color: #0f766e !important; }
+        body.light-mode .ec-sum-t { background: #fff; border-color: #d6e9e6; }
+        html body.light-mode .driver-modal .ec-sum-t.fast .ec-sum-v { color: #dc2626 !important; }
+        @media (max-width: 600px) {
+            .ec-sum { padding: 10px 11px; gap: 8px; border-radius: 12px; }
+            .ec-sum-grid { gap: 6px; }
+            .ec-sum-t { padding: 7px 8px; }
+            html body .driver-modal .ec-sum-v { font-size: 17px; }
+        }
+        /* Driver window close button (Justin, 2026-12-30): a real button, rounded square, not a round X */
+        html body .driver-modal .modal-header .close-modal-btn.ec-x-btn { width: 38px !important; height: 38px !important; min-width: 38px; padding: 0 !important; display: grid !important;
+            place-items: center; border-radius: 10px !important; border: 1px solid rgba(255, 255, 255, 0.18) !important; background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)) !important;
+            color: #e9edf5 !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.35) !important; transform: none; cursor: pointer;
+            transition: background .15s, border-color .15s, color .15s, transform .1s; }
+        html body .driver-modal .close-modal-btn.ec-x-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+        html body .driver-modal .modal-header .close-modal-btn.ec-x-btn:hover { background: rgba(239, 68, 68, 0.16) !important; border-color: #ef4444 !important; color: #fca5a5 !important; transform: none; }
+        html body .driver-modal .modal-header .close-modal-btn.ec-x-btn:active { transform: scale(.94); }
+        html body .driver-modal .modal-header .close-modal-btn.ec-x-btn:focus-visible { outline: 2px solid #f7c948; outline-offset: 2px; }
+        html body.light-mode .driver-modal .modal-header .close-modal-btn.ec-x-btn { background: linear-gradient(180deg, #ffffff, #f1f3f6) !important; border-color: #cfd5df !important; color: #1f2937 !important;
+            box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(15, 31, 58, 0.14) !important; }
+        html body.light-mode .driver-modal .modal-header .close-modal-btn.ec-x-btn:hover { background: #fee2e2 !important; border-color: #ef4444 !important; color: #b91c1c !important; }
+        @media (max-width: 600px) {
+            html body .driver-modal .modal-header .close-modal-btn.ec-x-btn { width: 36px !important; height: 36px !important; min-width: 36px; }
+        }
         /* Drove this van: one button; it opens the list (today's drivers, then other days) over the window */
         .ec-who-open, .ec-who-days { display: none; }
         body.ec-in-dispatch .ec-who { position: relative; padding: 0 !important; border: 0 !important; background: none !important; margin-top: 0 !important; gap: 0 !important; }
@@ -7965,7 +8014,7 @@
                 <div class="header-top">
                     <h2 id="driverModalTitle">Driver</h2>
                     <button type="button" class="nickname-btn" id="nicknameBtn" onclick="openNicknameModal()" title="Set a nickname for this driver (everyone sees it)">Nickname</button>
-                    <button class="close-modal-btn" onclick="closeDriverModal()">✕</button>
+                    <button type="button" class="close-modal-btn ec-x-btn" onclick="closeDriverModal()" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                 </div>
                 <div class="header-status">
                     <span id="driverStatusHeader" style="font-size:13px; color:var(--muted);"></span>
@@ -8047,6 +8096,8 @@
                         <div class="ec-who-days" id="ecWhoDays"></div>
                     </div>
                 </section>
+                <!-- Day summary: after Show Track, the totals for that From / To (Justin, 2026-12-30) -->
+                <section class="ec-sum" id="ecSumBox" hidden aria-live="polite"></section>
                 <span class="ec-route-pick" id="ecRoutePickRow" hidden>
                     <label for="ecRouteSelect">Route:</label>
                     <select id="ecRouteSelect" class="date-picker ec-route-select" onchange="ecRoutePick(this.value)" title="Pick which saved route to show"></select>
@@ -11551,6 +11602,7 @@
                 historicalPolylinePoints[activeModalDriverId] = simplifyTrack(rawTrack, 75);
                 historicalStopEvents[activeModalDriverId] = tempStopEvents;
                 isHistoricalMode[activeModalDriverId] = true;
+                try { ecSumBuild(activeModalDriverId, rawTrack, tempStopEvents, startDate.getTime(), endDate.getTime()); } catch (sumErr) { console.warn('Day summary:', sumErr); }
 
                 openFullScreenHistoricalOverlay(activeModalDriverId);
 
@@ -12072,6 +12124,7 @@
             overlay.style.display = 'none';
             historicalOverlayOpen = false;
             ecToolPlace(); // the map tool bar goes back to the driver window's map, or the main map
+            ecSumReveal(); // the day summary glows now that the driver window shows again
             if (historicalOverlayDriverId) {
                 clearHistoricalOverlayMap();
                 clearHistoricalTrack();
@@ -13610,6 +13663,68 @@
             if (ecTool.mode === 'measure') { const v = ecToolVans().find(x => x.id === id); if (v) ecToolMeasureAdd({ lat: v.lat, lng: v.lng }); return true; }
             if (ecTool.mode === 'nearest') { const v = ecToolVans().find(x => x.id === id); if (v) ecToolNearestAt({ lat: v.lat, lng: v.lng }); return true; }
             return false;
+        }
+
+        // ===== DAY SUMMARY (Justin, 2026-12-30) =====
+        // After Show Track, a card under "Drove this van" with that From / To's totals: km driven, time driving and time
+        // stopped, number of stops, the longest stop and the top speed. Made from the track Show Track already read (no
+        // extra calls). Show Track opens its full-screen map first, so the card glows when that map closes and the driver
+        // window shows again: a slow pulse (4 breaths of 3 s), then a small NEW tag until the card is touched.
+        const ecSum = { driverId: null, pending: false };
+        function ecSumDur(ms) {
+            const m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60);
+            return h ? h + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + 'm';
+        }
+        function ecSumBuild(driverId, raw, stops, fromMs, toMs) {
+            const box = document.getElementById('ecSumBox');
+            if (!box || !raw || raw.length < 2) return;
+            let dist = 0;
+            const pts = decimatePoints(raw, TRACK_FILTER_DISTANCE); // same distance as Show Track's own total
+            for (let i = 1; i < pts.length; i++) dist += haversineDistance(pts[i - 1].lat, pts[i - 1].lng, pts[i].lat, pts[i].lng);
+            const span = raw[raw.length - 1].timestamp - raw[0].timestamp;
+            const stopped = (stops || []).reduce((a, e) => a + (e.duration || 0) * 1000, 0);
+            const driving = Math.max(0, span - stopped);
+            let longest = null;
+            (stops || []).forEach(e => { if (!longest || e.duration > longest.duration) longest = e; });
+            let top = null;
+            raw.forEach(p => { if (p.speed !== null && p.speed !== undefined && isFinite(p.speed) && (!top || p.speed > top.speed)) top = p; });
+            const km = dist / 1000;
+            const tile = (label, value, sub, cls) => '<div class="ec-sum-t' + (cls ? ' ' + cls : '') + '"><span class="ec-sum-l">' + label + '</span><b class="ec-sum-v">' + value + '</b>' +
+                (sub ? '<small class="ec-sum-s">' + sub + '</small>' : '') + '</div>';
+            const day = ecFormat(fromMs, { weekday: 'short', month: 'short', day: 'numeric' });
+            box.innerHTML = '<div class="ec-sum-head"><span class="ec-sum-title">Day summary</span><span class="ec-sum-new">New</span>' +
+                '<span class="ec-sum-when">' + ecEsc(day) + ' · ' + ecEsc(formatTimestampTo12h(fromMs)) + ' – ' + ecEsc(formatTimestampTo12h(toMs)) + '</span></div>' +
+                '<div class="ec-sum-grid">' +
+                tile('Distance', km.toFixed(km < 10 ? 1 : 0) + ' km', (dist / 1609).toFixed(1) + ' mi') +
+                tile('Driving', ecSumDur(driving), span ? Math.round(driving / span * 100) + '% of the time' : '') +
+                tile('Stopped', ecSumDur(stopped), span ? Math.round(stopped / span * 100) + '% of the time' : '') +
+                tile('Stops', String((stops || []).length), 'over ' + Math.round(STOP_DETECTION_THRESHOLD) + ' s') +
+                tile('Longest stop', longest ? ecSumDur(longest.duration * 1000) : '—', longest ? 'from ' + ecEsc(formatTimestampTo12h(longest.startTime)) : '') +
+                tile('Top speed', top ? Math.round(top.speed) + ' km/h' : '—', top ? 'at ' + ecEsc(formatTimestampTo12h(top.timestamp)) : 'no speed from this GPS', top && top.speed >= 100 ? 'fast' : '') +
+                '</div>';
+            box.hidden = false;
+            box.classList.remove('glow', 'is-new');
+            ecSum.driverId = driverId;
+            ecSum.pending = true;
+            // Show Track opens its full-screen map right after this: the glow waits for that map to close (ecSumReveal there)
+            setTimeout(() => { if (!historicalOverlayOpen) ecSumReveal(); }, 400);
+        }
+        function ecSumReveal() {
+            const box = document.getElementById('ecSumBox');
+            if (!box || box.hidden || !ecSum.pending || ecSum.driverId !== activeModalDriverId) return;
+            ecSum.pending = false;
+            box.classList.remove('glow');
+            void box.offsetWidth; // start the pulse from the beginning
+            box.classList.add('glow', 'is-new');
+            const seen = () => box.classList.remove('is-new');
+            box.addEventListener('pointerenter', seen, { once: true });
+            box.addEventListener('pointerdown', seen, { once: true });
+            box.addEventListener('animationend', () => box.classList.remove('glow'), { once: true });
+        }
+        function ecSumClear() {
+            const box = document.getElementById('ecSumBox');
+            if (box) { box.hidden = true; box.innerHTML = ''; box.classList.remove('glow', 'is-new'); }
+            ecSum.driverId = null; ecSum.pending = false;
         }
 
         // ===== ROUTE PLANNER STOP LISTS (developer/route_planner/contact_lists/<driver>) =====
@@ -17742,6 +17857,7 @@
             document.getElementById('driverModalTitle').textContent = drv ? getDriverDisplayName(driverId, drv) : 'Driver';
             updateNicknameButton();
             ecTcShow(driverId); // Who's driving this? (Time Clock)
+            ecSumClear(); // a new driver window starts without a day summary
             if (ecRoute.on) ecRouteOff(); // Show route starts off for each driver window
 
             if (modalPulseCircle) { modalPulseCircle.setMap(null);
