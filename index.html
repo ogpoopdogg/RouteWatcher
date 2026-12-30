@@ -7526,6 +7526,27 @@
             body.ec-in-dispatch .driver-modal .modal-side { gap: 8px !important; }
             body.ec-in-dispatch .driver-modal .modal-side .header-top h2 { font-size: 19px !important; }
         }
+        /* Driver window boxes (Justin, 2026-12-30): thin borders, the same all the way round on every box (no thick left
+           edge), Who's driving, Time on route, the Show Track box and Drove this van all alike. Computers: more room
+           between the boxes and inside them, so they fill the left side. (Comes after the rules above, and is stronger.) */
+        html body .driver-modal .modal-card .modal-side .tc-driver-row:not([hidden]),
+        html body .driver-modal .modal-card .modal-side .route-time-box,
+        html body .driver-modal .modal-card .modal-side #historyQuery > div:first-child { border-width: 1px !important; }
+        html body.ec-in-dispatch .driver-modal .ec-who-open { border: 1px solid #22b866 !important; }
+        html body.ec-in-dispatch .driver-modal .ec-who.is-past .ec-who-open { border-color: #f7c948 !important; }
+        /* light mode: green like the other boxes (the old grey-every-button rule made it plain grey) */
+        html body.light-mode.ec-in-dispatch .driver-modal .ec-who-open { border-color: #1f9d55 !important; background: #f0faf4 !important; }
+        html body.light-mode.ec-in-dispatch .driver-modal .ec-who.is-past .ec-who-open { border-color: #c99a06 !important; background: #fffaeb !important; }
+        @media (min-width: 1100px) and (min-height: 560px) {
+            html body .driver-modal .modal-card .modal-side { gap: 20px !important; }
+            html body .driver-modal .modal-card .modal-side .modal-header { gap: 20px !important; }
+            html body .driver-modal .modal-card .modal-side #historyQuery { gap: 20px !important; }
+            html body .driver-modal .modal-card .modal-side .header-status { margin-top: -12px !important; } /* stays with the name */
+            html body .driver-modal .modal-card .modal-side .tc-driver-row:not([hidden]),
+            html body .driver-modal .modal-card .modal-side .route-time-box,
+            html body .driver-modal .modal-card .modal-side #historyQuery > div:first-child { padding: 14px 16px !important; }
+            html body.ec-in-dispatch .driver-modal .ec-who-open { height: 48px; padding: 0 16px; }
+        }
         /* Drove this van: one button; it opens the list (today's drivers, then other days) over the window */
         .ec-who-open, .ec-who-days { display: none; }
         body.ec-in-dispatch .ec-who { position: relative; padding: 0 !important; border: 0 !important; background: none !important; margin-top: 0 !important; gap: 0 !important; }
