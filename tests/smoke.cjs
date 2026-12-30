@@ -306,8 +306,11 @@ async function open(browser, { w, h, framed, data, history }) {
         assert.match(await rw.textContent('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"] small'), /2 vans\s*·\s*3h 0\dm/, `${name}: summary line`);
         assert.match(await rw.textContent('#ecLogList .ec-log-p[data-ek="matt@ec,com"] small'), /No shift/, `${name}: no shift says so`);
         assert.strictEqual(await rw.textContent('#ecLogDateMain'), 'Today', `${name}: today first`);
-        assert.ok(await rw.evaluate(() => { const l = document.getElementById('ecLog').getBoundingClientRect(), d = document.getElementById('driverBadges').getBoundingClientRect(), m = document.getElementById('mainMapWrapper').getBoundingClientRect();
-          return l.width > 150 && d.left >= l.right && m.left >= l.right - 1; }), `${name}: map and driver cards beside the column`);
+        // it floats between the search bar and the driver cards; the map and the cards keep the whole width (Justin, 2026-12-30)
+        assert.ok(await rw.evaluate(() => { const l = document.getElementById('ecLog').getBoundingClientRect(), d = document.getElementById('driverBadges').getBoundingClientRect(),
+          m = document.getElementById('mainMapWrapper').getBoundingClientRect(), s = document.querySelector('#ecSearch .ec-search-box').getBoundingClientRect();
+          return l.width > 150 && l.top >= s.bottom && l.bottom <= d.top && d.left <= 14 && m.left <= 1; }), `${name}: between the search bar and the driver cards, map and cards full width`);
+        assert.strictEqual(await rw.locator('#ecLogList .ec-log-av, #ecLogList .ec-log-dots').count(), 0, `${name}: names only, no initials or colour dots`);
         await rw.click('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"]');
         await rw.waitForSelector('#ecLogDay .ec-log-card[data-i="1"] .ec-log-stop.sev-5');
         assert.deepStrictEqual(await rw.$$eval('#ecLogDay .ec-log-card .ec-log-cn b', (bs) => bs.map((b) => b.textContent)), ['Van 1', 'Van 2'], `${name}: the vans, in order`);
