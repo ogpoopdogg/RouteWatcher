@@ -29,8 +29,8 @@
     <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
     <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
     <!-- The font no longer holds up the first paint: text shows in the fallback font until Inter arrives -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
     <style>
         * {
             box-sizing: border-box;
@@ -7405,14 +7405,15 @@
         body.modal-open .ec-tools, body.modal-open .ec-tool-hint, body.modal-open .ec-tool-layer { display: none; }
         /* On the Show Track map (Justin, 2026-12-30): the same tool bar in its top right corner (where the Stop List was), its
            boxes under it (phones: full width, computers: on the right). It is moved there while that map is open (ecToolUse). */
-        #historicalOverlay .ec-tools:not([hidden]) { display: flex; top: 10px; left: auto; right: calc(10px + env(safe-area-inset-right, 0px)); }
-        #historicalOverlay .ec-tool-hint:not([hidden]) { display: block; top: 58px; }
-        #historicalOverlay .ec-tool-layer:not([hidden]) { display: block; }
+        /* Same on the map in the driver window (#driverMapBox). */
+        #historicalOverlay .ec-tools:not([hidden]), #driverMapBox .ec-tools:not([hidden]) { display: flex; top: 10px; left: auto; right: calc(10px + env(safe-area-inset-right, 0px)); }
+        #historicalOverlay .ec-tool-hint:not([hidden]), #driverMapBox .ec-tool-hint:not([hidden]) { display: block; top: 58px; }
+        #historicalOverlay .ec-tool-layer:not([hidden]), #driverMapBox .ec-tool-layer:not([hidden]) { display: block; }
         @media (min-width: 761px) {
-            #historicalOverlay .ec-tool-hint:not([hidden]) { left: auto; right: 10px; width: 340px; max-width: calc(100% - 20px); }
+            #historicalOverlay .ec-tool-hint:not([hidden]), #driverMapBox .ec-tool-hint:not([hidden]) { left: auto; right: 10px; width: 340px; max-width: calc(100% - 20px); }
         }
         @media (min-width: 1200px) and (min-height: 560px) {
-            #historicalOverlay .ec-tool-hint:not([hidden]) { top: 64px; }
+            #historicalOverlay .ec-tool-hint:not([hidden]), #driverMapBox .ec-tool-hint:not([hidden]) { top: 64px; }
         }
         body.light-mode .ec-tools, body.light-mode .ec-tool-hint { background: rgba(255, 255, 255, 0.97) !important; border-color: #cfd5df !important; box-shadow: 0 3px 12px rgba(15, 31, 58, 0.18); }
         body.light-mode .ec-tool-hint { border-color: #e0b400 !important; }
@@ -7547,6 +7548,30 @@
             html body .driver-modal .modal-card .modal-side #historyQuery > div:first-child { padding: 14px 16px !important; }
             html body.ec-in-dispatch .driver-modal .ec-who-open { height: 48px; padding: 0 16px; }
         }
+        /* Show Track on its own, in the middle (Justin, 2026-12-30: Clear Track and Show route are gone from here) */
+        html body .driver-modal .modal-side #historyQuery > div > div:nth-child(2), html body .driver-modal #historyQuery > div > div:nth-child(2) { display: flex !important; flex-direction: column !important; align-items: center !important;
+            justify-content: center !important; gap: 6px !important; width: 100%; }
+        html body .driver-modal .modal-side #historyQuery #ecTrackBtn { width: min(260px, 100%) !important; flex: none !important; }
+        html body .driver-modal #historyQuery #historyResult { text-align: center; white-space: normal !important; }
+        html body .driver-modal #historyQuery #historyResult:empty { display: none; }
+        /* Driver window type (Justin, 2026-12-30: a mix of fonts, more professional): the van's name, the day, times and
+           the Time on route clock in Space Grotesk; box titles small, upper case and spaced out in the box's colour;
+           everything else stays Inter. Numbers keep the same width so times don't jump about. */
+        .driver-modal { --ec-display: 'Space Grotesk', 'Inter', system-ui, sans-serif; }
+        html body .driver-modal .modal-header h2#driverModalTitle { font-family: var(--ec-display) !important; font-weight: 700 !important; letter-spacing: -0.015em; }
+        html body .driver-modal #ecDtDay,
+        html body .driver-modal .ec-dt-val,
+        html body .driver-modal #routeTimeValue,
+        html body .driver-modal .ec-who-open-t { font-family: var(--ec-display) !important; font-variant-numeric: tabular-nums; letter-spacing: -0.005em; }
+        html body .driver-modal .ec-dt-val { font-weight: 600 !important; }
+        html body .driver-modal #ecDtDay { font-weight: 600 !important; }
+        html body .driver-modal #routeTimeValue { font-weight: 700 !important; }
+        html body .driver-modal .ec-who-open-t { font-weight: 700 !important; font-size: 15px !important; }
+        html body .driver-modal .ec-dt-cap { font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: .1em !important; text-transform: uppercase; opacity: .75; }
+        html body .driver-modal .modal-side .tc-driver-row label { font-size: 11px !important; font-weight: 800 !important; letter-spacing: .09em; text-transform: uppercase;
+            color: #b79cff !important; white-space: nowrap; }
+        html body.light-mode .driver-modal .modal-side .tc-driver-row label { color: #5b21b6 !important; }
+        html body .driver-modal .tc-driver-msg, html body .driver-modal #routeTimeSub, html body .driver-modal .ec-who-open-s { font-size: 12px !important; letter-spacing: .005em; }
         /* Drove this van: one button; it opens the list (today's drivers, then other days) over the window */
         .ec-who-open, .ec-who-days { display: none; }
         body.ec-in-dispatch .ec-who { position: relative; padding: 0 !important; border: 0 !important; background: none !important; margin-top: 0 !important; gap: 0 !important; }
@@ -7908,7 +7933,7 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19 20l-7-3.5L5 20z"/></svg>
                     </button>
                     <!-- Phones only: Show Routes lives here (Justin, 2026-12-24); computers keep the big button on the map -->
-                    <button type="button" id="ecToolRoutes" class="ec-tool ec-tool-routes" aria-pressed="false" onclick="ecRmToggle()" title="Show Routes: every driver's stops" aria-label="Show Routes">
+                    <button type="button" id="ecToolRoutes" class="ec-tool ec-tool-routes" aria-pressed="false" onclick="ecToolRoutesTap()" title="Show Routes: every driver's stops" aria-label="Show Routes">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>
                     </button>
                 </div>
@@ -8007,8 +8032,7 @@
                     </div>
                     <div style="display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; flex:1 0 auto; justify-content:flex-start;">
                         <button type="button" id="ecTrackBtn" onclick="loadHistoricalTrack()" class="ec-btn ec-btn-go">Show Track</button>
-                        <button onclick="clearHistoricalTrack()" class="ec-btn ec-btn-danger">Clear Track</button>
-                        <button type="button" id="ecRouteBtn" class="ec-btn ec-btn-route" onclick="ecRouteToggle()" title="Show the route made for this driver in Route Planner">Show route</button>
+                        <!-- Clear Track and Show route removed (Justin, 2026-12-30): Show route is the route button in the map's tool bar -->
                         <span id="historyResult" style="font-size:13px; color:var(--muted); white-space:nowrap;"></span>
                     </div>
                 </div>
@@ -8034,9 +8058,7 @@
             <div class="modal-map-row">
                 <div class="modal-map" id="driverMapBox"><div id="driver-map"></div>
                     <div class="rt-pick-banner" id="rtPickBanner" role="status" hidden><span class="rt-pick-dot" id="rtPickDot"></span><span id="rtPickText"></span><button type="button" class="rt-pick-cancel" onclick="ecRtCancel()">Cancel</button></div></div>
-                <div class="modal-stops-container">
-                    <div id="historicalStopList" class="ec-contact-list"></div>
-                </div>
+                <!-- No Stop List beside the map (Justin, 2026-12-30): the map gets the room -->
             </div>
         </div>
     </div>
@@ -11673,7 +11695,7 @@
             overlay.style.display = 'flex';
             historicalOverlayOpen = true;
             historicalOverlayDriverId = driverId;
-            ecToolUse('track'); // the map tool bar comes onto this map (top right)
+            ecToolPlace(); // the map tool bar comes onto this map (top right)
 
             setTimeout(() => {
                 if (historicalMapInstance) {
@@ -12049,7 +12071,7 @@
             const overlay = document.getElementById('historicalOverlay');
             overlay.style.display = 'none';
             historicalOverlayOpen = false;
-            ecToolUse('main'); // the map tool bar goes back to the main map
+            ecToolPlace(); // the map tool bar goes back to the driver window's map, or the main map
             if (historicalOverlayDriverId) {
                 clearHistoricalOverlayMap();
                 clearHistoricalTrack();
@@ -12080,9 +12102,10 @@
         // Inside Dispatch (Justin, 2026-12-20): the driver window's Show route button looks like the main map's Show Routes
         // button (yellow, the route icon) and reads "Show Route". Same place, same action. Route Watcher on its own is unchanged.
         function ecRouteBtnLook() {
-            const b = document.getElementById('ecRouteBtn');
-            if (!b || b.querySelector('.ec-rb-txt') || !ecRmAllowed()) return;
+            if (!ecRmAllowed()) return;
             document.body.classList.add('ec-in-dispatch');
+            const b = document.getElementById('ecRouteBtn'); // gone from the driver window since 2026-12-30 (the tool bar has it)
+            if (!b || b.querySelector('.ec-rb-txt')) return;
             const on = b.classList.contains('active');
             b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg><span class="ec-rb-txt">' + (on ? 'Hide Route' : 'Show Route') + '</span>';
         }
@@ -12101,6 +12124,7 @@
                 if (txt) txt.textContent = state === 'off' ? 'Show Route' : (state === 'loading' ? 'Loading…' : 'Hide Route');
                 else b.textContent = state === 'off' ? 'Show route' : (state === 'loading' ? 'Loading route…' : 'Hide route');
             });
+            if (typeof ecToolRoutesLook === 'function') ecToolRoutesLook(); // the tool bar's route button in the driver window
             const msg = document.getElementById('routePlanMsg');
             if (msg) { msg.textContent = text || ''; msg.classList.toggle('show', !!text); }
             const note = document.getElementById('ecRouteNote');
@@ -12691,7 +12715,6 @@
             // Drivers picked in the list (a driver whose route went away no longer counts)
             const picked = ecRmap.picked.filter(k => list.some(rt => rt.key === k));
             ecRmRenderPanel(list, picked);
-            const map = ecToolMap(); // the main map, or the Show Track map while the tool bar is there
             if (!ecRmap.on || !map) return;
             if (!picked.length && !ecRmap.all) return; // nothing picked yet: no stops drawn (Justin: start empty)
             const bounds = new google.maps.LatLngBounds();
@@ -12741,7 +12764,7 @@
             ecRmap.info.setContent('<div style="color:#111;font-size:13.5px;line-height:1.4;max-width:240px"><b>' + ecEsc(rt.label) + (rt.van ? ' · ' + ecEsc(rt.van) : '') +
                 '</b><br>' + (s.num ? s.num + '. ' : '') + ecEsc(s.name) + (s.addr ? '<br><span style="color:#555">' + ecEsc(s.addr) + '</span>' : '') +
                 (s.done ? '<br><span style="color:#6b7280">Done</span>' : (s.num ? '' : '<br><span style="color:#b45309">Not in the route yet</span>')) + '</div>');
-            ecRmap.info.open({ map: ecToolMap(), anchor: marker });
+            ecRmap.info.open({ map: map, anchor: marker });
         }
         function ecRmRenderPanel(list, picked) {
             const panel = document.getElementById('ecRtPanel');
@@ -12794,7 +12817,7 @@
         }
         // Below the search box (and the van buttons on phones) when they reach the top right corner
         function ecRmPlace() {
-            const box = document.getElementById('ecRtBox'), wrap = ecToolWrap(); // the main map, or the Show Track map
+            const box = document.getElementById('ecRtBox'), wrap = document.getElementById('mainMapWrapper');
             if (!box || box.hidden || !wrap) return;
             const wr = wrap.getBoundingClientRect();
             let top = 12;
@@ -12803,7 +12826,7 @@
             // ...and below the Follow box and a tool's box (phones: they are full width too)
             ['ecSearch', 'ecTools', 'headerGroupToggles', 'mapDriverControl', 'ecFollowBox', 'ecToolHint'].forEach(id => {
                 const el = document.getElementById(id);
-                if (!el || !el.offsetParent || !wrap.contains(el)) return;
+                if (!el || !el.offsetParent || !wrap.contains(el)) return; // (the tool bar is elsewhere while a driver window is open)
                 const r = el.getBoundingClientRect();
                 if (r.width && r.height && r.right > wr.right - 160 && r.bottom > wr.top && r.top < wr.top + top + 60) top = Math.max(top, Math.round(r.bottom - wr.top + 8));
             });
@@ -13019,13 +13042,19 @@
         // (Box zoom, Measure, Nearest van) ends on the move. Following carries on (only Stop ends it): its trail and stop pins
         // move to the map that's showing, and on the Show Track map, which has no vans drawn, a dot in the van's colour shows
         // where it is. Show Routes stays on and its stops move along too.
-        const EC_TOOL_PARTS = ['ecTools', 'ecFollowBox', 'ecToolHint', 'ecToolLayer', 'ecRtBox'];
-        function ecToolMap() { return ecTool.where === 'track' && historicalMapInstance ? historicalMapInstance : map; }
-        function ecToolMapEl() { return document.getElementById(ecTool.where === 'track' ? 'historical-map' : 'dispatch-map'); }
-        function ecToolWrap() { return ecTool.where === 'track' ? document.querySelector('#historicalOverlay .overlay-map') : document.getElementById('mainMapWrapper'); }
+        const EC_TOOL_PARTS = ['ecTools', 'ecFollowBox', 'ecToolHint', 'ecToolLayer'];
+        // Where it is: 'main' (main map), 'modal' (the map in the driver window; Justin, 2026-12-30) or 'track' (Show Track's map)
+        function ecToolMap() { return ecTool.where === 'track' && historicalMapInstance ? historicalMapInstance : ecTool.where === 'modal' && driverModalMap ? driverModalMap : map; }
+        function ecToolMapEl() { return document.getElementById(ecTool.where === 'track' ? 'historical-map' : ecTool.where === 'modal' ? 'driver-map' : 'dispatch-map'); }
+        function ecToolWrap() { return ecTool.where === 'track' ? document.querySelector('#historicalOverlay .overlay-map') : document.getElementById(ecTool.where === 'modal' ? 'driverMapBox' : 'mainMapWrapper'); }
+        // The map on top gets the tool bar: Show Track's map, else the driver window's map, else the main map
+        function ecToolPlace() {
+            ecToolUse(historicalOverlayOpen && historicalMapInstance ? 'track' : activeModalDriverId && driverModalMap ? 'modal' : 'main');
+        }
         function ecToolProj() { const m = ecToolMap(), ov = m && ecTool.ovs.get(m); return ov ? ov.getProjection() : null; }
         function ecToolUse(where) {
             if (where === 'track' && !historicalMapInstance) where = 'main';
+            if (where === 'modal' && !driverModalMap) where = 'main';
             if (ecTool.where === where) return;
             ecToolStop(); // the tool in use, on the map it was on
             const old = ecToolMap();
@@ -13036,12 +13065,10 @@
                 const el = document.getElementById(id);
                 if (!el || !wrap) return;
                 if (!el._ecHome) { el._ecHome = document.createComment(' ' + id + ' lives here '); el.parentNode.insertBefore(el._ecHome, el); }
-                if (where === 'track') wrap.appendChild(el); else el._ecHome.parentNode.insertBefore(el, el._ecHome);
+                if (where !== 'main') wrap.appendChild(el); else el._ecHome.parentNode.insertBefore(el, el._ecHome);
             });
-            document.body.classList.toggle('ec-tools-track', where === 'track');
             ecToolHookMap(ecToolMap(), ecToolMapEl());
             if (ecTool.follow) ecToolFollowMove();
-            if (ecRmap.on) { ecRmap.sig = ''; ecRmChanged(); }
             ecToolHintPlace();
             ecToolSync();
         }
@@ -13060,17 +13087,33 @@
         }
         // The Show Track map has no vans on it: the van being followed gets a dot in its colour there
         function ecToolFollowDot() {
-            const v = ecTool.follow && ecTool.where === 'track' ? ecToolVans().find(x => x.id === ecTool.follow) : null;
+            const v = ecTool.follow && ecToolNeedsDot(ecTool.follow) ? ecToolVans().find(x => x.id === ecTool.follow) : null;
             if (!v) { if (ecTool.followDot) { ecTool.followDot.setMap(null); ecTool.followDot = null; } return; }
             if (!ecTool.followDot) ecTool.followDot = ecToolVanDot(v, 9, 990);
             ecTool.followDot.setPosition({ lat: v.lat, lng: v.lng });
         }
+        // Vans aren't drawn on the Show Track map, and the driver window's map only draws its own van
+        function ecToolNeedsDot(id) { return ecTool.where === 'track' || (ecTool.where === 'modal' && id !== activeModalDriverId); }
         function ecToolVanDot(v, scale, z) {
             return new google.maps.Marker({ map: ecToolMap(), position: { lat: v.lat, lng: v.lng }, clickable: false, zIndex: z, title: v.name,
                 icon: { path: google.maps.SymbolPath.CIRCLE, scale: scale, fillColor: v.color, fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 3, labelOrigin: new google.maps.Point(0, -2.6) },
                 label: { text: v.name, color: '#ffffff', fontSize: '12px', fontWeight: '800', className: 'ec-rt-label ' + ecRmColorClass(v.color) } });
         }
+        // The route button: on the main map every driver's routes (Show Routes); in a driver window (and its Show Track map)
+        // only that driver's route, like the old Show route button (Justin, 2026-12-30)
+        function ecToolRoutesTap() {
+            if (ecTool.where === 'main') ecRmToggle(); else ecRouteToggle();
+        }
+        function ecToolRoutesLook() {
+            const b = document.getElementById('ecToolRoutes');
+            if (!b) return;
+            const main = ecTool.where === 'main';
+            b.setAttribute('aria-pressed', String(main ? !!ecRmap.on : !!ecRoute.on));
+            b.title = main ? "Show Routes: every driver's stops" : "Show route: this driver's route from Route Planner";
+            b.setAttribute('aria-label', main ? 'Show Routes' : 'Show route');
+        }
         function ecToolSync() {
+            ecToolRoutesLook();
             document.querySelectorAll('#ecTools .ec-tool[data-tool]').forEach(b => {
                 const t = b.dataset.tool;
                 if (t === 'fit') return;
@@ -13079,12 +13122,14 @@
             const layer = document.getElementById('ecToolLayer');
             if (layer) layer.hidden = ecTool.mode !== 'box';
             if (ecToolMap()) ecToolMap().setOptions({ draggableCursor: ecTool.mode === 'measure' || ecTool.mode === 'nearest' ? 'crosshair' : null });
-            ecToolTrackTaps(ecTool.where === 'track' && (ecTool.mode === 'measure' || ecTool.mode === 'nearest'));
+            ecToolTrackTaps(ecTool.where !== 'main' && (ecTool.mode === 'measure' || ecTool.mode === 'nearest'));
         }
-        // Show Track map: while Measure or Nearest van is on, a tap on the track line, its arrows, stop pins or the route
+        // Show Track map / driver window map: while Measure or Nearest van is on, a tap on the track line, its arrows, stop pins, the van, saved points or the route
         // lands on the map (a point to measure to) instead of opening their details; they work again once the tool is off
         function ecToolTrackTaps(off) {
-            const list = [historicalPolyline].concat(historicalSpeedLines || [], historicalArrowMarkers || [], historicalStopMarkers || [], ecRoute.overlayLayers || []);
+            const dm = driverModalMap, box = document.getElementById('driver-map') || {};
+            const list = [historicalPolyline].concat(historicalSpeedLines || [], historicalArrowMarkers || [], historicalStopMarkers || [], ecRoute.overlayLayers || [],
+                dm ? [dm._trackPolyline].concat(dm._speedLines || [], dm._stopMarkers || []) : [], box._markers || [], box._startCircles || [], ecRoute.modalLayers || []);
             list.forEach(o => {
                 if (!o || typeof o.setOptions !== 'function') return;
                 if (off && o._ecClk === undefined) { o._ecClk = o.get('clickable'); o.setOptions({ clickable: false }); }
@@ -13112,6 +13157,7 @@
             ecToolStop(); // the tool in use ends; following carries on
             if (was === name) return; // pressed again: off
             if (typeof ecPoints !== 'undefined' && ecPoints.adding && typeof ecPointsCancelAdd === 'function') ecPointsCancelAdd();
+            if (ecTool.where === 'modal' && ecRt.mode && ecRt.listener) ecRtCancel(); // was picking a Time on route point on this map
             ecTool.mode = name;
             if (name === 'box') ecToolHint('<div class="ec-th-top"><span class="ec-th-txt"><b>Drag a box</b> over the area to zoom to</span><button type="button" class="ec-th-btn" onclick="ecToolStop()">Cancel</button></div>');
             else if (name === 'measure') ecToolMeasureHint();
@@ -13235,14 +13281,14 @@
             vans.slice(0, 3).forEach(v => n.lines.push(new google.maps.Polyline({ map: ecToolMap(), path: [at, { lat: v.lat, lng: v.lng }], clickable: false, strokeOpacity: 0, zIndex: 940,
                 icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: v.color, strokeWeight: 3, scale: 3 }, offset: '0', repeat: '12px' }] })));
             // Show Track map: no vans drawn there, so the closest ones get a dot in their colour at the end of their line
-            if (ecTool.where === 'track') vans.slice(0, 3).forEach(v => n.lines.push(ecToolVanDot(v, 7, 945)));
+            vans.slice(0, 3).forEach(v => { if (ecToolNeedsDot(v.id)) n.lines.push(ecToolVanDot(v, 7, 945)); });
             const rows = vans.length ? vans.map((v, i) => '<button type="button" class="ec-th-row" onclick="ecToolOpenVan(\'' + ecAttrJs(v.id) + '\')"><span class="ec-th-dot" style="--c:' + ecEsc(v.color) + '"></span>' +
                 (i + 1) + '. ' + ecEsc(v.name) + '<span class="k">' + ecToolKm(v.m) + '</span></button>').join('') : '<div class="ec-th-row">No vans on the map right now.</div>';
             ecToolHint('<div class="ec-th-top"><span class="ec-th-txt"><b>Closest vans</b><small>Straight line · tap another spot to move it</small></span><button type="button" class="ec-th-btn go" onclick="ecToolStop()">Done</button></div>' +
                 '<div class="ec-th-rows">' + rows + '</div>');
         }
         function ecToolOpenVan(id) {
-            // Show Track map: the map goes to the van (its window is under this map)
+            // Show Track map: the map goes to the van (its window is under this map). Driver window: that van's window opens.
             if (ecTool.where === 'track') { const v = ecToolVans().find(x => x.id === id), m = ecToolMap(); if (v && m) { m.panTo({ lat: v.lat, lng: v.lng }); if ((m.getZoom() || 0) < 14) m.setZoom(14); } return; }
             if (typeof openDriverModal === 'function') openDriverModal(id);
         }
@@ -13253,18 +13299,28 @@
             const b = new google.maps.LatLngBounds();
             let n = 0;
             const add = p => { if (p && isFinite(p.lat) && isFinite(p.lng)) { b.extend(p); n++; } };
-            const track = ecTool.where === 'track';
-            if (track) {
+            const track = ecTool.where !== 'main';
+            if (ecTool.where === 'track') {
                 // Show Track map: the track and its stops, plus the van being followed (no other vans are drawn there)
                 const id = historicalOverlayDriverId;
                 (historicalTracks[id] || []).forEach(add);
                 (historicalStopEvents[id] || []).forEach(add);
                 if (ecTool.followDot) { const p = ecTool.followDot.getPosition(); add({ lat: p.lat(), lng: p.lng() }); }
+            } else if (ecTool.where === 'modal') {
+                // driver window map: this van, its track and stops on the map now, plus the van being followed
+                const id = activeModalDriverId, drv = drivers[id], L = drv && drv.lastLocation;
+                if (L) add({ lat: Number(L.lat), lng: Number(L.lng) });
+                const hist = isHistoricalMode[id] && historicalTracks[id] && historicalTracks[id].length;
+                ((hist ? historicalTracks[id] : driverTracks[id]) || []).forEach(add);
+                ((hist ? historicalStopEvents[id] : driverStopEvents[id]) || []).forEach(add);
+                if (ecTool.followDot) { const p = ecTool.followDot.getPosition(); add({ lat: p.lat(), lng: p.lng() }); }
             } else {
                 ecToolVans().forEach(v => add(v));
                 ecPu.list.forEach(add); // the waiting pickups
             }
-            (ecRmap.layers || []).forEach(l => { const p = l.getPosition && l.getPosition(); if (p) add({ lat: p.lat(), lng: p.lng() }); });
+            // the route stops on this map: every driver's (Show Routes) on the main map, this driver's (Show route) in its window
+            const layers = ecTool.where === 'main' ? ecRmap.layers : ecTool.where === 'modal' ? ecRoute.modalLayers : ecRoute.overlayLayers;
+            (layers || []).forEach(l => { const p = l.getPosition && l.getPosition(); if (p) add({ lat: p.lat(), lng: p.lng() }); });
             ecTool.meas.pts.forEach(add);
             if (ecTool.near.pin) { const p = ecTool.near.pin.getPosition(); add({ lat: p.lat(), lng: p.lng() }); }
             if (!n) return;
@@ -17739,7 +17795,9 @@
                         styles: ecMapStyleNow(), mapTypeId: ecCustom.mapType,
                         gestureHandling: 'greedy',
                         mapTypeControl: false,
-                        keyboardShortcuts: false
+                        keyboardShortcuts: false,
+                        // the top right corner is the map tool bar's (ecToolPlace): full screen sits bottom right
+                        fullscreenControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM }
                     });
                     container._map = driverModalMap;
                     ecTrackApi('maps__driver');
@@ -17790,8 +17848,8 @@
 
                 updateDriverModalTrack(driverId);
 
-                // Update stop count in historical list maybe
                 renderHistoricalStops(driverId);
+                if (activeModalDriverId === driverId) ecToolPlace(); // the map tool bar on this map, top right (Justin, 2026-12-30)
 
                 // Saved points + time on route (nothing is fetched until Time on route is pressed)
                 if (activeModalDriverId === driverId) {
@@ -17822,6 +17880,7 @@
             ecTcShow(null);
             ecShiftInit(null);
             ecRouteOff();
+            ecToolPlace(); // the map tool bar back on the main map
             if (modalPulseCircle) { modalPulseCircle.setMap(null);
                 modalPulseCircle = null; }
             if (driverModalMap && driverModalMap._infoWindow) {
