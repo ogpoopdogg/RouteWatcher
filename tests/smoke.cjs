@@ -104,7 +104,9 @@ async function open(browser, { w, h, framed, data, history }) {
         // Inside Dispatch on a phone: no driver buttons at the bottom, only the name buttons at the top (Justin, 2026-12-30)
         const bottomShown = await rw.evaluate(() => getComputedStyle(document.getElementById('driverBadges')).display !== 'none');
         assert.strictEqual(bottomShown, !(framed && label === 'phone'), `${name}: bottom driver buttons ${framed && label === 'phone' ? 'hidden' : 'shown'}`);
-        assert.ok(await rw.isVisible('#mapDriverControl'), `${name}: top name buttons shown`);
+        // One map on computers (Justin, 2026-12-30): no top name buttons on a computer on its own (bottom buttons find vans)
+        const topShown = !(label === 'computer' && !framed);
+        assert.strictEqual(await rw.isVisible('#mapDriverControl'), topShown, `${name}: top name buttons ${topShown ? 'shown' : 'gone'}`);
         // Show Routes is the tool bar button everywhere; the old big buttons are gone
         assert.ok(await rw.isVisible('#ecToolRoutes'), `${name}: Show Routes in the tool bar`);
         assert.strictEqual(await rw.locator('#ecRtBtn, #ecRtPast').count(), 0, `${name}: no big Show/Past Routes buttons`);
@@ -341,6 +343,41 @@ async function open(browser, { w, h, framed, data, history }) {
         await rw.waitForSelector('#ecLogDay .ec-log-card');
         await page.keyboard.press('Escape');
         assert.ok(await rw.evaluate(() => ecLog.sel === null && document.getElementById('ecLogDay').hidden), `${name}: Escape closes the day`);
+        // Driver/Vehicle Log (Justin, 2026-12-30): the vans in a column to the right of the names, each in its own colour
+        assert.strictEqual(await rw.textContent('#ecLogToggle span'), 'Driver/Vehicle Log', `${name}: title`);
+        assert.deepStrictEqual(await rw.$$eval('#ecLogVans .ec-log-v b', (bs) => bs.map((b) => b.textContent)), ['Van 1', 'Van 2'], `${name}: every van`);
+        assert.ok(await rw.evaluate(() => { const p = document.querySelector('#ecLogList .ec-log-p').getBoundingClientRect(), v = document.querySelector('#ecLogVans .ec-log-v').getBoundingClientRect();
+          return v.left >= p.right && Math.abs(v.top - p.top) < 2; }), `${name}: vans to the right of the names`);
+        assert.strictEqual(await rw.$eval('#ecLogVans .ec-log-v[data-van="g1"]', (b) => getComputedStyle(b).getPropertyValue('--van').trim()), '#e8590c', `${name}: van in its own colour`);
+        assert.match(await rw.textContent('#ecLogVans .ec-log-v[data-van="g2"] small'), /1 driver\s*·\s*1h 0\dm/, `${name}: van summary line`);
+        await rw.click('#ecLogVans .ec-log-v[data-van="g2"]');
+        await rw.waitForSelector('#ecLogDay .ec-log-card[data-i="0"] .ec-log-stop');
+        assert.strictEqual(await rw.textContent('#ecLogDay h3'), 'Van 2', `${name}: the van's day`);
+        assert.deepStrictEqual(await rw.$$eval('#ecLogDay .ec-log-card[data-i="0"] .ec-log-cn b', (bs) => bs.map((b) => b.textContent)), ['Kevyn Laurent'], `${name}: who drove it`);
+        await rw.waitForSelector('#ecLogDay .ec-log-card[data-i="g"] .ec-log-grid .ec-log-tv:not(:has(.ec-log-skel))');
+        assert.ok(await rw.isVisible('#ecLogDay .ec-log-card[data-i="g"]'), `${name}: the van's GPS for the whole day`);
+        // Who's driving it now? (the driver window's picker, in today's van day)
+        await rw.waitForSelector('#ecLogWhoRow:not([hidden]) #ecLogWhoSelect option', { state: 'attached' });
+        assert.match(await rw.textContent('#ecLogWhoSelect'), /Kevyn Laurent \(driving it now\)/, `${name}: Who's driving in the van's day`);
+        await rw.click('#ecLogDay .ec-log-card[data-i="g"] .ec-log-ch');
+        assert.ok(await rw.evaluate(() => ecLog.drawn === 'g' && ecLog.layers.lines.length > 0), `${name}: whole-day track on the main map`);
+        await rw.click('#ecLogDay .ec-log-card[data-i="0"] .ec-log-jump');
+        assert.ok(await rw.evaluate(() => ecLog.kind === 'p' && ecLog.sel === 'kevyn@ec,com' && !document.querySelector('#ecLogDay #ecLogWhoRow:not([hidden])')), `${name}: driver's day from the van's card`);
+        // a van tapped on the map opens its day in the log; a bottom button just finds the van (no driver window)
+        await rw.evaluate(() => ecLogTakeVanTap('g1'));
+        assert.ok(await rw.evaluate(() => ecLog.kind === 'v' && ecLog.sel === 'g1'), `${name}: map van tap opens its day`);
+        await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+        await rw.evaluate(() => { window.__found = null; const real = showDriverLocation; window.showDriverLocation = (id) => { window.__found = id; real(id); }; });
+        await rw.click('#driverBadges .driver-badge[data-driver-id="g2"]');
+        assert.ok(await rw.evaluate(() => !activeModalDriverId && window.__found === 'g2'), `${name}: bottom button finds the van`);
+        // holding a bottom button: Who's driving on top, then ETA to (Justin, 2026-12-30)
+        const bb = await rw.$eval('#driverBadges .driver-badge[data-driver-id="g2"]', (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, top: r.top }; });
+        await page.mouse.move(bb.x, bb.y); await page.mouse.down(); await rw.waitForTimeout(800); await page.mouse.up();
+        await rw.waitForSelector('.ec-eta-menu #ecMenuWhoRow:not([hidden]) #ecMenuWhoSelect option', { state: 'attached' });
+        assert.match(await rw.textContent('#ecMenuWhoSelect'), /Kevyn Laurent \(driving it now\)/, `${name}: hold menu has Who's driving`);
+        assert.ok(await rw.evaluate((top) => { const m = document.querySelector('.ec-eta-menu').getBoundingClientRect(); return m.bottom <= top && /ETA to/i.test(document.querySelector('.ec-eta-menu').textContent); }, bb.top), `${name}: hold menu above the button, with ETA to`);
+        await page.keyboard.press('Escape');
+        assert.ok(await rw.evaluate(() => !document.querySelector('.ec-eta-menu') && ecTc.driverId === null), `${name}: hold menu closes`);
         assert.deepStrictEqual(errors, [], `${name}: no page errors`);
         console.log(`  ok: ${name}`);
         await ctx.close();
