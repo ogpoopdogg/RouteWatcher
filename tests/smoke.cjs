@@ -211,6 +211,20 @@ async function open(browser, { w, h, framed }) {
         await rw.waitForFunction(() => ecRoute.on || /route/i.test(document.getElementById('routePlanMsg').textContent));
         assert.ok(await rw.evaluate(() => !ecRmap.on), `${name}: not every driver's routes`);
         await rw.evaluate(() => ecRouteOff());
+        // Show Track stays in the driver window now (Justin, 2026-12-30): the track goes on the driver window's map, its box is
+        // highlighted with Exit track; Escape (or Exit track) takes it off and leaves the driver window open
+        await rw.evaluate(() => {
+          const t = Date.now();
+          historicalTracks.g1 = [{ lat: 49.85, lng: -99.95, timestamp: t - 600000 }, { lat: 49.86, lng: -99.96, timestamp: t }];
+          historicalStopEvents.g1 = [{ lat: 49.86, lng: -99.96, startTime: t - 300000, endTime: t, duration: 300 }];
+          isHistoricalMode.g1 = true;
+          ecTrackModeOn('g1');
+        });
+        assert.ok(await rw.evaluate(() => ecTrackModeIsOn() && !historicalOverlayOpen && driverModalMap._stopMarkers.length === 1), `${name}: track on the driver window map`);
+        assert.ok(await rw.isVisible('#ecTrackExit'), `${name}: Exit track shows`);
+        await page.keyboard.press('Escape');
+        assert.ok(await rw.evaluate(() => !ecTrackModeIsOn() && !isHistoricalMode.g1 && activeModalDriverId === 'g1' && document.getElementById('ecTrackExit').hidden && document.getElementById('ecSumBox').hidden),
+          `${name}: Escape ends the track, the driver window stays`);
         await rw.evaluate(() => { closeDriverModal(); openDriverModal('g2'); });
         assert.ok(await rw.evaluate(() => document.getElementById('ecSumBox').hidden), `${name}: another driver: no old day summary`);
         await rw.evaluate(() => closeDriverModal());

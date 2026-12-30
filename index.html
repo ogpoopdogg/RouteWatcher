@@ -5887,6 +5887,8 @@
             max-width: calc(100vw - 90px);
         }
         body.light-mode .ec-speed-key { background: rgba(255, 255, 255, 0.95); color: #111827; }
+        /* narrow driver window map (phones): the speed key goes under the map tool bar instead of behind it */
+        @media (max-width: 700px) { #driverMapBox .ec-speed-key { margin-top: 60px !important; } }
         .ec-speed-key .ec-sk-row { display: flex; flex-wrap: wrap; gap: 4px 9px; align-items: center; }
         .ec-speed-key .ec-sk-row + .ec-sk-row { margin-top: 6px; }
         .ec-speed-key i { display: inline-block; width: 14px; height: 5px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
@@ -7586,7 +7588,7 @@
         .ec-sum.is-new .ec-sum-new { display: inline-block; }
         .ec-sum-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
         .ec-sum-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.03); }
-        html body .driver-modal .ec-sum-l { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        html body .driver-modal .ec-sum-l { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         html body .driver-modal .ec-sum-v { font-family: var(--ec-display, Inter, sans-serif); font-size: 20px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text) !important; }
         html body .driver-modal .ec-sum-s { font-size: 11.5px; color: var(--muted) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         html body .driver-modal .ec-sum-t.fast .ec-sum-v { color: #f87171 !important; }
@@ -7605,6 +7607,68 @@
             .ec-sum-grid { gap: 6px; }
             .ec-sum-t { padding: 7px 8px; }
             html body .driver-modal .ec-sum-v { font-size: 17px; }
+        }
+        /* Show Track on the driver window's map (Justin, 2026-12-30): its box is highlighted and grows a little while the
+           track is on the map, with a "Showing track" tag on its edge and an Exit track button beside the Show Track one */
+        html body .driver-modal .modal-card .modal-side #historyQuery > .ec-track-box { position: relative; transition: transform .25s ease, box-shadow .25s ease, background-color .25s ease; transform-origin: center; }
+        html body .driver-modal .modal-card .modal-side #historyQuery > .ec-track-box.on { transform: scale(1.025); z-index: 1; border-color: #60a5fa !important; background: rgba(59, 130, 246, 0.16) !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35), 0 10px 28px rgba(0, 0, 0, 0.35) !important; }
+        html body .driver-modal #historyQuery > .ec-track-box.on::before { content: 'Showing track'; position: absolute; top: -10px; left: 14px; padding: 2px 9px 2px 20px; border-radius: 99px;
+            background: #3b82f6; color: #fff; font: 800 10px/16px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+        html body .driver-modal #historyQuery > .ec-track-box.on::after { content: ''; position: absolute; top: -4px; left: 23px; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: ecTrackDot 1.6s ease-in-out infinite; }
+        @keyframes ecTrackDot { 50% { opacity: .35; } }
+        @media (prefers-reduced-motion: reduce) { html body .driver-modal #historyQuery > .ec-track-box { transition: none; } html body .driver-modal #historyQuery > .ec-track-box.on::after { animation: none; } }
+        html body.light-mode .driver-modal .modal-card .modal-side #historyQuery > .ec-track-box.on { border-color: #2563eb !important; background: #e6efff !important; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22), 0 8px 22px rgba(15, 31, 58, 0.16) !important; }
+        html body.light-mode .driver-modal #historyQuery > .ec-track-box.on::before { background: #2563eb; color: #fff !important; }
+        html body .driver-modal #historyQuery > .ec-track-box.on > div:nth-child(2) { flex-direction: row !important; flex-wrap: wrap !important; }
+        html body .driver-modal #historyQuery > .ec-track-box.on #ecTrackBtn { width: auto !important; flex: 1 1 0 !important; max-width: 200px; }
+        html body .driver-modal #historyQuery #historyResult { flex-basis: 100%; }
+        html body .driver-modal .ec-track-exit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 0; max-width: 200px; min-height: 40px; padding: 0 14px;
+            border-radius: 10px !important; border: 1px solid rgba(248, 113, 113, 0.7) !important; background: rgba(239, 68, 68, 0.12) !important; color: #fca5a5 !important;
+            font: 700 14px Inter, sans-serif; cursor: pointer; transition: background .15s; }
+        html body .driver-modal .ec-track-exit[hidden] { display: none; }
+        html body .driver-modal .ec-track-exit:hover { background: rgba(239, 68, 68, 0.24) !important; }
+        html body .driver-modal .ec-track-exit svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+        html body.light-mode .driver-modal .ec-track-exit { background: #fff1f1 !important; border-color: #f2a3a3 !important; color: #b91c1c !important; }
+        html body.light-mode .driver-modal .ec-track-exit:hover { background: #fee2e2 !important; }
+        @media (max-width: 600px) {
+            html body .driver-modal .modal-card .modal-side #historyQuery > .ec-track-box.on { transform: scale(1.012); }
+            html body .driver-modal .ec-track-exit { min-height: 38px; }
+        }
+        /* Computers (Justin, 2026-12-30): everything in the driver window's left side, the day summary too, fits without a
+           scroll bar. The space between and inside the boxes shrinks a little on shorter screens (20 px on tall ones), and
+           there is a little room at the sides for the highlighted Show Track box to grow into. */
+        @media (min-width: 1100px) and (min-height: 560px) {
+            html body .driver-modal .modal-card .modal-side { --ec-g: clamp(8px, calc(3.2vh - 8px), 20px); --ec-p: clamp(8px, calc(2vh - 4px), 14px);
+                gap: var(--ec-g) !important; padding-left: 8px !important; padding-right: 8px !important; margin-left: -8px !important; margin-right: -8px !important; scrollbar-width: thin; }
+            html body .driver-modal .modal-card .modal-side .modal-header,
+            html body .driver-modal .modal-card .modal-side #historyQuery { gap: var(--ec-g) !important; }
+            html body .driver-modal .modal-card .modal-side .tc-driver-row:not([hidden]),
+            html body .driver-modal .modal-card .modal-side .route-time-box,
+            html body .driver-modal .modal-card .modal-side #historyQuery > div:first-child { padding: var(--ec-p) 16px !important; }
+            html body .driver-modal .modal-card .modal-side .ec-sum { padding: var(--ec-p) 14px; gap: calc(var(--ec-p) - 2px); }
+            html body .driver-modal .modal-card .modal-side .ec-sum-t { padding: calc(var(--ec-p) - 5px) 10px; }
+            html body .driver-modal .modal-card .modal-side .header-status { margin-top: calc(var(--ec-g) * -0.6) !important; }
+        }
+        /* short computer screens (laptops): the small line under each summary number and the note under Who's driving
+           this? go, the numbers and the list stay; Drove this van is a little lower */
+        @media (min-width: 1100px) and (max-height: 820px) {
+            html body .driver-modal .modal-card .modal-side .ec-sum-s,
+            html body .driver-modal .modal-card .modal-side .tc-driver-msg { display: none !important; }
+            html body .driver-modal .modal-card .modal-side .ec-sum-v { font-size: 18px; }
+            html body .driver-modal .modal-card .modal-side .ec-sum-head { margin-bottom: -2px; }
+            html body.ec-in-dispatch .driver-modal .ec-who-open { height: 40px !important; }
+        }
+        @media (min-width: 1100px) and (min-height: 560px) and (max-height: 760px) {
+            html body .driver-modal .modal-card .modal-side { --ec-g: 9px; --ec-p: 8px; }
+            html body .driver-modal .modal-card .modal-side .ec-sum-v { font-size: 17px; }
+        }
+        @media (min-width: 1100px) and (max-height: 700px) {
+            html body .driver-modal .modal-card .modal-side { --ec-g: 7px; --ec-p: 6px; }
+            html body .driver-modal .modal-card .modal-side .ec-sum-when { display: none; }
+            html body .driver-modal .modal-card .modal-side .ec-sum-t { padding: 4px 9px; }
+            html body .driver-modal .modal-card .modal-side .ec-sum-v { font-size: 16px; line-height: 1.1; }
+            html body .driver-modal .modal-card .modal-side .header-top h2 { line-height: 1.15; }
         }
         /* Driver window close button (Justin, 2026-12-30): a real button, rounded square, not a round X */
         html body .driver-modal .modal-header .close-modal-btn.ec-x-btn { width: 38px !important; height: 38px !important; min-width: 38px; padding: 0 !important; display: grid !important;
@@ -8045,7 +8109,7 @@
             </div>
             <!-- History query -->
             <div id="historyQuery" style="border-top:1px solid var(--border); margin-top:0; padding-top:8px; display:flex; flex-direction:column; gap:8px; flex-shrink:0;">
-                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                <div class="ec-track-box" id="ecTrackBox" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
                     <div style="display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; flex:1 1 auto;">
                         <!-- From / To: a day with arrows and two 12-hour time buttons (script: EASY 12-HOUR PICKERS).
                              The hidden inputs keep the values the rest of the page reads ("YYYY-MM-DDTHH:MM", Brandon time). -->
@@ -8081,6 +8145,8 @@
                     </div>
                     <div style="display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; flex:1 0 auto; justify-content:flex-start;">
                         <button type="button" id="ecTrackBtn" onclick="loadHistoricalTrack()" class="ec-btn ec-btn-go">Show Track</button>
+                        <!-- While the track is on the driver window's map: this box is highlighted and this ends it (Justin, 2026-12-30) -->
+                        <button type="button" id="ecTrackExit" class="ec-track-exit" onclick="ecTrackExit()" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Exit track</button>
                         <!-- Clear Track and Show route removed (Justin, 2026-12-30): Show route is the route button in the map's tool bar -->
                         <span id="historyResult" style="font-size:13px; color:var(--muted); white-space:nowrap;"></span>
                     </div>
@@ -11604,7 +11670,9 @@
                 isHistoricalMode[activeModalDriverId] = true;
                 try { ecSumBuild(activeModalDriverId, rawTrack, tempStopEvents, startDate.getTime(), endDate.getTime()); } catch (sumErr) { console.warn('Day summary:', sumErr); }
 
-                openFullScreenHistoricalOverlay(activeModalDriverId);
+                // On the driver window's own map now, so Who's driving, Time on route and the day summary stay in view
+                // (Justin, 2026-12-30). The old full-screen Show Track map is no longer opened from here.
+                ecTrackModeOn(activeModalDriverId);
 
                 const distTrack = decimatePoints(rawTrack, TRACK_FILTER_DISTANCE); // raw track minus <10 m jitter, not the display-simplified track
                 let totalDist = 0;
@@ -11613,27 +11681,58 @@
                 }
                 const km = totalDist / 1000;
                 const mi = totalDist / 1609;
-                resultEl.textContent = `Track loaded: ${track.length} points, ${km.toFixed(1)} km (${mi.toFixed(1)} mi) — ${tempStopEvents.length} stops detected`;
+                // the day summary has the km and stops now; the line stays only if there is no summary box
+                resultEl.textContent = document.getElementById('ecSumBox') ? '' : `Track loaded: ${track.length} points, ${km.toFixed(1)} km (${mi.toFixed(1)} mi) — ${tempStopEvents.length} stops detected`;
             } catch (e) {
                 resultEl.textContent = 'Error: ' + e.message;
             }
         }
 
         function clearHistoricalTrack() {
+            ecTrackModeLook(false);
             if (!activeModalDriverId) return;
             if (isHistoricalMode[activeModalDriverId]) {
                 isHistoricalMode[activeModalDriverId] = false;
                 historicalTracks[activeModalDriverId] = [];
                 historicalStopEvents[activeModalDriverId] = [];
                 updateDriverModalTrack(activeModalDriverId);
-                document.getElementById('historyResult').textContent = 'Historical track cleared.';
+                document.getElementById('historyResult').textContent = '';
                 renderHistoricalStops(activeModalDriverId);
             } else {
-                document.getElementById('historyResult').textContent = 'No historical track to clear.';
+                document.getElementById('historyResult').textContent = '';
             }
             if (historicalOverlayOpen) {
                 closeHistoricalOverlay();
             }
+        }
+
+        // ===== SHOW TRACK ON THE DRIVER WINDOW'S MAP (Justin, 2026-12-30) =====
+        // Show Track draws on the driver window's map (no full-screen map), the From/To box is highlighted and grows a little,
+        // and "Exit track" (or Escape) takes the track off and the box back to normal.
+        function ecTrackModeLook(on) {
+            const box = document.getElementById('ecTrackBox'), exit = document.getElementById('ecTrackExit');
+            if (box) box.classList.toggle('on', !!on);
+            if (exit) exit.hidden = !on;
+            const btn = document.getElementById('ecTrackBtn');
+            if (btn) btn.textContent = on ? 'Update track' : 'Show Track';
+        }
+        function ecTrackModeOn(driverId) {
+            ecTrackModeLook(true);
+            if (!driverModalMap || activeModalDriverId !== driverId) return;
+            updateDriverModalTrack(driverId);
+            const bounds = new google.maps.LatLngBounds();
+            let n = 0;
+            (historicalRawTracks[driverId] || historicalTracks[driverId] || []).forEach(p => { bounds.extend({ lat: p.lat, lng: p.lng }); n++; });
+            (historicalStopEvents[driverId] || []).forEach(e => { bounds.extend({ lat: e.lat, lng: e.lng }); n++; });
+            if (n) driverModalMap.fitBounds(bounds, 40);
+        }
+        function ecTrackModeIsOn() {
+            const box = document.getElementById('ecTrackBox');
+            return !!(box && box.classList.contains('on'));
+        }
+        function ecTrackExit() {
+            clearHistoricalTrack();
+            ecSumClear(); // the summary goes with the track it was made from
         }
 
         // ===== FULL-SCREEN HISTORICAL OVERLAY =====
@@ -17849,6 +17948,7 @@
 
         function openDriverModal(driverId) {
             ecPointsCancelAdd(); // not placing a saved point any more
+            if (activeModalDriverId && ecTrackModeIsOn()) ecTrackExit(); // another driver: the old track comes off
             updateDriverModalHeaderOffset();
             document.getElementById('driverModal').style.display = 'flex';
             document.body.classList.add('modal-open');
@@ -17991,6 +18091,7 @@
             document.getElementById('driverModal').style.display = 'none';
             document.body.classList.remove('modal-open');
             closeNicknameModal();
+            if (ecTrackModeIsOn()) ecTrackExit(); // the next driver window starts without a track
             activeModalDriverId = null;
             updateNicknameButton();
             ecTcShow(null);
@@ -20227,6 +20328,7 @@
                 if (nothingElseOpen && ecPoints.adding) { ecPointsCancelAdd(); e.preventDefault(); return; }
                 if (nothingElseOpen && ecPoints.edit) { ecPointsEditCancel(); e.preventDefault(); return; }
                 if (nothingElseOpen && ecPoints.open) { ecPointsClose(); e.preventDefault(); return; }
+                if (modal.style.display === 'flex' && !historicalOverlayOpen && ecTrackModeIsOn()) { ecTrackExit(); e.preventDefault(); return; }
                 if (modal.style.display === 'flex') {
                     closeDriverModal();
                     e.preventDefault();
