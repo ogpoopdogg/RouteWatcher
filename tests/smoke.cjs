@@ -211,6 +211,38 @@ async function open(browser, { w, h, framed }) {
         await rw.waitForFunction(() => ecRoute.on || /route/i.test(document.getElementById('routePlanMsg').textContent));
         assert.ok(await rw.evaluate(() => !ecRmap.on), `${name}: not every driver's routes`);
         await rw.evaluate(() => ecRouteOff());
+        // Driver list From/To = the exact time on this van (Justin, 2026-12-30)
+        assert.ok(await rw.evaluate(() => {
+          const T = Date.UTC(2026, 11, 29, 13, 2, 30), H = 3600000;
+          const a = ecShiftExactWindow([{ in: T, out: T + 8 * H, vehicleId: 'g1' }], 'g1');
+          const b = ecShiftExactWindow([{ in: T, out: T + 8 * H, vehicleId: 'g1', vans: { x: { at: T, vehicleId: 'g2', how: 'pick' }, y: { at: T + 2 * H, vehicleId: 'g1', how: 'pick' } } }], 'g1');
+          const c = ecShiftExactWindow([{ in: T, vehicleId: 'g1' }], 'g1');
+          const d = ecShiftExactWindow([{ in: T, out: T + 5 * H, vehicleId: 'g2' }], 'g1');
+          const m = 60000, fl = x => Math.floor(x / m) * m, ce = x => Math.ceil(x / m) * m;
+          return a.onVan && a.start === fl(T) && a.end === ce(T + 8 * H) && !a.live &&
+            b.onVan && b.start === fl(T + 2 * H) && b.end === ce(T + 8 * H) &&
+            c.live && c.end === fl(T) + 12 * H &&
+            !d.onVan && d.start === fl(T) && d.end === ce(T + 5 * H) && ecShiftExactWindow([], 'g1') === null;
+        }), `${name}: Driver list: From/To = exact time on this van`);
+        // Show Track stays in the driver window now (Justin, 2026-12-30): the track goes on the driver window's map, its box is
+        // highlighted with Exit track; Escape (or Exit track) takes it off and leaves the driver window open
+        await rw.evaluate(() => {
+          const t = Date.now();
+          historicalTracks.g1 = [{ lat: 49.85, lng: -99.95, timestamp: t - 600000 }, { lat: 49.86, lng: -99.96, timestamp: t }];
+          historicalStopEvents.g1 = [{ lat: 49.86, lng: -99.96, startTime: t - 300000, endTime: t, duration: 300 }];
+          isHistoricalMode.g1 = true;
+          ecTrackModeOn('g1');
+        });
+        assert.ok(await rw.evaluate(() => ecTrackModeIsOn() && !historicalOverlayOpen && driverModalMap._stopMarkers.length === 1), `${name}: track on the driver window map`);
+        if (await rw.evaluate(() => innerWidth >= 1100)) assert.ok(await rw.isVisible('#ecTrackExit'), `${name}: Exit track shows`);
+        else {
+          // phones: only the map and the day summary, which has the Exit track button (Justin, 2026-12-30)
+          assert.ok(await rw.evaluate(() => !document.getElementById('ecSumBox').hidden && document.getElementById('driverModal').classList.contains('ec-track-solo')), `${name}: phone: map + summary only`);
+          assert.ok(!(await rw.isVisible('#routeTimeBox')) && !(await rw.isVisible('#ecTrackBox')) && await rw.isVisible('#ecSumBox .ec-sum-exit'), `${name}: phone: other boxes hidden, Exit track on the summary`);
+        }
+        await page.keyboard.press('Escape');
+        assert.ok(await rw.evaluate(() => !ecTrackModeIsOn() && !isHistoricalMode.g1 && activeModalDriverId === 'g1' && document.getElementById('ecTrackExit').hidden && document.getElementById('ecSumBox').hidden),
+          `${name}: Escape ends the track, the driver window stays`);
         await rw.evaluate(() => { closeDriverModal(); openDriverModal('g2'); });
         assert.ok(await rw.evaluate(() => document.getElementById('ecSumBox').hidden), `${name}: another driver: no old day summary`);
         await rw.evaluate(() => closeDriverModal());
