@@ -8232,6 +8232,95 @@
         #ecLog.is-unrolling .ec-log-list > * { transform-origin: top center; animation: ecLogUnroll .42s cubic-bezier(.2, .9, .3, 1.15) both !important; animation-delay: calc(120ms + min(var(--i, 0), 16) * 45ms) !important; }
         #ecLog.is-rolling-up .ec-log-list > * { transform-origin: top center; animation: ecLogRollUp .2s ease-in both !important; animation-delay: calc(var(--r, 0) * 22ms) !important; }
         #ecLog.is-rolling-up .ec-log-daybar, #ecLog.is-rolling-up .ec-log-sub { animation: ecLogRollUp .2s ease-in both; animation-delay: calc(min(var(--n, 8), 14) * 22ms); }
+        /* ----- Driver/Vehicle Log: vans in a second column to the right of the names (Justin, 2026-12-30) -----
+           Same rounded buttons with 1px black borders, each filled with the van's own colour (text black or white,
+           whichever reads). The head box spans both columns. */
+        #ecLog .ec-log-rail { max-width: none; align-items: stretch; }
+        #ecLog .ec-log-head { width: auto; }
+        #ecLog .ec-log-cols { flex: 0 1 auto; min-height: 0; display: flex; align-items: flex-start; gap: 6px; pointer-events: none; }
+        #ecLog .ec-log-cols .ec-log-list { max-height: 100%; max-width: 230px; }
+        #ecLog.is-folded .ec-log-cols { display: none !important; }
+        #ecLog .ec-log-p.ec-log-v { border: 1px solid #000; color: var(--ink, #fff);
+            background: linear-gradient(180deg, color-mix(in srgb, var(--van) 92%, #fff), color-mix(in srgb, var(--van) 84%, #000)); }
+        #ecLog .ec-log-p.ec-log-v:hover { background: linear-gradient(180deg, color-mix(in srgb, var(--van) 80%, #fff), var(--van)); }
+        #ecLog .ec-log-p.ec-log-v .ec-log-pt b, #ecLog .ec-log-p.ec-log-v .ec-log-pt small, #ecLog .ec-log-p.ec-log-v .ec-log-pt small * { color: var(--ink, #fff); }
+        #ecLog .ec-log-p.ec-log-v .ec-log-pt small { opacity: .86; }
+        #ecLog .ec-log-p.ec-log-v.is-sel { border-color: #f7c948; box-shadow: inset 0 0 0 2px #f7c948, 0 4px 16px rgba(247, 201, 72, 0.35); }
+        html body.light-mode #ecLog .ec-log-p.ec-log-v { background: linear-gradient(180deg, color-mix(in srgb, var(--van) 92%, #fff), color-mix(in srgb, var(--van) 84%, #000)) !important; border: 1px solid #000 !important; }
+        html body.light-mode #ecLog .ec-log-p.ec-log-v:hover { background: linear-gradient(180deg, color-mix(in srgb, var(--van) 80%, #fff), var(--van)) !important; }
+        html body.light-mode #ecLog .ec-log-p.ec-log-v.is-sel { border-color: #d9a400 !important; box-shadow: inset 0 0 0 2px #f7c948, 0 4px 14px rgba(224, 176, 0, 0.35); }
+        html body.light-mode #ecLog .ec-log-p.ec-log-v *, html body.light-mode #ecLog .ec-log-p.ec-log-v .ec-log-pt small * { color: var(--ink, #fff) !important; }
+        /* the van's day: a solid van-colour badge with a little van in it */
+        #ecLog .ec-log-av.van { border-radius: 12px; background: var(--van); color: var(--ink, #fff); border: 1px solid #000; }
+        #ecLog .ec-log-av.van svg { width: 26px; height: 26px; stroke-width: 1.9; }
+        html body.light-mode #ecLog .ec-log-av.van, html body.light-mode #ecLog .ec-log-av.van * { background-color: var(--van); color: var(--ink, #fff) !important; }
+        html body.light-mode #ecLog .ec-log-av.van svg { background: none; }
+        #ecLog .ec-log-nick { padding-left: 7px; border-left: 1px solid var(--lg-line2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        /* who drove it: a dot + name per driver under the timeline */
+        #ecLog .ec-log-legend { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--lg-line); font-size: 11.5px; color: var(--lg-text); }
+        #ecLog .ec-log-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        #ecLog .ec-log-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--van); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
+        /* card footer: jump to the van's day / the driver's day, then "Show on the map" */
+        #ecLog .ec-log-cf { justify-content: space-between; align-items: center; gap: 8px; }
+        #ecLog .ec-log-cf .ec-log-show { margin-left: auto; }
+        #ecLog .ec-log-jump { display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 8px 0 10px; border-radius: 8px; border: 1px solid var(--lg-line2); background: transparent;
+            color: var(--lg-text); font: 600 11.5px/1 inherit; font-family: inherit; cursor: pointer; transition: border-color .18s, background .18s; }
+        #ecLog .ec-log-jump svg { width: 13px; height: 13px; stroke-width: 2.4; }
+        #ecLog .ec-log-jump:hover { border-color: var(--lg-gold); background: rgba(247, 201, 72, 0.1); }
+        html body.light-mode #ecLog .ec-log-jump { background: #fff !important; border: 1px solid var(--lg-line2) !important; }
+        html body.light-mode #ecLog .ec-log-jump:hover { border-color: #d9a400 !important; background: #fff8e1 !important; }
+        /* Who's driving it now? (today's van day; the driver window's picker) */
+        #ecLog .ec-log-who { display: grid; gap: 6px; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(167, 139, 250, 0.55); background: linear-gradient(160deg, rgba(167, 139, 250, 0.12), rgba(167, 139, 250, 0.03)); }
+        #ecLog .ec-log-who[hidden] { display: none; }
+        #ecLog .ec-log-who label { display: flex; align-items: center; gap: 7px; font: 700 10.5px/1 var(--ec-display); letter-spacing: .12em; text-transform: uppercase; color: #c4b5fd; }
+        #ecLog .ec-log-who label svg { width: 15px; height: 15px; }
+        #ecLog .ec-log-who-select { width: 100%; height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--lg-line2); background: #0f1729; color: var(--lg-text); font: 600 13.5px/1 'Inter', system-ui, sans-serif; cursor: pointer; }
+        #ecLog .ec-log-who-select:hover:not(:disabled) { border-color: #a78bfa; }
+        #ecLog .ec-log-who-select:disabled { opacity: .6; cursor: default; }
+        #ecLog .ec-log-who-msg { font-size: 11.5px; line-height: 1.35; color: var(--lg-muted); }
+        #ecLog .ec-log-who-msg:empty { display: none; }
+        #ecLog .ec-log-who-msg.err { color: #fca5a5; }
+        html body.light-mode #ecLog .ec-log-who { background: linear-gradient(160deg, #f3efff, #ffffff); border-color: #c4b5fd; }
+        html body.light-mode #ecLog .ec-log-who label, html body.light-mode #ecLog .ec-log-who label * { color: #6d28d9 !important; }
+        html body.light-mode #ecLog .ec-log-who-select { background: #fff !important; border: 1px solid var(--lg-line2) !important; }
+        html body.light-mode #ecLog .ec-log-who-msg { color: var(--lg-muted) !important; }
+        html body.light-mode #ecLog .ec-log-who-msg.err { color: #b91c1c !important; }
+        /* the van's whole-day GPS: driving with nobody clocked in on it */
+        #ecLog .ec-log-note.warn { margin-top: 9px; border-style: solid; border-color: rgba(251, 146, 60, 0.6); background: rgba(251, 146, 60, 0.08); color: #fdba74; }
+        #ecLog .ec-log-note.warn b { color: #fb923c; font-family: var(--ec-display); }
+        #ecLog .ec-log-note.ok { margin-top: 9px; border-style: solid; border-color: rgba(52, 210, 123, 0.45); color: #86efac; }
+        html body.light-mode #ecLog .ec-log-note.warn, html body.light-mode #ecLog .ec-log-note.warn * { color: #9a3412 !important; }
+        html body.light-mode #ecLog .ec-log-note.warn { background: #fff4ea; }
+        html body.light-mode #ecLog .ec-log-note.ok { color: #15803d !important; background: #effcf4; }
+        /* ----- One map on computers (Justin, 2026-12-30; script: ONE MAP ON COMPUTERS) -----
+           The top name buttons are gone on computers (RouteWatcher on its own); the bottom buttons find a van, hold one
+           for an ETA, which then shows as a gold tag just above that button. Phones and Dispatch's Map tab keep theirs. */
+        @media (min-width: 1200px) and (min-height: 560px) {
+            html:not(.ec-dispatch-frame) #mapDriverControl { display: none !important; }
+            html:not(.ec-dispatch-frame) #driverBadges .driver-badge.ec-eta-holding::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(247, 201, 72, 0.22);
+                transform-origin: left center; transform: scaleX(0); animation: ecEtaHoldFill 0.38s linear 0.12s forwards; pointer-events: none; }
+            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 3; max-width: calc(100% + 40px);
+                padding: 3px 9px; border-radius: 7px; border: 1px solid #000; background: #ffc928; color: #1a1300 !important; font: 800 13px/1.25 'Inter', system-ui, sans-serif;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 10px rgba(255, 201, 40, 0.5), 0 3px 10px rgba(0, 0, 0, 0.35); pointer-events: none;
+                font-variant-numeric: tabular-nums; animation: ecLogIn .3s var(--ec-ease-out, ease-out) both; }
+            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: #000; }
+            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta.is-pending { background: rgba(13, 20, 36, 0.92); color: #c4cfe2 !important; font-weight: 600; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); }
+            html:not(.ec-dispatch-frame) body.light-mode #driverBadges .ec-badge-eta.is-pending { background: #fff; color: #5f6b80 !important; }
+            html:not(.ec-dispatch-frame) #driverBadges:has(.ec-has-eta) { overflow: visible; }
+            html:not(.ec-dispatch-frame) #driverBadges .driver-badge.ec-has-eta { overflow: visible !important; }
+        }
+        /* Hold menu with Who's driving on top (bottom buttons, computers) */
+        .ec-eta-menu.has-who { min-width: 230px; max-width: 270px; }
+        .ec-eta-menu .ec-eta-who[hidden] { display: none; }
+        .ec-eta-menu .ec-eta-who { display: grid; gap: 5px; }
+        .ec-eta-menu .ec-eta-who .ec-eta-divider { margin-top: 3px; }
+        .ec-eta-menu .ec-eta-who-select { width: 100%; height: 36px; padding: 0 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
+        .ec-eta-menu .ec-eta-who-select:hover:not(:disabled) { border-color: #a78bfa; }
+        .ec-eta-menu .ec-eta-who-select:disabled { opacity: .6; cursor: default; }
+        .ec-eta-menu .ec-eta-who-msg { padding: 0 4px; font-size: 11.5px; line-height: 1.35; color: var(--muted); white-space: normal; }
+        .ec-eta-menu .ec-eta-who-msg:empty { display: none; }
+        .ec-eta-menu .ec-eta-who-msg.err { color: #f87171; }
+        body.light-mode .ec-eta-menu .ec-eta-who-select { background: #fff !important; border: 1px solid #cfd6e2 !important; color: #0f1f3a !important; }
         @media (prefers-reduced-motion: reduce) {
             #ecLog, #ecLog *, #ecLog *::after { animation: none !important; transition: none !important; }
         }
@@ -8434,11 +8523,11 @@
         </div>
 
         <div class="app-grid">
-            <!-- Driver Log: computers only, Justin / Desirae / Celeste / Gil (see DRIVER LOG in the script) -->
-            <aside id="ecLog" class="ec-log" aria-label="Driver Log" hidden>
+            <!-- Driver/Vehicle Log: computers only, Justin / Desirae / Celeste / Gil (see DRIVER LOG in the script) -->
+            <aside id="ecLog" class="ec-log" aria-label="Driver/Vehicle Log" hidden>
                 <div class="ec-log-rail">
                     <div class="ec-log-head">
-                        <button type="button" class="ec-log-title" id="ecLogToggle" data-act="toggle" aria-expanded="true" aria-controls="ecLogList" title="Hide or show the Driver Log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Driver Log</span><svg class="ec-log-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+                        <button type="button" class="ec-log-title" id="ecLogToggle" data-act="toggle" aria-expanded="true" aria-controls="ecLogCols" title="Hide or show the Driver/Vehicle Log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Driver/Vehicle Log</span><svg class="ec-log-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                         <div class="ec-log-daybar">
                             <button type="button" class="ec-log-arrow" data-act="prev" aria-label="Day before" title="Day before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
                             <button type="button" class="ec-log-date" data-act="date" title="Pick a day"><span id="ecLogDateMain">Today</span><small id="ecLogDateSub"></small></button>
@@ -8447,9 +8536,13 @@
                         </div>
                         <div class="ec-log-sub"><span id="ecLogCount"></span><button type="button" class="ec-log-link" id="ecLogTodayBtn" data-act="today" hidden>Back to today</button></div>
                     </div>
-                    <div class="ec-log-list" id="ecLogList"></div>
+                    <!-- drivers in the first column, vehicles (each in its own colour) in a second column to their right (Justin, 2026-12-30) -->
+                    <div class="ec-log-cols" id="ecLogCols">
+                        <div class="ec-log-list" id="ecLogList" aria-label="Drivers"></div>
+                        <div class="ec-log-list ec-log-vans" id="ecLogVans" aria-label="Vehicles"></div>
+                    </div>
                 </div>
-                <section class="ec-log-day" id="ecLogDay" aria-label="Driver's day" hidden></section>
+                <section class="ec-log-day" id="ecLogDay" aria-label="Driver's or vehicle's day" hidden></section>
             </aside>
             <div class="map-wrapper" id="mainMapWrapper">
                 <div id="dispatch-map"></div>
@@ -10752,7 +10845,12 @@
         // Keep the field names in step with the timeclock repo (tc-core.js lists the layout).
         const EC_TC = 'timeclock/';
         const EC_TC_NICK_MAX = 24; // the same limit as the nickname box
-        const ecTc = { driverId: null, seq: 0, people: [], claims: {}, busy: false };
+        const ecTc = { driverId: null, seq: 0, people: [], claims: {}, busy: false, host: 'modal' };
+        // The picker lives in the driver window ('modal') or in a van's day in the Driver/Vehicle Log ('log', computers,
+        // Justin 2026-12-30). One at a time: whichever opened last has it.
+        const EC_TC_HOSTS = { modal: { row: 'tcDriverRow', sel: 'tcDriverSelect', msg: 'tcDriverMsg' }, log: { row: 'ecLogWhoRow', sel: 'ecLogWhoSelect', msg: 'ecLogWhoMsg' },
+            menu: { row: 'ecMenuWhoRow', sel: 'ecMenuWhoSelect', msg: 'ecMenuWhoMsg' } }; // menu = holding a bottom button (computers)
+        function ecTcEl(part) { return document.getElementById((EC_TC_HOSTS[ecTc.host] || EC_TC_HOSTS.modal)[part]); }
         const EC_TC_NONE = '__ec_no_driver__'; // the "No driver" choice in the Who's driving list (not a Time Clock key)
 
         // Same as displayName() / nicknameFor() in the timeclock repo's tc-core.js
@@ -10805,7 +10903,7 @@
         }
 
         function ecTcMsg(text, isErr) {
-            const el = document.getElementById('tcDriverMsg');
+            const el = ecTcEl('msg');
             if (!el) return;
             el.textContent = text || '';
             el.classList.toggle('err', !!isErr);
@@ -10846,8 +10944,10 @@
             } catch (err) { console.warn('Time Clock list not refreshed:', err); }
         }
 
-        async function ecTcShow(driverId) {
-            const row = document.getElementById('tcDriverRow');
+        async function ecTcShow(driverId, host) {
+            host = host || (driverId && ecTc.driverId === driverId ? ecTc.host : 'modal');
+            if (host !== ecTc.host) { const old = ecTcEl('row'); if (old) old.hidden = true; ecTc.host = host; }
+            const row = ecTcEl('row');
             ecTcUnwatch();
             const seq = ++ecTc.seq;
             ecTc.driverId = driverId || null;
@@ -10869,7 +10969,7 @@
                 // permission_denied: not a Time Clock admin or Gil, so the row stays hidden
                 if (seq === ecTc.seq && !(err && /permission/i.test(String(err.code || err.message)))) {
                     row.hidden = false;
-                    document.getElementById('tcDriverSelect').innerHTML = '<option value="">Time Clock didn\'t load</option>';
+                    ecTcEl('sel').innerHTML = '<option value="">Time Clock didn\'t load</option>';
                     ecTcMsg('Couldn\'t load who is on the clock: ' + String((err && (err.code || err.message)) || err), true);
                 }
                 console.warn('Time Clock list not loaded:', err);
@@ -10877,7 +10977,7 @@
         }
 
         function ecTcRender() {
-            const sel = document.getElementById('tcDriverSelect');
+            const sel = ecTcEl('sel');
             if (!sel) return;
             const gpsId = ecTc.driverId;
             const c = ecTc.claims[gpsId];
@@ -14768,6 +14868,7 @@
                         if (ecToolVanTap(id)) return; // a map tool is on (Follow / Measure / Nearest van)
                         if (ecPoints.adding) { ecPointsPickVan(id); return; } // New point: use where this van is
                         if (ecPoints.edit) return; // sizing a point: the van stays put under the circle
+                        if (typeof ecLogTakeVanTap === 'function' && ecLogTakeVanTap(id)) return; // computers: its day in the log
                         openDriverModal(id);
                     });
                     driverMarkers[id] = marker;
@@ -16751,6 +16852,14 @@
             map.setZoom(DEFAULT_MAP_ZOOM);
         }
 
+        // ONE MAP ON COMPUTERS (Justin, 2026-12-30): on a computer (the 1200 x 560 layout, RouteWatcher on its own, not in
+        // Dispatch's Map tab) the top name buttons are gone; a bottom driver button finds the van on the map (it no longer
+        // opens the driver window), holding it asks for an ETA that then shows above that button, and a tap on a van on
+        // the map opens its day in the Driver/Vehicle Log. Phones and the Dispatch tab are unchanged.
+        function ecOneMapDesk() {
+            return !!(window.matchMedia && window.matchMedia('(min-width: 1200px) and (min-height: 560px)').matches) && !ecInDispatchFrame();
+        }
+
         // ===== DRIVER ETA (long-press a driver in the map driver list) =====
         // Hold a driver row for 0.5 s -> pick a saved point or your current location ->
         // the road ETA from the driver's last GPS position shows beside the status dot for 15 minutes.
@@ -16795,6 +16904,21 @@
             const container = document.getElementById('mapDriverControl');
             if (!container) return;
             const all = ecEtaLoad();
+            // computers: the ETA shows above the bottom button instead (the top buttons are hidden there)
+            const badges = document.getElementById('driverBadges');
+            if (badges) badges.querySelectorAll('.driver-badge').forEach(function(b) {
+                const id = b.dataset.driverId;
+                const pendingText = ecEtaPending[id] || '';
+                const entry = all[id];
+                const text = ecOneMapDesk() ? (pendingText || (ecEtaIsActive(entry) ? String(entry.text || '') : '')) : '';
+                let label = b.querySelector(':scope > .ec-badge-eta');
+                if (!text) { if (label) label.remove(); b.classList.remove('ec-has-eta'); return; }
+                if (!label) { label = document.createElement('span'); label.className = 'ec-badge-eta'; b.appendChild(label); }
+                if (label.textContent !== text) label.textContent = text;
+                label.title = text;
+                label.classList.toggle('is-pending', !!pendingText);
+                b.classList.add('ec-has-eta');
+            });
             container.querySelectorAll('.driver-entry').forEach(function(row) {
                 const id = row.dataset.driverId;
                 if (id === undefined) return;
@@ -16833,6 +16957,10 @@
         }
 
         function ecEtaFindRow(driverId) {
+            if (ecOneMapDesk()) {
+                const b = Array.from(document.querySelectorAll('#driverBadges .driver-badge')).find(r => r.dataset.driverId === String(driverId));
+                if (b) return b;
+            }
             const container = document.getElementById('mapDriverControl');
             if (!container) return null;
             return Array.from(container.querySelectorAll('.driver-entry')).find(function(r) {
@@ -16855,6 +16983,11 @@
                 ecEtaPopupEl.remove();
                 ecEtaPopupEl = null;
             }
+            // the hold menu had Who's driving: stop following the Time Clock for it; a van's day in the log gets it back
+            if (ecTc.host === 'menu') {
+                if (ecTc.driverId && !ecTc.busy) ecTcShow(null, 'menu');
+                if (typeof ecLogWhoResume === 'function') ecLogWhoResume();
+            }
             document.removeEventListener('pointerdown', ecEtaOutsidePointer, true);
             document.removeEventListener('keydown', ecEtaPopupKeydown, true);
         }
@@ -16865,6 +16998,11 @@
             el.style.left = '0px';
             el.style.top = '0px';
             document.body.appendChild(el);
+            ecEtaPlacePopup(row, el);
+            document.addEventListener('pointerdown', ecEtaOutsidePointer, true);
+            document.addEventListener('keydown', ecEtaPopupKeydown, true);
+        }
+        function ecEtaPlacePopup(row, el) {
             const w = el.offsetWidth;
             const h = el.offsetHeight;
             const vw = window.innerWidth;
@@ -16873,7 +17011,13 @@
             const pad = 8;
             let left;
             let top;
-            if (row && row.isConnected) {
+            if (row && row.isConnected && row.closest('#driverBadges')) {
+                // a bottom driver button (computers): just above it
+                const r = row.getBoundingClientRect();
+                left = r.left + (r.width - w) / 2;
+                top = r.top - gap - h;
+                if (top < pad) top = r.bottom + gap;
+            } else if (row && row.isConnected) {
                 const r = row.getBoundingClientRect();
                 const box = (row.closest('.map-driver-control') || row).getBoundingClientRect();
                 if (box.right + gap + w <= vw - pad) {
@@ -16895,8 +17039,6 @@
             el.style.left = Math.round(left) + 'px';
             el.style.top = Math.round(top) + 'px';
             el.style.visibility = '';
-            document.addEventListener('pointerdown', ecEtaOutsidePointer, true);
-            document.addEventListener('keydown', ecEtaPopupKeydown, true);
         }
 
         function ecEtaBuildMenu(driverId) {
@@ -17887,7 +18029,27 @@
             ecEtaSuppressClick = true;
             const id = hold.driverId;
             if (ecEtaPending[id]) return;
-            ecEtaOpenPopup(hold.row, ecEtaBuildMenu(id));
+            const menu = ecEtaBuildMenu(id);
+            // computers, a bottom button: "Who's driving" on top of the ETA list (Justin, 2026-12-30)
+            const who = hold.row.closest && hold.row.closest('#driverBadges') && ecOneMapDesk() && ecEtaAddWho(menu, id);
+            ecEtaOpenPopup(hold.row, menu);
+            if (who) ecTcShow(id, 'menu').then(() => { if (ecEtaPopupEl === menu) ecEtaPlacePopup(hold.row, menu); });
+        }
+        // The driver window's Who's driving picker (ecTcShow / ecTcPick) as the first part of the hold menu; it shows
+        // once the Time Clock has answered (Time Clock admins and Gil; for anyone else it stays out of sight)
+        function ecEtaAddWho(menu, id) {
+            if (!ecTcHasDevice(drivers[id])) return false;
+            const sec = document.createElement('div');
+            sec.className = 'ec-eta-who';
+            sec.id = 'ecMenuWhoRow';
+            sec.hidden = true;
+            sec.innerHTML = '<div class="ec-eta-menu-title">Who\'s driving</div>' +
+                '<select id="ecMenuWhoSelect" class="ec-eta-who-select" onchange="ecTcPick(this.value)" aria-label="Who\'s driving"></select>' +
+                '<span class="ec-eta-who-msg" id="ecMenuWhoMsg" role="status"></span><div class="ec-eta-divider"></div>';
+            sec.addEventListener('pointerdown', e => e.stopPropagation());
+            menu.insertBefore(sec, menu.firstChild);
+            menu.classList.add('has-who');
+            return true;
         }
         function ecEtaPointerEnd(e) {
             if (!ecEtaHold || e.pointerId !== ecEtaHold.pointerId) return;
@@ -17899,9 +18061,31 @@
             const container = document.getElementById('mapDriverControl');
             if (!container || container._ecEtaReady) return;
             container._ecEtaReady = true;
+            ecEtaAttach(container, '.driver-entry', null);
+            const badges = document.getElementById('driverBadges');
+            if (badges) ecEtaAttach(badges, '.driver-badge', ecOneMapDesk); // bottom buttons: computers only
+            document.addEventListener('pointerup', ecEtaPointerEnd, true);
+            document.addEventListener('pointercancel', ecEtaPointerEnd, true);
+            // Restore ETAs still inside their 15 minutes (e.g. after a page reload)
+            const all = ecEtaLoad();
+            let changed = false;
+            Object.keys(all).forEach(function(id) {
+                if (ecEtaIsActive(all[id])) {
+                    ecEtaScheduleExpiry(id, Number(all[id].at));
+                } else {
+                    delete all[id];
+                    changed = true;
+                }
+            });
+            if (changed) ecEtaSave(all);
+            ecEtaSyncLabels();
+        }
+        // Hold a button in this box for the ETA menu (only while on() says so, when given)
+        function ecEtaAttach(container, itemSel, on) {
             container.addEventListener('pointerdown', function(e) {
                 if (e.pointerType === 'mouse' && e.button !== 0) return;
-                const row = e.target && e.target.closest ? e.target.closest('.driver-entry') : null;
+                if (on && !on()) return;
+                const row = e.target && e.target.closest ? e.target.closest(itemSel) : null;
                 if (!row || !container.contains(row) || row.dataset.driverId === undefined) return;
                 ecEtaCancelHold();
                 const hold = { row: row, driverId: row.dataset.driverId, x: e.clientX, y: e.clientY, pointerId: e.pointerId, fired: false };
@@ -17917,8 +18101,6 @@
             container.addEventListener('pointerleave', function(e) {
                 if (ecEtaHold && !ecEtaHold.fired && e.pointerId === ecEtaHold.pointerId) ecEtaCancelHold();
             });
-            document.addEventListener('pointerup', ecEtaPointerEnd, true);
-            document.addEventListener('pointercancel', ecEtaPointerEnd, true);
             // A completed long-press must not also run the row's normal click (pan to driver)
             container.addEventListener('click', function(e) {
                 if (!ecEtaSuppressClick) return;
@@ -17930,19 +18112,6 @@
             container.addEventListener('contextmenu', function(e) {
                 if (ecEtaHold || ecEtaSuppressClick) e.preventDefault();
             });
-            // Restore ETAs still inside their 15 minutes (e.g. after a page reload)
-            const all = ecEtaLoad();
-            let changed = false;
-            Object.keys(all).forEach(function(id) {
-                if (ecEtaIsActive(all[id])) {
-                    ecEtaScheduleExpiry(id, Number(all[id].at));
-                } else {
-                    delete all[id];
-                    changed = true;
-                }
-            });
-            if (changed) ecEtaSave(all);
-            ecEtaSyncLabels();
         }
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', ecEtaInit);
@@ -18166,19 +18335,20 @@
                     badge.style.borderLeftColor = row.color;
                     badge.style.setProperty('--drv', row.color);
                     badge.innerHTML = row.html;
-                    badge.addEventListener('click', function() {
-                        openDriverModal(id);
-                    });
+                    // computers: find the van on the one map; phones and Dispatch: the driver window as before
+                    const tap = function() { if (ecOneMapDesk()) showDriverLocation(id); else openDriverModal(id); };
+                    badge.addEventListener('click', tap);
                     // also reachable and usable with the keyboard, like a real button
                     badge.setAttribute('role', 'button');
                     badge.tabIndex = 0;
                     badge.addEventListener('keydown', function(e) {
-                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDriverModal(id); }
+                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); }
                     });
                     container.appendChild(badge);
                 });
                 if (typeof ecApplyDock === 'function') ecApplyDock(); // buttons per line depends on how many there are
                 ecFitBadgeText(container);
+                if (typeof ecEtaSyncLabels === 'function') ecEtaSyncLabels(); // the ETA tags above the buttons (computers)
             }
             updateMapDriverControl();
         }
@@ -18498,7 +18668,7 @@
             const drv = drivers[driverId];
             document.getElementById('driverModalTitle').textContent = drv ? getDriverDisplayName(driverId, drv) : 'Driver';
             updateNicknameButton();
-            ecTcShow(driverId); // Who's driving this? (Time Clock)
+            ecTcShow(driverId, 'modal'); // Who's driving this? (Time Clock)
             ecSumClear(); // a new driver window starts without a day summary
             if (ecRoute.on) ecRouteOff(); // Show route starts off for each driver window
 
@@ -18636,7 +18806,8 @@
             if (ecTrackModeIsOn()) ecTrackExit(); // the next driver window starts without a track
             activeModalDriverId = null;
             updateNicknameButton();
-            ecTcShow(null);
+            if (ecTc.host === 'modal') ecTcShow(null);
+            if (typeof ecLogWhoResume === 'function') ecLogWhoResume(); // a van's day open in the log gets the picker back
             ecShiftInit(null);
             ecRouteOff();
             ecToolPlace(); // the map tool bar back on the main map
@@ -19725,7 +19896,15 @@
         const EC_LOG_EMAILS = ['justin@ec.com', 'desirae@ec.com', 'celeste@ec.com', 'gil@ec.com'];
         const EC_LOG_MQ = window.matchMedia('(min-width: 1200px) and (min-height: 560px)');
         const EC_LOG_STOPS_SHOWN = 6; // stops listed per van before "Show all"
-        const ecLog = { on: false, people: [], day: null, sel: null, seq: 0, data: null, byEk: {}, tracks: {}, drawn: null, want: null,
+        // Vehicles too (Justin, 2026-12-30, "Driver/Vehicle Log"): a second column of buttons to the right of the names, one
+        // per van in its own colour, with "2 drivers · 9h 10m" under it. Tapping a van opens its day the same way: who
+        // drove it and when (a timeline coloured by driver), its totals, one card per driver with their stops, the
+        // whole day on the map and its last 7 days. Built from the same Time Clock read and the same GPS tracks as the
+        // drivers (a stretch read for a driver is the same stretch for the van), so it adds no reads of its own except
+        // the van's last 7 days (one shifts read per person, kept like "Drove this van"'s Other days).
+        // kind: 'p' = sel is a person (Time Clock key), 'v' = sel is a van (GPS id)
+        const EC_LOG_WHO_COLORS = ['#f7c948', '#22d3ee', '#c084fc', '#f472b6', '#4ade80', '#fb923c', '#60a5fa', '#f87171'];
+        const ecLog = { on: false, people: [], day: null, sel: null, kind: 'p', byVan: {}, vanSig: '', seq: 0, data: null, byEk: {}, tracks: {}, drawn: null, want: null,
             layers: { lines: [], marks: [], info: null }, week: {}, timer: null, openStops: {}, bound: false };
 
         function ecLogAllowed() {
@@ -19760,6 +19939,106 @@
             };
         }
 
+        // Black or white text, whichever reads on the van's colour
+        function ecLogInk(color) {
+            let h = String(color || '').trim().replace(/^#/, '');
+            if (/^[0-9a-f]{3}$/i.test(h)) h = h.split('').map(c => c + c).join('');
+            if (!/^[0-9a-f]{6}$/i.test(h)) return '#ffffff';
+            const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+            const L = 0.2126 * lin(parseInt(h.slice(0, 2), 16)) + 0.7152 * lin(parseInt(h.slice(2, 4), 16)) + 0.0722 * lin(parseInt(h.slice(4, 6), 16));
+            return L > 0.33 ? '#0b1020' : '#ffffff';
+        }
+        // A card / stop index: a stretch's number, or 'g' = the van's GPS for the whole day
+        function ecLogIdx(v) { return v === 'g' ? 'g' : Number(v); }
+        function ecLogSpanAt(pd, i) { return pd ? (i === 'g' ? pd.gpsDay : pd.spans[i]) : null; }
+        // The van's GPS for the whole picked day (midnight to now, or to midnight), whoever was or wasn't clocked in:
+        // Show Track for the van on the main map (Justin, 2026-12-30: one map for everything)
+        function ecLogGpsDay(vd) {
+            if (!vd || !vd.gps) return null;
+            const day = ecLogDayOf(ecLog.day), live = ecLog.day === ecLogToday();
+            return { gpsId: vd.id, from: day.start, to: live ? ecServerNow() : day.end, live: live, cutStart: true, cutEnd: !live, name: 'Whole day', color: vd.color, gps: true, whole: true };
+        }
+        // Driving on the van's whole-day track while nobody was clocked in on it (GPS wobble under 0.5 km doesn't count)
+        function ecLogUnclocked(t, spans) {
+            const pts = decimatePoints(t.raw, TRACK_FILTER_DISTANCE);
+            const nowMs = ecServerNow();
+            const inside = ms => spans.some(sp => ms >= sp.from && ms <= (sp.live ? nowMs : sp.to));
+            let m = 0, first = null, last = null;
+            for (let i = 1; i < pts.length; i++) {
+                const a = pts[i - 1], b = pts[i];
+                if (inside((a.timestamp + b.timestamp) / 2)) continue;
+                const d = haversineDistance(a.lat, a.lng, b.lat, b.lng);
+                if (d <= 0) continue;
+                m += d;
+                if (first === null) first = a.timestamp;
+                last = b.timestamp;
+            }
+            return { km: m / 1000, first: first, last: last };
+        }
+        // "Who's driving it now?" in today's van day: the driver window's picker (ecTcShow/ecTcPick), shown here instead
+        // (Justin, 2026-12-30). One element, kept across redraws so a pick in progress isn't lost.
+        function ecLogWhoRowEl() {
+            let row = ecLog.whoRow;
+            if (!row) {
+                row = document.createElement('div');
+                row.className = 'ec-log-who';
+                row.id = 'ecLogWhoRow';
+                row.hidden = true;
+                row.innerHTML = '<label for="ecLogWhoSelect"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/></svg>Who\'s driving it now?</label>' +
+                    '<select id="ecLogWhoSelect" class="ec-log-who-select" onchange="ecTcPick(this.value)"></select><span class="ec-log-who-msg" id="ecLogWhoMsg" role="status"></span>';
+                ecLog.whoRow = row;
+            }
+            return row;
+        }
+        function ecLogWhoSync(id, want) {
+            if (want && !activeModalDriverId) { if (ecTc.host !== 'log' || ecTc.driverId !== id) ecTcShow(id, 'log'); }
+            else if (ecTc.host === 'log' && ecTc.driverId) ecTcShow(null, 'log');
+        }
+        function ecLogWhoResume() { if (ecLog.on && ecLog.kind === 'v' && ecLog.sel !== null) ecLogRenderDetail(true); }
+        // A tap on a van on the map (computers): its day opens in the log instead of the driver window, so everything
+        // stays on the one map (Justin, 2026-12-30). False = not handled (log off, phone, or the day not read yet).
+        function ecLogTakeVanTap(id) {
+            if (!ecLog.on || !EC_LOG_MQ.matches || !ecLog.byVan[id]) return false;
+            if (ecLog.collapsed) ecLogSetCollapsed(false, true);
+            ecLogOpen(id, 'v', true);
+            return true;
+        }
+        // The day panel's person or van
+        function ecLogCurDay() { return ecLog.sel === null ? null : ecLog.kind === 'v' ? ecLog.byVan[ecLog.sel] : ecLog.byEk[ecLog.sel]; }
+        // What the van list is drawn from: redraw when a van is added, renamed or recoloured
+        function ecLogVanSig() {
+            return Object.keys(drivers || {}).sort().map(id => { const d = drivers[id] || {}; return id + ':' + (d.name || '') + ':' + (d.color || '') + ':' + (d.deviceId ? 1 : 0); }).join('|');
+        }
+        // Every van on one day, from the people's days: { id: { name, color, spans (each with ek + the driver's name),
+        // useMs (time someone had it; two at once counts once), drivers, live, first, last } }. Vans nobody had are in it too.
+        function ecLogVanDays(byEk) {
+            const out = {};
+            const get = id => out[id] || (out[id] = { id: id, spans: [], shifts: [], useMs: 0, live: false, first: null, last: null, drivers: 0, eks: [] });
+            Object.keys(drivers || {}).forEach(get);
+            Object.keys(byEk).forEach(ek => (byEk[ek].spans || []).forEach(sp => {
+                get(sp.gpsId).spans.push(Object.assign({}, sp, { ek: ek, vanName: sp.name, name: ecLogName(ek) }));
+            }));
+            Object.keys(out).forEach(id => {
+                const vd = out[id];
+                vd.spans.sort((a, b) => a.from - b.from);
+                const van = ecLogVan(id, vd.spans.length ? vd.spans[0].vanName : '');
+                vd.name = van.name; vd.color = van.color; vd.gps = van.gps; vd.nick = van.nick;
+                let cur = null;
+                vd.spans.forEach(sp => {
+                    if (!cur || sp.from > cur.to) { if (cur) vd.useMs += cur.to - cur.from; cur = { from: sp.from, to: sp.to }; } else cur.to = Math.max(cur.to, sp.to);
+                    if (sp.live) vd.live = true;
+                    vd.first = vd.first === null ? sp.from : Math.min(vd.first, sp.from);
+                    vd.last = vd.last === null ? sp.to : Math.max(vd.last, sp.to);
+                });
+                if (cur) vd.useMs += cur.to - cur.from;
+                vd.eks = [...new Set(vd.spans.map(sp => sp.ek))];
+                vd.drivers = vd.eks.length;
+                // each driver has a colour of their own on the van's day (timeline, cards, whole day on the map)
+                vd.spans.forEach(sp => { sp.color = EC_LOG_WHO_COLORS[vd.eks.indexOf(sp.ek) % EC_LOG_WHO_COLORS.length]; });
+            });
+            return out;
+        }
+
         // Turn on (signed in, allowed, could read the Time Clock). Called once from initApp.
         async function ecLogInit() {
             if (ecLog.on || !ecLogAllowed()) return;
@@ -19771,7 +20050,7 @@
             people.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
             ecLog.people = people;
             ecLog.on = true;
-            ecLog.needDrivers = !Object.keys(drivers || {}).length;
+            ecLog.vanSig = ecLogVanSig();
             ecLog.day = ecLogToday();
             ecLogBind();
             box.hidden = false;
@@ -19867,8 +20146,12 @@
             const day = ecLogDayOf(ecLog.day), byEk = {};
             ecLog.people.forEach(p => { byEk[p.ek] = ecLogPersonDay(p.ek, (ecLog.data || []).filter(r => r.ek === p.ek).map(r => r.shift), day); });
             ecLog.byEk = byEk;
+            ecLog.byVan = ecLogVanDays(byEk);
             ecLogRenderList(false, quiet);
-            if (ecLog.sel) ecLogRenderDetail(quiet);
+            if (ecLog.sel !== null) {
+                if (!ecLogCurDay()) ecLogClose(); // (a van that was taken out)
+                else ecLogRenderDetail(quiet);
+            }
         }
         // One person on one day: their shifts, time on the clock, and each stretch they had a vehicle (clipped to the day)
         function ecLogPersonDay(ek, shifts, day) {
@@ -19915,6 +20198,7 @@
             if (!list) return;
             if (skeleton) {
                 list.innerHTML = ecLog.people.map(() => '<div class="ec-log-p is-skel"><span class="ec-log-pt"><b></b><small></small></span></div>').join('');
+                ecLogRenderVans(true);
                 return;
             }
             const worked = [], rest = [];
@@ -19922,7 +20206,7 @@
             // one rounded button per person, the map showing between them: name, then "2 vans · 7h 00m"
             const row = (p, i) => {
                 const pd = ecLog.byEk[p.ek];
-                return '<button type="button" class="ec-log-p' + (ecLog.sel === p.ek ? ' is-sel' : '') + (pd && pd.live ? ' is-live' : '') + (pd && pd.shifts.length ? '' : ' is-off') + '" data-ek="' + ecEsc(p.ek) + '" style="--i:' + i + '">' +
+                return '<button type="button" class="ec-log-p' + (ecLog.kind === 'p' && ecLog.sel === p.ek ? ' is-sel' : '') + (pd && pd.live ? ' is-live' : '') + (pd && pd.shifts.length ? '' : ' is-off') + '" data-ek="' + ecEsc(p.ek) + '" style="--i:' + i + '">' +
                     '<span class="ec-log-pt"><b>' + ecEsc(p.name) + '</b><small>' + ecLogLine(pd) + '</small></span></button>';
             };
             let html = '';
@@ -19933,33 +20217,68 @@
             list.innerHTML = html;
             list.classList.toggle('no-anim', !!quiet);
             list.scrollTop = scroll;
+            ecLogRenderVans(false, quiet);
             ecLogListFade();
             if (count) count.innerHTML = ecLog.failed ? '' : '<b>' + worked.length + '</b> of ' + ecLog.people.length + ' worked' +
                 (worked.some(p => ecLog.byEk[p.ek].live) ? ' · <span class="ec-log-oncl"><i class="ec-log-live" aria-hidden="true"></i>' + worked.filter(p => ecLog.byEk[p.ek].live).length + ' on the clock</span>' : '');
         }
 
+        // ---- the vans, in a column to the right of the names, each button in the van's own colour ----
+        function ecLogVanLine(vd) {
+            if (ecLog.failed) return '<span class="ec-log-off">—</span>';
+            if (!vd || !vd.spans.length) return '<span class="ec-log-off">Not driven</span>';
+            return '<span>' + vd.drivers + (vd.drivers === 1 ? ' driver' : ' drivers') + '</span><span class="ec-log-sep">·</span><span class="ec-log-num">' + ecLogDur(vd.useMs) + '</span>';
+        }
+        function ecLogRenderVans(skeleton, quiet) {
+            const list = document.getElementById('ecLogVans');
+            if (!list) return;
+            const vds = Object.values(ecLog.byVan || {}).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+            if (skeleton || (!vds.length && !Object.keys(drivers || {}).length)) {
+                const n = Math.max(3, Object.keys(drivers || {}).length || Math.min(ecLog.people.length, 8));
+                list.innerHTML = Array.from({ length: n }, () => '<div class="ec-log-p is-skel"><span class="ec-log-pt"><b></b><small></small></span></div>').join('');
+                return;
+            }
+            const used = vds.filter(v => v.spans.length), rest = vds.filter(v => !v.spans.length);
+            const row = (vd, i) => '<button type="button" class="ec-log-p ec-log-v' + (ecLog.kind === 'v' && ecLog.sel === vd.id ? ' is-sel' : '') + (vd.live ? ' is-live' : '') + (vd.spans.length ? '' : ' is-off') +
+                '" data-van="' + ecEsc(vd.id) + '" style="--i:' + i + ';--van:' + ecEsc(vd.color) + ';--ink:' + ecLogInk(vd.color) + '" title="' + ecEsc(vd.name + (vd.nick ? ' · ' + vd.nick : '')) + '">' +
+                '<span class="ec-log-pt"><b>' + ecEsc(vd.name) + '</b><small>' + ecLogVanLine(vd) + '</small></span></button>';
+            let html = used.map(row).join('');
+            if (rest.length) html += '<div class="ec-log-div" style="--i:' + used.length + '"><span>' + (ecLog.failed ? 'Vehicles' : 'Not driven this day') + '</span></div>' + rest.map((v, i) => row(v, used.length + i)).join('');
+            const scroll = list.scrollTop;
+            list.innerHTML = html;
+            list.classList.toggle('no-anim', !!quiet);
+            list.scrollTop = scroll;
+        }
+
         // ---- one person's day ----
         function ecLogName(ek) { const p = ecLog.people.find(x => x.ek === ek); return p ? p.name : ecTcDisplayName(null, ek); }
-        function ecLogOpen(ek) {
+        // kind 'p' = a person (ek), 'v' = a van (GPS id). A second tap on the open one closes it, unless keep (a link
+        // from the other kind's day, e.g. a driver's name on a van's card).
+        function ecLogOpen(ek, kind, keep) {
             if (!ecLog.on) return;
-            if (ecLog.sel === ek) { ecLogClose(); return; }
+            kind = kind === 'v' ? 'v' : 'p';
+            if (ecLog.sel === ek && ecLog.kind === kind) { if (!keep) ecLogClose(); return; }
             ecLogClearMap();
             ecLog.sel = ek;
+            ecLog.kind = kind;
             ecLog.openStops = {};
             document.body.classList.add('ec-log-open');
             const det = document.getElementById('ecLogDay');
             if (det) { det.hidden = false; det.classList.remove('in'); void det.offsetWidth; det.classList.add('in'); det.scrollTop = 0; }
-            document.querySelectorAll('#ecLogList .ec-log-p').forEach(b => b.classList.toggle('is-sel', b.dataset.ek === ek));
+            document.querySelectorAll('#ecLogCols .ec-log-p').forEach(b => b.classList.toggle('is-sel', kind === 'v' ? b.dataset.van === ek : b.dataset.ek === ek));
+            const btn = document.querySelector('#ecLogCols .ec-log-p.is-sel');
+            if (btn) btn.scrollIntoView({ block: 'nearest' });
             ecLogRenderDetail(false);
             ecLogLayoutChanged();
         }
         function ecLogClose() {
             ecLogClearMap();
+            ecLogWhoSync(null, false);
             ecLog.sel = null;
             document.body.classList.remove('ec-log-open');
             const det = document.getElementById('ecLogDay');
             if (det) { det.hidden = true; det.innerHTML = ''; }
-            document.querySelectorAll('#ecLogList .ec-log-p.is-sel').forEach(b => b.classList.remove('is-sel'));
+            document.querySelectorAll('#ecLogCols .ec-log-p.is-sel').forEach(b => b.classList.remove('is-sel'));
             ecLogLayoutChanged();
         }
         function ecLogTrackKey(sp) { return sp.gpsId + '|' + sp.from + '|' + (sp.live ? 'live' : sp.to); }
@@ -19981,7 +20300,9 @@
         }
         function ecLogRenderDetail(quiet) {
             const det = document.getElementById('ecLogDay');
-            if (!det || !ecLog.sel) return;
+            if (!det || ecLog.sel === null) return;
+            if (ecLog.kind === 'v') { ecLogRenderVanDetail(det, quiet); return; }
+            ecLogWhoSync(null, false);
             const ek = ecLog.sel, name = ecLogName(ek), pd = ecLog.byEk[ek] || ecLogPersonDay(ek, [], ecLogDayOf(ecLog.day));
             const today = ecLogToday(), diff = Math.round((ecLog.day - today) / 86400000);
             const dayText = ecFormat(ecLog.day + 43200000, { weekday: 'long', month: 'short', day: 'numeric' });
@@ -20023,6 +20344,60 @@
             ecLogLoadTracks(pd);
             ecLogLoadWeek(ek);
         }
+        // ---- one van's day: who drove it and when, its totals, one card per driver stretch, its last 7 days ----
+        function ecLogRenderVanDetail(det, quiet) {
+            const id = ecLog.sel, vd = ecLog.byVan[id];
+            if (!vd) return;
+            vd.gpsDay = ecLogGpsDay(vd);
+            const today = ecLogToday(), diff = Math.round((ecLog.day - today) / 86400000);
+            const wantWho = diff === 0 && ecTcHasDevice(drivers[id]);
+            const dayText = ecFormat(ecLog.day + 43200000, { weekday: 'long', month: 'short', day: 'numeric' });
+            const tag = diff === 0 ? '<span class="ec-log-tag today">Today</span>' : '<span class="ec-log-tag past">' + (diff === -1 ? 'Yesterday' : (-diff) + ' days ago') + '</span>';
+            let html = '<div class="ec-log-dh"><span class="ec-log-av big van" style="--van:' + ecEsc(vd.color) + ';--ink:' + ecLogInk(vd.color) + '">' +
+                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v9.5h-11z"/><path d="M13.5 9.5h4.2l3.3 3.4V16h-7.5z"/><circle cx="6.5" cy="17" r="1.9"/><circle cx="17" cy="17" r="1.9"/></svg></span>' +
+                '<div class="ec-log-dn"><h3>' + ecEsc(vd.name) + '</h3><div class="ec-log-dd">' + tag + '<span>' + ecEsc(dayText) + '</span>' + (vd.nick ? '<span class="ec-log-nick">' + ecEsc(vd.nick) + '</span>' : '') + '</div></div>' +
+                '<button type="button" class="ec-x-btn ec-log-x" data-act="close" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+            html += '<div class="ec-log-body">';
+            if (wantWho) html += '<div class="ec-log-who-slot" id="ecLogWhoSlot"></div>';
+            if (ecLog.failed) {
+                html += '<div class="ec-log-note err">Couldn\'t read the Time Clock for this day, so who drove this van isn\'t known. <button type="button" class="ec-log-link" data-act="retry">Try again</button></div>';
+            } else if (!vd.spans.length) {
+                html += '<div class="ec-log-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v9.5h-11z"/><path d="M13.5 9.5h4.2l3.3 3.4V16h-7.5z"/><circle cx="6.5" cy="17" r="1.9"/><circle cx="17" cy="17" r="1.9"/></svg><b>Nobody drove it on ' + ecEsc(ecFormat(ecLog.day + 43200000, { weekday: 'short', month: 'short', day: 'numeric' })) + '</b>' +
+                    '<span>No one was clocked in on ' + ecEsc(vd.name) + ' this day. Pick another day above, or one of the last 7 days below.</span></div>';
+            } else {
+                let km = 0, stops = 0, long = 0, loaded = 0;
+                vd.spans.forEach(sp => { if (!sp.gps) return; const t = ecLogTrack(sp); if (t && t.raw) { const s = ecLogStats(t); km += s.km; stops += s.stops; long += s.long; loaded++; } });
+                const withGps = vd.gps ? vd.spans.length : 0, allIn = withGps > 0 && loaded === withGps;
+                const useSub = vd.spans.map(sp => formatTimestampTo12h(sp.from) + ' – ' + (sp.live ? 'now' : formatTimestampTo12h(sp.to))).join(', ');
+                html += '<div class="ec-log-hero">' +
+                    ecLogTile('In use', ecLogDur(vd.useMs), ecEsc(useSub), vd.live ? 'live' : '') +
+                    ecLogTile('Drivers', String(vd.drivers), ecEsc(vd.eks.map(ek => String(ecLogName(ek)).split(/\s+/)[0]).join(', '))) +
+                    ecLogTile('Distance', withGps ? (allIn ? km.toFixed(km < 10 ? 1 : 0) + ' km' : '<span class="ec-log-skel"></span>') : '—', withGps ? (allIn ? (km / 1.609).toFixed(1) + ' mi' : 'Reading GPS…') : 'no GPS') +
+                    ecLogTile('Stops', withGps ? (allIn ? String(stops) : '<span class="ec-log-skel"></span>') : '—', allIn ? (long ? long + ' over 25 min' : 'none over 25 min') : '', allIn && long ? 'warn' : '') +
+                    '</div>';
+                html += ecLogTimeline(vd);
+                html += '<div class="ec-log-acts"><button type="button" class="ec-log-btn' + (ecLog.drawn === 'all' ? ' on' : '') + '" data-act="all"' + (withGps ? '' : ' disabled') + '>' +
+                    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Whole day on the map</button>' +
+                    '<button type="button" class="ec-log-btn ghost" data-act="clear"' + (ecLog.drawn !== null ? '' : ' hidden') + '>Clear map</button></div>';
+                html += '<div class="ec-log-sec"><span>Who drove it</span><i></i></div>';
+                vd.spans.forEach((sp, i) => { html += ecLogCard(sp, i); });
+            }
+            // the van's own GPS for the whole day, clocked in or not: Show Track for the van, on the main map
+            if (vd.gpsDay) html += '<div class="ec-log-sec"><span>GPS track · whole day</span><i></i></div>' + ecLogCard(vd.gpsDay, 'g');
+            html += '<div class="ec-log-sec"><span>Last 7 days</span><i></i></div><div class="ec-log-week" id="ecLogWeek">' + ecLogWeekHtml('#v:' + id) + '</div>';
+            html += '</div>';
+            const scroll = det.scrollTop;
+            const whoRow = ecLogWhoRowEl();
+            if (whoRow.parentNode) whoRow.parentNode.removeChild(whoRow);
+            det.innerHTML = html;
+            const slot = document.getElementById('ecLogWhoSlot');
+            if (slot) slot.appendChild(whoRow);
+            det.classList.toggle('no-anim', !!quiet);
+            det.scrollTop = scroll;
+            ecLogWhoSync(id, wantWho);
+            ecLogLoadTracks(vd);
+            ecLogLoadWeek('#v:' + id);
+        }
         // A bar across the day: each van stretch in the van's colour, time with no vehicle hatched, now marked
         function ecLogTimeline(pd) {
             const a = pd.first, b = Math.max(pd.last, a + 60000), w = b - a;
@@ -20043,14 +20418,15 @@
             }
             return '<div class="ec-log-tline"><div class="ec-log-tl-bar">' + bar + (pd.live ? '<i class="ec-log-tl-now" style="left:100%"></i>' : '') + '</div>' +
                 '<div class="ec-log-tl-ticks">' + ticks + '</div>' +
-                '<div class="ec-log-tl-ends"><span>' + ecEsc(formatTimestampTo12h(a)) + '</span><span>' + (pd.live ? 'now' : ecEsc(formatTimestampTo12h(b))) + '</span></div></div>';
+                '<div class="ec-log-tl-ends"><span>' + ecEsc(formatTimestampTo12h(a)) + '</span><span>' + (pd.live ? 'now' : ecEsc(formatTimestampTo12h(b))) + '</span></div>' +
+                (pd.eks && pd.eks.length ? '<div class="ec-log-legend">' + pd.eks.map((ek, k) => '<span><i style="--van:' + EC_LOG_WHO_COLORS[k % EC_LOG_WHO_COLORS.length] + '"></i>' + ecEsc(ecLogName(ek)) + '</span>').join('') + '</div>' : '') + '</div>';
         }
         function ecLogCard(sp, i) {
             const t = ecLogTrack(sp), drawn = ecLog.drawn === i;
             const time = (sp.cutStart ? 'from midnight' : formatTimestampTo12h(sp.from)) + ' – ' + (sp.live ? 'now' : sp.cutEnd ? 'midnight' : formatTimestampTo12h(sp.to));
             const van = ecLogVan(sp.gpsId, sp.name);
-            let html = '<div class="ec-log-card' + (drawn ? ' on' : '') + (sp.live ? ' is-live' : '') + '" data-i="' + i + '" style="--van:' + ecEsc(sp.color) + ';--d:' + (i * 70) + 'ms" role="button" tabindex="0" aria-pressed="' + drawn + '" aria-label="Show ' + ecEsc(sp.name) + ' on the map">' +
-                '<div class="ec-log-ch"><span class="ec-log-chip"></span><div class="ec-log-cn"><b>' + ecEsc(sp.name) + '</b>' + (van.nick ? '<small>' + ecEsc(van.nick) + '</small>' : '') + '</div>' +
+            let html = '<div class="ec-log-card' + (drawn ? ' on' : '') + (sp.live ? ' is-live' : '') + '" data-i="' + i + '" style="--van:' + ecEsc(sp.color) + ';--d:' + (typeof i === 'number' ? i * 70 : 0) + 'ms" role="button" tabindex="0" aria-pressed="' + drawn + '" aria-label="Show ' + ecEsc(sp.name) + ' on the map">' +
+                '<div class="ec-log-ch"><span class="ec-log-chip"></span><div class="ec-log-cn"><b>' + ecEsc(sp.name) + '</b>' + (ecLog.kind !== 'v' && van.nick ? '<small>' + ecEsc(van.nick) + '</small>' : '') + '</div>' +
                 (sp.live ? '<span class="ec-log-tag live"><i class="ec-log-live" aria-hidden="true"></i>Driving now</span>' : '') + '</div>' +
                 '<div class="ec-log-ct"><span>' + ecEsc(time) + '</span><b>' + ecLogDur(sp.to - sp.from) + '</b></div>';
             if (!sp.gps) html += '<div class="ec-log-note">No GPS on this vehicle, so there is no track.</div>';
@@ -20068,9 +20444,19 @@
                     ecLogTile('Longest stop', s.longest ? ecLogStopDur(s.longest.duration) : '—', s.longest ? 'at ' + ecEsc(formatTimestampTo12h(s.longest.startTime)) : '', s.longest ? ecLogSev(s.longest.duration) : '') +
                     ecLogTile('Top speed', s.top ? Math.round(s.top.speed) + ' km/h' : '—', s.top ? 'at ' + ecEsc(formatTimestampTo12h(s.top.timestamp)) : 'no speed', s.top && s.top.speed >= 100 ? 'fast' : '') +
                     '</div>';
+                if (sp.whole) {
+                    const vd = ecLogCurDay(), u = ecLogUnclocked(t, (vd && vd.spans) || []);
+                    html += u.km >= 0.5
+                        ? '<div class="ec-log-note warn"><b>' + u.km.toFixed(1) + ' km</b> driven with nobody clocked in on it (' + ecEsc(formatTimestampTo12h(u.first)) + ' – ' + ecEsc(formatTimestampTo12h(u.last)) + ').</div>'
+                        : (s.km >= 0.5 ? '<div class="ec-log-note ok">All its driving was while someone was clocked in on it.</div>' : '');
+                }
                 html += ecLogStopsHtml(t.stops, i);
             }
-            html += '<div class="ec-log-cf"><span class="ec-log-show"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>' + (drawn ? 'On the map' : 'Show on the map') + '</span></div>';
+            // the other way round: this van's whole day from a driver's card, this driver's whole day from a van's card
+            const jump = sp.whole ? '' : ecLog.kind === 'v'
+                ? '<button type="button" class="ec-log-jump" data-act="jump" data-kind="p" data-key="' + ecEsc(sp.ek) + '" title="Open ' + ecEsc(sp.name) + '\'s day">' + ecEsc(String(sp.name).split(/\s+/)[0]) + '\'s day<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>'
+                : (ecLog.byVan[sp.gpsId] ? '<button type="button" class="ec-log-jump" data-act="jump" data-kind="v" data-key="' + ecEsc(sp.gpsId) + '" title="Open ' + ecEsc(sp.name) + '\'s day">Van\'s day<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' : '');
+            html += '<div class="ec-log-cf">' + jump + '<span class="ec-log-show"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>' + (drawn ? 'On the map' : 'Show on the map') + '</span></div>';
             return html + '</div>';
         }
         function ecLogStopsHtml(stops, i) {
@@ -20108,9 +20494,10 @@
             return { raw: raw, stops: ecDetectStops(raw) };
         }
         async function ecLogLoadTracks(pd) {
-            const ek = ecLog.sel, day = ecLog.day;
-            for (let i = 0; i < pd.spans.length; i++) {
-                const sp = pd.spans[i];
+            const ek = ecLog.sel, kind = ecLog.kind, day = ecLog.day;
+            const all = pd.spans.map((sp, i) => ({ sp: sp, i: i })).concat(pd.gpsDay ? [{ sp: pd.gpsDay, i: 'g' }] : []);
+            for (let n = 0; n < all.length; n++) {
+                const sp = all[n].sp, i = all[n].i;
                 if (!sp.gps) continue;
                 const key = ecLogTrackKey(sp), have = ecLog.tracks[key];
                 if (have && (have.loading || (!have.error && (!sp.live || ecServerNow() - have.at < 60000)))) continue;
@@ -20118,7 +20505,7 @@
                 let t;
                 try { t = await ecLogFetchTrack(sp); t.at = ecServerNow(); } catch (e) { t = { error: true, at: ecServerNow() }; }
                 ecLog.tracks[key] = t;
-                if (ecLog.sel !== ek || ecLog.day !== day) return;
+                if (ecLog.sel !== ek || ecLog.kind !== kind || ecLog.day !== day) return;
                 ecLogRenderDetail(true);
                 if (ecLog.want === i || ecLog.drawn === i || ecLog.drawn === 'all' || ecLog.want === 'all') ecLogDraw(ecLog.want !== null ? ecLog.want : ecLog.drawn, true);
                 return; // ecLogRenderDetail started the next one
@@ -20133,6 +20520,7 @@
         }
         function ecLogWeekHtml(ek) {
             const end = ecLogWeekEnd(), have = ecLog.week[ek + '|' + end], w = have && 'hours' in have ? have : null;
+            const isVan = ek.indexOf('#v:') === 0, unit = isVan ? ' driver' : ' van', none = isVan ? ' · not driven' : ' · no shift';
             const days = [];
             for (let n = 6; n >= 0; n--) days.push(ecDayBounds(end - n * 86400000 + 43200000).start);
             const max = w && w.hours ? Math.max(8 * 3600000, ...Object.values(w.hours)) : 8 * 3600000;
@@ -20140,7 +20528,7 @@
                 const ms = w && w.hours ? (w.hours[d] || 0) : 0, vans = w && w.vans ? (w.vans[d] || 0) : 0;
                 const h = w ? Math.max(ms ? 8 : 0, Math.round(ms / max * 100)) : 0;
                 return '<button type="button" class="ec-log-wd' + (d === ecLog.day ? ' on' : '') + (!w ? ' is-skel' : '') + (w && !ms ? ' off' : '') + '" data-day="' + d + '" title="' +
-                    ecEsc(ecFormat(d + 43200000, { weekday: 'long', month: 'short', day: 'numeric' }) + (w ? (ms ? ' · ' + ecLogDur(ms) + ' · ' + vans + (vans === 1 ? ' van' : ' vans') : ' · no shift') : '')) + '">' +
+                    ecEsc(ecFormat(d + 43200000, { weekday: 'long', month: 'short', day: 'numeric' }) + (w ? (ms ? ' · ' + ecLogDur(ms) + ' · ' + vans + unit + (vans === 1 ? '' : 's') : none) : '')) + '">' +
                     '<span class="ec-log-wv">' + (w ? (ms ? (ms >= 3600000 ? (ms / 3600000).toFixed(1).replace(/\.0$/, '') + 'h' : Math.round(ms / 60000) + 'm') : '–') : '') + '</span>' +
                     '<span class="ec-log-wb"><i style="height:' + h + '%"></i></span>' +
                     '<span class="ec-log-wl">' + ecEsc(ecFormat(d + 43200000, { weekday: 'short' }).slice(0, 3)) + '<small>' + ecWall(d + 43200000).d + '</small></span></button>';
@@ -20152,15 +20540,28 @@
             ecLog.week[key] = Object.assign({}, have || {}, { loading: true });
             const first = ecDayBounds(end - 6 * 86400000 + 43200000).start, last = ecLogDayOf(end).end;
             let list = null;
-            try { list = await ecWhoShiftsRange(ek, first - EC_WHO_LOOKBACK_MS, last); } catch (e) { list = null; }
             const hours = {}, vans = {};
-            for (let d = first; d <= last; d = ecDayBounds(d + 36 * 3600000).start) {
-                const pd = ecLogPersonDay(ek, list || [], ecLogDayOf(d));
-                hours[d] = pd.clockMs; vans[d] = pd.vans;
+            const vanId = ek.indexOf('#v:') === 0 ? ek.slice(3) : null;
+            if (vanId !== null) {
+                // a van: everyone's shifts over the 7 days (the same read as "Drove this van"'s Other days, kept a while)
+                try { list = await ecWhoShifts(first - EC_WHO_LOOKBACK_MS, last, ecLog.people); } catch (e) { list = null; }
+                for (let d = first; d <= last; d = ecDayBounds(d + 36 * 3600000).start) {
+                    const byEk = {};
+                    ecLog.people.forEach(p => { byEk[p.ek] = ecLogPersonDay(p.ek, (list || []).filter(r => r.ek === p.ek).map(r => r.shift), ecLogDayOf(d)); });
+                    const vd = ecLogVanDays(byEk)[vanId];
+                    hours[d] = vd ? vd.useMs : 0; vans[d] = vd ? vd.drivers : 0;
+                }
+            } else {
+                try { list = await ecWhoShiftsRange(ek, first - EC_WHO_LOOKBACK_MS, last); } catch (e) { list = null; }
+                for (let d = first; d <= last; d = ecDayBounds(d + 36 * 3600000).start) {
+                    const pd = ecLogPersonDay(ek, list || [], ecLogDayOf(d));
+                    hours[d] = pd.clockMs; vans[d] = pd.vans;
+                }
             }
             ecLog.week[key] = { at: ecServerNow(), hours: list ? hours : null, vans: vans };
             const el = document.getElementById('ecLogWeek');
-            if (el && ecLog.sel === ek && ecLogWeekEnd() === end) el.innerHTML = ecLogWeekHtml(ek);
+            const open = ecLog.kind === 'v' ? '#v:' + ecLog.sel : ecLog.sel;
+            if (el && open === ek && ecLogWeekEnd() === end) el.innerHTML = ecLogWeekHtml(ek);
         }
 
         // ---- drawing on the main map ----
@@ -20192,10 +20593,10 @@
         // which = a stretch's index (its speed-coloured track + numbered stops) or 'all' (every stretch in its van's colour,
         // stops of 5 min or more as dots). quiet = redraw after a track came in (no new zoom when it was already drawn).
         function ecLogDraw(which, quiet) {
-            const pd = ecLog.byEk[ecLog.sel];
+            const pd = ecLogCurDay();
             if (!pd || !map || !window.google) return;
             const wasSame = ecLog.drawn === which;
-            const list = which === 'all' ? pd.spans.map((sp, i) => ({ sp: sp, i: i })).filter(x => x.sp.gps) : [{ sp: pd.spans[which], i: which }];
+            const list = which === 'all' ? pd.spans.map((sp, i) => ({ sp: sp, i: i })).filter(x => x.sp.gps) : [{ sp: ecLogSpanAt(pd, which), i: which }];
             if (!list.length || !list[0].sp) return;
             ecLogClearMap();
             ecLog.drawn = which;
@@ -20232,7 +20633,7 @@
             });
             // the panel shows what is drawn
             document.querySelectorAll('#ecLogDay .ec-log-card').forEach(c => {
-                const on = which !== 'all' && Number(c.dataset.i) === which;
+                const on = which !== 'all' && ecLogIdx(c.dataset.i) === which;
                 c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
                 const s = c.querySelector('.ec-log-show'); if (s) s.lastChild.textContent = on ? 'On the map' : 'Show on the map';
             });
@@ -20250,8 +20651,8 @@
         }
         // A stop: from the list = the map goes there and its bubble opens; from the map = its line in the list lights up
         function ecLogStopPick(i, k, fromList) {
-            const pd = ecLog.byEk[ecLog.sel];
-            const sp = pd && pd.spans[i], t = sp && ecLogTrack(sp), e = t && t.stops && t.stops[k];
+            const pd = ecLogCurDay();
+            const sp = ecLogSpanAt(pd, i), t = sp && ecLogTrack(sp), e = t && t.stops && t.stops[k];
             if (!e) return;
             if (ecLog.drawn !== i && ecLog.drawn !== 'all') ecLogDraw(i);
             if (k >= EC_LOG_STOPS_SHOWN && !ecLog.openStops[i]) { ecLog.openStops[i] = true; ecLogRenderDetail(true); }
@@ -20287,11 +20688,15 @@
             box.classList.remove('is-unrolling', 'is-rolling-up');
             const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (fold) {
-                if (ecLog.sel) ecLogClose();
+                if (ecLog.sel !== null) ecLogClose();
                 if (!animate || reduce || !list) { box.classList.add('is-folded'); ecLogLayoutChanged(); return; }
                 // roll up from the bottom: the last button goes first
-                const kids = Array.from(list.children);
-                kids.forEach((el, i) => el.style.setProperty('--r', String(Math.min(kids.length - 1 - i, 14))));
+                let kids = [];
+                document.querySelectorAll('#ecLogCols .ec-log-list').forEach(l => {
+                    const k = Array.from(l.children);
+                    k.forEach((el, i) => el.style.setProperty('--r', String(Math.min(k.length - 1 - i, 14))));
+                    if (k.length > kids.length) kids = k;
+                });
                 box.style.setProperty('--n', String(Math.min(kids.length, 14)));
                 void box.offsetWidth;
                 box.classList.add('is-rolling-up');
@@ -20304,8 +20709,7 @@
             }
         }
         function ecLogListFade() {
-            const list = document.getElementById('ecLogList');
-            if (list) list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+            document.querySelectorAll('#ecLogCols .ec-log-list').forEach(list => list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 2));
         }
         function ecLogBind() {
             if (ecLog.bound) return;
@@ -20313,6 +20717,8 @@
             const box = document.getElementById('ecLog');
             const logList = document.getElementById('ecLogList');
             if (logList) logList.addEventListener('scroll', ecLogListFade, { passive: true });
+            const vanList = document.getElementById('ecLogVans');
+            if (vanList) vanList.addEventListener('scroll', ecLogListFade, { passive: true });
             window.addEventListener('resize', ecLogListFade);
             box.addEventListener('click', ev => {
                 const t = ev.target instanceof Element ? ev.target : null;
@@ -20327,8 +20733,9 @@
                     else if (a === 'retry') ecLogLoadDay();
                     else if (a === 'all') { if (ecLog.drawn === 'all') ecLogClearMap(); else ecLogDraw('all'); }
                     else if (a === 'clear') ecLogClearMap();
-                    else if (a === 'stops') { const i = Number(act.dataset.i); ecLog.openStops[i] = !ecLog.openStops[i]; ecLogRenderDetail(true); }
-                    else if (a === 'retrack') { const pd = ecLog.byEk[ecLog.sel]; const sp = pd && pd.spans[Number(act.dataset.i)]; if (sp) { delete ecLog.tracks[ecLogTrackKey(sp)]; ecLogRenderDetail(true); } }
+                    else if (a === 'stops') { const i = ecLogIdx(act.dataset.i); ecLog.openStops[i] = !ecLog.openStops[i]; ecLogRenderDetail(true); }
+                    else if (a === 'retrack') { const pd = ecLogCurDay(); const sp = ecLogSpanAt(pd, ecLogIdx(act.dataset.i)); if (sp) { delete ecLog.tracks[ecLogTrackKey(sp)]; ecLogRenderDetail(true); } }
+                    else if (a === 'jump') ecLogOpen(act.dataset.key, act.dataset.kind, true);
                     else if (a === 'prev') ecLogStep(-1);
                     else if (a === 'next') ecLogStep(1);
                     else if (a === 'today') ecLogSetDay(ecLogToday());
@@ -20336,14 +20743,16 @@
                     return;
                 }
                 const p = t.closest('.ec-log-p[data-ek]');
-                if (p) { ecLogOpen(p.dataset.ek); return; }
+                if (p) { ecLogOpen(p.dataset.ek, 'p'); return; }
+                const v = t.closest('.ec-log-p[data-van]');
+                if (v) { ecLogOpen(v.dataset.van, 'v'); return; }
                 const stop = t.closest('.ec-log-stop');
-                if (stop) { ecLogStopPick(Number(stop.dataset.i), Number(stop.dataset.k), true); return; }
+                if (stop) { ecLogStopPick(ecLogIdx(stop.dataset.i), Number(stop.dataset.k), true); return; }
                 const wd = t.closest('.ec-log-wd[data-day]');
                 if (wd) { ecLogSetDay(Number(wd.dataset.day)); return; }
                 const seg = t.closest('.ec-log-tl-seg');
                 const card = seg || t.closest('.ec-log-card');
-                if (card) { const i = Number(card.dataset.i); if (ecLog.drawn === i && !seg) ecLogClearMap(); else ecLogDraw(i); if (seg) { const c = document.querySelector('#ecLogDay .ec-log-card[data-i="' + i + '"]'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+                if (card) { const i = ecLogIdx(card.dataset.i); if (ecLog.drawn === i && !seg) ecLogClearMap(); else ecLogDraw(i); if (seg) { const c = document.querySelector('#ecLogDay .ec-log-card[data-i="' + i + '"]'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
             });
             box.addEventListener('keydown', ev => {
                 if ((ev.key === 'Enter' || ev.key === ' ') && ev.target instanceof Element && ev.target.matches('.ec-log-card')) { ev.preventDefault(); ev.target.click(); }
@@ -20355,7 +20764,7 @@
                 if (ev.key !== 'Escape' || !ecLog.on || !EC_LOG_MQ.matches) return;
                 if (activeModalDriverId || settingsOpen || document.body.classList.contains('modal-open')) return;
                 if (ev.target instanceof Element && ev.target.closest('input, textarea, [contenteditable]')) return;
-                if (ecLog.drawn !== null) ecLogClearMap(); else if (ecLog.sel) ecLogClose();
+                if (ecLog.drawn !== null) ecLogClearMap(); else if (ecLog.sel !== null) ecLogClose();
             });
             const onMq = () => { if (!EC_LOG_MQ.matches) ecLogClearMap(); ecLogLayoutChanged(); };
             if (EC_LOG_MQ.addEventListener) EC_LOG_MQ.addEventListener('change', onMq); else if (EC_LOG_MQ.addListener) EC_LOG_MQ.addListener(onMq);
@@ -20365,7 +20774,7 @@
             if (!ecLog.on) return;
             ecLogClose();
             clearInterval(ecLog.timer);
-            ecLog.on = false; ecLog.tracks = {}; ecLog.week = {}; ecLog.byEk = {}; ecLog.data = null;
+            ecLog.on = false; ecLog.tracks = {}; ecLog.week = {}; ecLog.byEk = {}; ecLog.byVan = {}; ecLog.data = null;
             const box = document.getElementById('ecLog'); if (box) box.hidden = true;
             document.body.classList.remove('ec-log-on');
         }
@@ -21494,8 +21903,8 @@
                 ecDriversAt = Date.now();
                 if (ecWake.on) ecWakeProgress();
                 ecVoiceFromShortcut(); // opened from the app icon's "Ask" shortcut: listen once the drivers are here
-                // Driver Log: van names, colours and GPS units come from here; redraw once when they first arrive
-                if (ecLog.on && ecLog.needDrivers && Object.keys(drivers || {}).length) { ecLog.needDrivers = false; ecLogRebuild(true); }
+                // Driver/Vehicle Log: van names, colours and GPS units come from here; redraw when they arrive or a van changes
+                if (ecLog.on) { const sig = ecLogVanSig(); if (sig !== ecLog.vanSig) { ecLog.vanSig = sig; ecLogRebuild(true); } }
             });
 
             getMasterRef().once('value').then(snap => {
