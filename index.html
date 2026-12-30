@@ -7639,7 +7639,7 @@
            scroll bar. The space between and inside the boxes shrinks a little on shorter screens (20 px on tall ones), and
            there is a little room at the sides for the highlighted Show Track box to grow into. */
         @media (min-width: 1100px) and (min-height: 560px) {
-            html body .driver-modal .modal-card .modal-side { --ec-g: clamp(8px, calc(3.2vh - 8px), 20px); --ec-p: clamp(8px, calc(2vh - 4px), 14px);
+            html body .driver-modal .modal-card .modal-side { --ec-g: clamp(8px, calc(2.6vh - 8px), 18px); --ec-p: clamp(8px, calc(1.8vh - 4px), 14px);
                 gap: var(--ec-g) !important; padding-left: 8px !important; padding-right: 8px !important; margin-left: -8px !important; margin-right: -8px !important; scrollbar-width: thin; }
             html body .driver-modal .modal-card .modal-side .modal-header,
             html body .driver-modal .modal-card .modal-side #historyQuery { gap: var(--ec-g) !important; }
@@ -14298,6 +14298,38 @@
             box.addEventListener('pointerdown', seen, { once: true });
             box.addEventListener('animationend', () => box.classList.remove('glow'), { once: true });
         }
+        // Computers (Justin, 2026-12-30): the driver window's left side never needs a scroll bar. The spacing above is
+        // already tight on short screens; when what is showing (a driver row, a long Drove this van line, the day
+        // summary) is still a little too tall, the space between and inside the boxes shrinks just enough to fit.
+        const ecSideMq = window.matchMedia('(min-width: 1100px) and (min-height: 560px)');
+        let ecSideFitQueued = false;
+        function ecSideFit() {
+            ecSideFitQueued = false;
+            const side = document.querySelector('#driverModal .modal-side');
+            if (!side) return;
+            side.style.removeProperty('--ec-g'); side.style.removeProperty('--ec-p');
+            const modal = document.getElementById('driverModal');
+            if (!ecSideMq.matches || !modal || getComputedStyle(modal).display === 'none') return;
+            if (side.scrollHeight <= side.clientHeight + 1) return;
+            const cs = getComputedStyle(side);
+            let g = parseFloat(cs.getPropertyValue('--ec-g')) || 10, pd = parseFloat(cs.getPropertyValue('--ec-p')) || 8;
+            for (let i = 0; i < 14 && side.scrollHeight > side.clientHeight + 1 && (g > 4 || pd > 4); i++) {
+                if (g > 4) g = Math.max(4, g - 2); else pd = Math.max(4, pd - 1);
+                side.style.setProperty('--ec-g', g + 'px'); side.style.setProperty('--ec-p', pd + 'px');
+            }
+        }
+        function ecSideFitSoon() { if (!ecSideFitQueued) { ecSideFitQueued = true; requestAnimationFrame(ecSideFit); } }
+        (function ecSideFitWire() {
+            const side = document.querySelector('#driverModal .modal-side');
+            if (!side || typeof ResizeObserver === 'undefined') return;
+            const ro = new ResizeObserver(ecSideFitSoon);
+            ro.observe(side);
+            // the boxes inside change height (summary filled in, Drove this van list, Driver row), so watch them too
+            const watch = () => side.querySelectorAll(':scope > *, :scope > * > *').forEach(el => ro.observe(el));
+            watch();
+            new MutationObserver(() => { watch(); ecSideFitSoon(); }).observe(side, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+            window.addEventListener('resize', ecSideFitSoon);
+        })();
         function ecSumClear() {
             const box = document.getElementById('ecSumBox');
             if (box) { box.hidden = true; box.innerHTML = ''; box.classList.remove('glow', 'is-new'); }
