@@ -4121,28 +4121,14 @@
             color: var(--muted);
             text-align: center;
         }
-        .ec-contact-list.ec-map-contact-list {
-            margin: 10px;
-            width: min(280px, 46vw);
-            max-height: 50vh;
-            background: rgba(14, 15, 23, 0.88);
-            -webkit-backdrop-filter: blur(10px);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.9);
-        }
         body.light-mode .ec-contact-list .ecl-item:nth-child(odd) { background: rgba(0, 0, 0, 0.035); }
         body.light-mode .ec-contact-list .ecl-num {
             background: rgba(37, 99, 235, 0.1);
             border-color: rgba(37, 99, 235, 0.35);
         }
         body.light-mode .ec-contact-list .ecl-count { background: #dbeafe; }
-        body.light-mode .ec-contact-list.ec-map-contact-list {
-            background: rgba(255, 255, 255, 0.95);
-            box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.45);
-        }
         @media (max-width: 600px) {
             .ec-contact-list .ecl-item { font-size: 13px; padding: 7px 8px; }
-            .ec-contact-list.ec-map-contact-list { max-height: 40vh; }
         }
 
         /* Time on route: large digital readout */
@@ -5528,7 +5514,6 @@
         /* No stop list for this driver: the empty "Stop List" panel is hidden, so the map gets its room */
         .driver-modal .modal-stops-container:has(> .ecl-none) { display: none; }
         .driver-modal .modal-header .header-top { gap: 10px; }
-        .ec-contact-list.ec-map-contact-list.ecl-none { display: none !important; } /* same on the Show Track map */
         /* Computer screens: controls in a column on the left, the map takes the whole height beside it
            (it used to sit under the controls, in the bottom half of the window). The empty "Stop List"
            panel is hidden when the driver has no list, so the map is wider too. */
@@ -7418,6 +7403,17 @@
             .ec-tool-hint { top: 64px; left: 400px; right: auto; width: 340px; }
         }
         body.modal-open .ec-tools, body.modal-open .ec-tool-hint, body.modal-open .ec-tool-layer { display: none; }
+        /* On the Show Track map (Justin, 2026-12-30): the same tool bar in its top right corner (where the Stop List was), its
+           boxes under it (phones: full width, computers: on the right). It is moved there while that map is open (ecToolUse). */
+        #historicalOverlay .ec-tools:not([hidden]) { display: flex; top: 10px; left: auto; right: calc(10px + env(safe-area-inset-right, 0px)); }
+        #historicalOverlay .ec-tool-hint:not([hidden]) { display: block; top: 58px; }
+        #historicalOverlay .ec-tool-layer:not([hidden]) { display: block; }
+        @media (min-width: 761px) {
+            #historicalOverlay .ec-tool-hint:not([hidden]) { left: auto; right: 10px; width: 340px; max-width: calc(100% - 20px); }
+        }
+        @media (min-width: 1200px) and (min-height: 560px) {
+            #historicalOverlay .ec-tool-hint:not([hidden]) { top: 64px; }
+        }
         body.light-mode .ec-tools, body.light-mode .ec-tool-hint { background: rgba(255, 255, 255, 0.97) !important; border-color: #cfd5df !important; box-shadow: 0 3px 12px rgba(15, 31, 58, 0.18); }
         body.light-mode .ec-tool-hint { border-color: #e0b400 !important; }
         body.light-mode .ec-tool:hover { background: rgba(15, 31, 58, 0.07); }
@@ -7563,6 +7559,9 @@
         .ec-rt-label { color: #fff !important; font-weight: 800 !important; line-height: 1.15; padding: 2px 7px 3px; border-radius: 7px; white-space: nowrap;
             background: rgba(10,12,20,0.82); border: 2px solid var(--ec-rt-c, #9ca3af); box-shadow: 0 2px 6px rgba(0,0,0,0.55); text-shadow: 0 1px 2px #000; }
         .ec-rt-label.ec-rt-done { color: #9ca3af !important; border-color: #6b7280; background: rgba(10,12,20,0.6); }
+        /* light mode: the old "every text black" rule made these name tags black on dark; keep them white */
+        body.light-mode .ec-rt-label { color: #fff !important; }
+        body.light-mode .ec-rt-label.ec-rt-done { color: #9ca3af !important; }
         /* ===== Driver ETA on the driver buttons: easy to see (Justin, 2026-12-24) =====
            A solid gold tag with dark bold numbers instead of small yellow text, in every layout (top list, buttons over
            the map, light and dark). While it is still working it out it stays a quiet grey outline. */
@@ -12050,7 +12049,9 @@
                     styles: ecMapStyleNow(), mapTypeId: ecCustom.mapType,
                     gestureHandling: 'greedy',
                     mapTypeControl: false,
-                    keyboardShortcuts: false
+                    keyboardShortcuts: false,
+                    // the top right corner is the map tool bar's (ecToolUse): full screen sits with the other buttons, bottom right
+                    fullscreenControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM }
                 });
                 ecTrackApi('maps__history');
                 addHistoricalMapControls(historicalMapInstance);
@@ -12126,7 +12127,7 @@
             overlay.style.display = 'flex';
             historicalOverlayOpen = true;
             historicalOverlayDriverId = driverId;
-            if (historicalContactListEl) ecRenderContactList(historicalContactListEl, driverId, true, 'overlay');
+            ecToolUse('track'); // the map tool bar comes onto this map (top right)
 
             setTimeout(() => {
                 if (historicalMapInstance) {
@@ -12157,12 +12158,7 @@
             mapInstance.controls[google.maps.ControlPosition.TOP_LEFT].push(controlDiv);
             mapInstance._controlsAdded = true;
 
-            historicalContactListEl = document.createElement('div');
-            historicalContactListEl.className = 'ec-contact-list ec-map-contact-list';
-            ['click', 'dblclick', 'contextmenu', 'wheel', 'mousedown', 'pointerdown', 'touchstart'].forEach(function(evt) {
-                historicalContactListEl.addEventListener(evt, function(e) { e.stopPropagation(); }, { passive: true });
-            });
-            mapInstance.controls[google.maps.ControlPosition.TOP_RIGHT].push(historicalContactListEl);
+            // No Stop List on this map (Justin, 2026-12-30): its top right corner has the map tool bar instead (ecToolUse)
 
             const gpsBtn = controlDiv.querySelector('#gpsToggleBtn');
             gpsBtn.addEventListener('click', function() {
@@ -12507,6 +12503,7 @@
             const overlay = document.getElementById('historicalOverlay');
             overlay.style.display = 'none';
             historicalOverlayOpen = false;
+            ecToolUse('main'); // the map tool bar goes back to the main map
             if (historicalOverlayDriverId) {
                 clearHistoricalOverlayMap();
                 clearHistoricalTrack();
@@ -13148,6 +13145,7 @@
             // Drivers picked in the list (a driver whose route went away no longer counts)
             const picked = ecRmap.picked.filter(k => list.some(rt => rt.key === k));
             ecRmRenderPanel(list, picked);
+            const map = ecToolMap(); // the main map, or the Show Track map while the tool bar is there
             if (!ecRmap.on || !map) return;
             if (!picked.length && !ecRmap.all) return; // nothing picked yet: no stops drawn (Justin: start empty)
             const bounds = new google.maps.LatLngBounds();
@@ -13197,7 +13195,7 @@
             ecRmap.info.setContent('<div style="color:#111;font-size:13.5px;line-height:1.4;max-width:240px"><b>' + ecEsc(rt.label) + (rt.van ? ' · ' + ecEsc(rt.van) : '') +
                 '</b><br>' + (s.num ? s.num + '. ' : '') + ecEsc(s.name) + (s.addr ? '<br><span style="color:#555">' + ecEsc(s.addr) + '</span>' : '') +
                 (s.done ? '<br><span style="color:#6b7280">Done</span>' : (s.num ? '' : '<br><span style="color:#b45309">Not in the route yet</span>')) + '</div>');
-            ecRmap.info.open({ map: map, anchor: marker });
+            ecRmap.info.open({ map: ecToolMap(), anchor: marker });
         }
         function ecRmRenderPanel(list, picked) {
             const panel = document.getElementById('ecRtPanel');
@@ -13250,7 +13248,7 @@
         }
         // Below the search box (and the van buttons on phones) when they reach the top right corner
         function ecRmPlace() {
-            const box = document.getElementById('ecRtBox'), wrap = document.getElementById('mainMapWrapper');
+            const box = document.getElementById('ecRtBox'), wrap = ecToolWrap(); // the main map, or the Show Track map
             if (!box || box.hidden || !wrap) return;
             const wr = wrap.getBoundingClientRect();
             let top = 12;
@@ -13259,7 +13257,7 @@
             // ...and below the Follow box and a tool's box (phones: they are full width too)
             ['ecSearch', 'ecTools', 'headerGroupToggles', 'mapDriverControl', 'ecFollowBox', 'ecToolHint'].forEach(id => {
                 const el = document.getElementById(id);
-                if (!el || !el.offsetParent) return;
+                if (!el || !el.offsetParent || !wrap.contains(el)) return;
                 const r = el.getBoundingClientRect();
                 if (r.width && r.height && r.right > wr.right - 160 && r.bottom > wr.top && r.top < wr.top + top + 60) top = Math.max(top, Math.round(r.bottom - wr.top + 8));
             });
@@ -13413,7 +13411,8 @@
         //   Follow: pick a van; the map moves along with it. Drag, zoom and use the map and every other tool while it's
         //   followed: only Stop (or the Follow icon again) ends it (Justin, 2026-12-28). It has its own box; another
         //   tool's box opens under it.
-        const ecTool = { mode: '', ov: null, follow: '', followTimer: null, followRef: null, fs: { list: [], at: null, markers: [], info: null, key: '' }, followHold: false, followTouch: false, followZoomAt: 0, trail: null, meas: { pts: [], line: null, dots: [] }, near: { pin: null, lines: [] }, drag: null, hooked: false };
+        const ecTool = { mode: '', ov: null, follow: '', followTimer: null, followRef: null, fs: { list: [], at: null, markers: [], info: null, key: '' }, followHold: false, followTouch: false, followZoomAt: 0, trail: null, meas: { pts: [], line: null, dots: [] }, near: { pin: null, lines: [] }, drag: null, hooked: false,
+            where: 'main', ovs: new WeakMap(), followDot: null };
         function ecToolBusy() { return !!ecTool.mode; }
         function ecToolsStart(ok) {
             const bar = document.getElementById('ecTools');
@@ -13421,28 +13420,11 @@
             bar.hidden = !ok;
             document.body.classList.toggle('ec-has-tools', ok);
             if (!ok) { ecToolStop(); ecToolFollowStop(); return; }
-            document.body.style.setProperty('--ec-tools-w', Math.ceil(bar.getBoundingClientRect().width) + 'px');
+            ecToolMeasureW();
             if (ecTool.hooked || !map) return;
             ecTool.hooked = true;
-            window.addEventListener('resize', () => { if (!bar.hidden) document.body.style.setProperty('--ec-tools-w', Math.ceil(bar.getBoundingClientRect().width) + 'px'); ecToolHintPlace(); });
-            // turns box corners on the screen into map positions
-            ecTool.ov = new google.maps.OverlayView();
-            ecTool.ov.onAdd = function() {}; ecTool.ov.draw = function() {}; ecTool.ov.onRemove = function() {};
-            ecTool.ov.setMap(map);
-            map.addListener('click', ev => {
-                if (!ecTool.mode || !ev || !ev.latLng) return;
-                if (ev.placeId) ev.stop(); // a shop icon: no Google bubble while a tool is on
-                const at = { lat: ev.latLng.lat(), lng: ev.latLng.lng() };
-                if (ecTool.mode === 'measure') ecToolMeasureAdd(at);
-                else if (ecTool.mode === 'nearest') ecToolNearestAt(at);
-            });
-            // Following: the map is left alone while a finger or the mouse is on it, while it is dragged (until it settles)
-            // and just after a zoom, so it never fights the user (Justin, 2026-12-28: dragging no longer stops following)
-            map.addListener('dragstart', () => { ecTool.followHold = true; });
-            map.addListener('zoom_changed', () => { ecTool.followZoomAt = Date.now(); });
-            map.addListener('idle', () => { ecTool.followHold = false; if (ecTool.follow) ecToolFollowCentreBtn(); });
-            const mapDiv = document.getElementById('dispatch-map');
-            if (mapDiv) mapDiv.addEventListener('pointerdown', () => { ecTool.followTouch = true; }, true);
+            window.addEventListener('resize', () => { ecToolMeasureW(); ecToolHintPlace(); });
+            ecToolHookMap(map, document.getElementById('dispatch-map'));
             const touchEnd = () => { ecTool.followTouch = false; };
             document.addEventListener('pointerup', touchEnd, true);
             document.addEventListener('pointercancel', touchEnd, true);
@@ -13453,6 +13435,95 @@
             layer.addEventListener('pointercancel', () => { ecTool.drag = null; document.getElementById('ecToolRect').hidden = true; });
             document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ecTool.mode) ecToolStop(); }); // following carries on
         }
+        // The tool bar's width, for the search box beside it on phones (not while it's away on the Show Track map)
+        function ecToolMeasureW() {
+            const bar = document.getElementById('ecTools');
+            const w = bar && !bar.hidden && ecTool.where === 'main' ? Math.ceil(bar.getBoundingClientRect().width) : 0;
+            if (w) document.body.style.setProperty('--ec-tools-w', w + 'px');
+        }
+        // A map the tools can work on: taps for Measure / Nearest van, and leaving it alone while it's being used (following).
+        // Each map's listeners only act while the tool bar is on that map.
+        function ecToolHookMap(m, el) {
+            if (!m || ecTool.ovs.has(m)) return;
+            // turns box corners on the screen into map positions
+            const ov = new google.maps.OverlayView();
+            ov.onAdd = function() {}; ov.draw = function() {}; ov.onRemove = function() {};
+            ov.setMap(m);
+            ecTool.ovs.set(m, ov);
+            const here = () => ecToolMap() === m;
+            m.addListener('click', ev => {
+                if (!here() || !ecTool.mode || !ev || !ev.latLng) return;
+                if (ev.placeId) ev.stop(); // a shop icon: no Google bubble while a tool is on
+                const at = { lat: ev.latLng.lat(), lng: ev.latLng.lng() };
+                if (ecTool.mode === 'measure') ecToolMeasureAdd(at);
+                else if (ecTool.mode === 'nearest') ecToolNearestAt(at);
+            });
+            // Following: the map is left alone while a finger or the mouse is on it, while it is dragged (until it settles)
+            // and just after a zoom, so it never fights the user (Justin, 2026-12-28: dragging no longer stops following)
+            m.addListener('dragstart', () => { if (here()) ecTool.followHold = true; });
+            m.addListener('zoom_changed', () => { if (here()) ecTool.followZoomAt = Date.now(); });
+            m.addListener('idle', () => { if (!here()) return; ecTool.followHold = false; if (ecTool.follow) ecToolFollowCentreBtn(); });
+            if (el) el.addEventListener('pointerdown', () => { if (here()) ecTool.followTouch = true; }, true);
+        }
+
+        // ===== THE TOOL BAR ON THE SHOW TRACK MAP TOO (Justin, 2026-12-30) =====
+        // There is one tool bar and it works on the map that's showing. When Show Track's full-screen map opens, the tool bar
+        // (with its boxes and the Show Routes list) moves to that map's top right corner, where the Stop List used to be
+        // (Justin: the Stop List is gone from there), and it comes back to the main map when that closes. The tool in use
+        // (Box zoom, Measure, Nearest van) ends on the move. Following carries on (only Stop ends it): its trail and stop pins
+        // move to the map that's showing, and on the Show Track map, which has no vans drawn, a dot in the van's colour shows
+        // where it is. Show Routes stays on and its stops move along too.
+        const EC_TOOL_PARTS = ['ecTools', 'ecFollowBox', 'ecToolHint', 'ecToolLayer', 'ecRtBox'];
+        function ecToolMap() { return ecTool.where === 'track' && historicalMapInstance ? historicalMapInstance : map; }
+        function ecToolMapEl() { return document.getElementById(ecTool.where === 'track' ? 'historical-map' : 'dispatch-map'); }
+        function ecToolWrap() { return ecTool.where === 'track' ? document.querySelector('#historicalOverlay .overlay-map') : document.getElementById('mainMapWrapper'); }
+        function ecToolProj() { const m = ecToolMap(), ov = m && ecTool.ovs.get(m); return ov ? ov.getProjection() : null; }
+        function ecToolUse(where) {
+            if (where === 'track' && !historicalMapInstance) where = 'main';
+            if (ecTool.where === where) return;
+            ecToolStop(); // the tool in use, on the map it was on
+            const old = ecToolMap();
+            if (old) old.setOptions({ draggableCursor: null });
+            ecTool.where = where;
+            const wrap = ecToolWrap();
+            EC_TOOL_PARTS.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el || !wrap) return;
+                if (!el._ecHome) { el._ecHome = document.createComment(' ' + id + ' lives here '); el.parentNode.insertBefore(el._ecHome, el); }
+                if (where === 'track') wrap.appendChild(el); else el._ecHome.parentNode.insertBefore(el, el._ecHome);
+            });
+            document.body.classList.toggle('ec-tools-track', where === 'track');
+            ecToolHookMap(ecToolMap(), ecToolMapEl());
+            if (ecTool.follow) ecToolFollowMove();
+            if (ecRmap.on) { ecRmap.sig = ''; ecRmChanged(); }
+            ecToolHintPlace();
+            ecToolSync();
+        }
+        // Following moved to the other map: the trail, stop pins and pills go with it. That map isn't moved to the van; it
+        // moves by as much as the van moves from now on (Centre brings the van to the middle).
+        function ecToolFollowMove() {
+            const m = ecToolMap(), f = ecTool.fs;
+            if (ecTool.trail) ecTool.trail.setMap(m);
+            f.markers.forEach(mk => mk.setMap(m));
+            if (f.info) f.info.close();
+            if (f.tags) f.tags.setMap(m);
+            const v = ecToolVans().find(x => x.id === ecTool.follow);
+            ecTool.followRef = v ? { lat: v.lat, lng: v.lng } : null;
+            ecToolFollowDot();
+            ecToolFollowCentreBtn();
+        }
+        // The Show Track map has no vans on it: the van being followed gets a dot in its colour there
+        function ecToolFollowDot() {
+            const v = ecTool.follow && ecTool.where === 'track' ? ecToolVans().find(x => x.id === ecTool.follow) : null;
+            if (!v) { if (ecTool.followDot) { ecTool.followDot.setMap(null); ecTool.followDot = null; } return; }
+            if (!ecTool.followDot) ecTool.followDot = ecToolVanDot(v, 9, 990);
+            ecTool.followDot.setPosition({ lat: v.lat, lng: v.lng });
+        }
+        function ecToolVanDot(v, scale, z) {
+            return new google.maps.Marker({ map: ecToolMap(), position: { lat: v.lat, lng: v.lng }, clickable: false, zIndex: z, title: v.name,
+                icon: { path: google.maps.SymbolPath.CIRCLE, scale: scale, fillColor: v.color, fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 3, labelOrigin: new google.maps.Point(0, -2.6) },
+                label: { text: v.name, color: '#ffffff', fontSize: '12px', fontWeight: '800', className: 'ec-rt-label ' + ecRmColorClass(v.color) } });
+        }
         function ecToolSync() {
             document.querySelectorAll('#ecTools .ec-tool[data-tool]').forEach(b => {
                 const t = b.dataset.tool;
@@ -13461,7 +13532,18 @@
             });
             const layer = document.getElementById('ecToolLayer');
             if (layer) layer.hidden = ecTool.mode !== 'box';
-            if (map) map.setOptions({ draggableCursor: ecTool.mode === 'measure' || ecTool.mode === 'nearest' ? 'crosshair' : null });
+            if (ecToolMap()) ecToolMap().setOptions({ draggableCursor: ecTool.mode === 'measure' || ecTool.mode === 'nearest' ? 'crosshair' : null });
+            ecToolTrackTaps(ecTool.where === 'track' && (ecTool.mode === 'measure' || ecTool.mode === 'nearest'));
+        }
+        // Show Track map: while Measure or Nearest van is on, a tap on the track line, its arrows, stop pins or the route
+        // lands on the map (a point to measure to) instead of opening their details; they work again once the tool is off
+        function ecToolTrackTaps(off) {
+            const list = [historicalPolyline].concat(historicalSpeedLines || [], historicalArrowMarkers || [], historicalStopMarkers || [], ecRoute.overlayLayers || []);
+            list.forEach(o => {
+                if (!o || typeof o.setOptions !== 'function') return;
+                if (off && o._ecClk === undefined) { o._ecClk = o.get('clickable'); o.setOptions({ clickable: false }); }
+                else if (!off && o._ecClk !== undefined) { o.setOptions({ clickable: o._ecClk !== false }); delete o._ecClk; }
+            });
         }
         function ecToolHint(html) {
             const h = document.getElementById('ecToolHint');
@@ -13506,7 +13588,7 @@
 
         // ----- Box zoom -----
         function ecToolBoxXY(ev) {
-            const r = document.getElementById('dispatch-map').getBoundingClientRect();
+            const r = ecToolMapEl().getBoundingClientRect();
             return { x: Math.max(0, Math.min(r.width, ev.clientX - r.left)), y: Math.max(0, Math.min(r.height, ev.clientY - r.top)) };
         }
         function ecToolBoxDown(ev) {
@@ -13518,7 +13600,7 @@
             if (!ecTool.drag) return;
             ecTool.drag.b = ecToolBoxXY(ev);
             const a = ecTool.drag.a, b = ecTool.drag.b, rect = document.getElementById('ecToolRect');
-            const m = document.getElementById('dispatch-map').getBoundingClientRect(), l = document.getElementById('ecToolLayer').getBoundingClientRect();
+            const m = ecToolMapEl().getBoundingClientRect(), l = document.getElementById('ecToolLayer').getBoundingClientRect();
             rect.hidden = false;
             rect.style.left = (Math.min(a.x, b.x) + m.left - l.left) + 'px';
             rect.style.top = (Math.min(a.y, b.y) + m.top - l.top) + 'px';
@@ -13532,20 +13614,20 @@
             if (!d) return;
             const b = ecToolBoxXY(ev), a = d.a;
             if (Math.abs(a.x - b.x) < 12 || Math.abs(a.y - b.y) < 12) return; // a tap, not a box: keep waiting for one
-            const proj = ecTool.ov && ecTool.ov.getProjection();
+            const proj = ecToolProj();
             if (!proj) return;
             // As close as it can go with the whole box on screen (Justin, 2026-12-21): in-between zoom levels allowed, and the
             // strip under the search bar and tools left out, so nothing of the box hides behind them
-            const mapEl = document.getElementById('dispatch-map').getBoundingClientRect();
+            const mapEl = ecToolMapEl().getBoundingClientRect();
             const bar = document.getElementById('ecTools');
             const top = bar && !bar.hidden ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom - mapEl.top) + 6) : 0;
             const bw = Math.abs(a.x - b.x), bh = Math.abs(a.y - b.y);
             const mid = proj.fromContainerPixelToLatLng(new google.maps.Point((a.x + b.x) / 2, (a.y + b.y) / 2));
-            const zoom = Math.min(21, (map.getZoom() || 0) + Math.log2(Math.min(mapEl.width / bw, (mapEl.height - top) / bh)));
-            map.setOptions({ isFractionalZoomEnabled: true });
-            map.setCenter(mid);
-            map.setZoom(zoom);
-            if (top) map.panBy(0, -Math.round(top / 2));
+            const zoom = Math.min(21, (ecToolMap().getZoom() || 0) + Math.log2(Math.min(mapEl.width / bw, (mapEl.height - top) / bh)));
+            ecToolMap().setOptions({ isFractionalZoomEnabled: true });
+            ecToolMap().setCenter(mid);
+            ecToolMap().setZoom(zoom);
+            if (top) ecToolMap().panBy(0, -Math.round(top / 2));
             ecToolStop();
         }
 
@@ -13571,12 +13653,12 @@
             const m = ecTool.meas;
             m.dots.forEach(d => d.setMap(null)); m.dots = [];
             if (m.line) { m.line.setMap(null); m.line = null; }
-            if (!map || !m.pts.length) return;
-            m.line = new google.maps.Polyline({ map: map, path: m.pts, clickable: false, strokeColor: '#f7c948', strokeOpacity: 1, strokeWeight: 4, zIndex: 950 });
+            if (!ecToolMap() || !m.pts.length) return;
+            m.line = new google.maps.Polyline({ map: ecToolMap(), path: m.pts, clickable: false, strokeColor: '#f7c948', strokeOpacity: 1, strokeWeight: 4, zIndex: 950 });
             let run = 0;
             m.pts.forEach((p, i) => {
                 if (i) run += haversineDistance(m.pts[i - 1].lat, m.pts[i - 1].lng, p.lat, p.lng);
-                m.dots.push(new google.maps.Marker({ map: map, position: p, clickable: false, zIndex: 960,
+                m.dots.push(new google.maps.Marker({ map: ecToolMap(), position: p, clickable: false, zIndex: 960,
                     icon: { path: google.maps.SymbolPath.CIRCLE, scale: 6, fillColor: '#f7c948', fillOpacity: 1, strokeColor: '#111', strokeWeight: 2, labelOrigin: new google.maps.Point(0, -2.6) },
                     label: i ? { text: ecToolKm(run), color: '#ffffff', fontSize: '12px', fontWeight: '800', className: 'ec-rt-label' } : null }));
             });
@@ -13601,32 +13683,48 @@
         function ecToolNearestAt(at) {
             ecToolNearestClear();
             const n = ecTool.near;
-            n.pin = new google.maps.Marker({ map: map, position: at, clickable: false, zIndex: 970,
+            n.pin = new google.maps.Marker({ map: ecToolMap(), position: at, clickable: false, zIndex: 970,
                 icon: { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: '#ef4444', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 3 } });
             const vans = ecToolVans().map(v => Object.assign(v, { m: haversineDistance(at.lat, at.lng, v.lat, v.lng) })).sort((a, b) => a.m - b.m).slice(0, 6);
-            vans.slice(0, 3).forEach(v => n.lines.push(new google.maps.Polyline({ map: map, path: [at, { lat: v.lat, lng: v.lng }], clickable: false, strokeOpacity: 0, zIndex: 940,
+            vans.slice(0, 3).forEach(v => n.lines.push(new google.maps.Polyline({ map: ecToolMap(), path: [at, { lat: v.lat, lng: v.lng }], clickable: false, strokeOpacity: 0, zIndex: 940,
                 icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: v.color, strokeWeight: 3, scale: 3 }, offset: '0', repeat: '12px' }] })));
+            // Show Track map: no vans drawn there, so the closest ones get a dot in their colour at the end of their line
+            if (ecTool.where === 'track') vans.slice(0, 3).forEach(v => n.lines.push(ecToolVanDot(v, 7, 945)));
             const rows = vans.length ? vans.map((v, i) => '<button type="button" class="ec-th-row" onclick="ecToolOpenVan(\'' + ecAttrJs(v.id) + '\')"><span class="ec-th-dot" style="--c:' + ecEsc(v.color) + '"></span>' +
                 (i + 1) + '. ' + ecEsc(v.name) + '<span class="k">' + ecToolKm(v.m) + '</span></button>').join('') : '<div class="ec-th-row">No vans on the map right now.</div>';
             ecToolHint('<div class="ec-th-top"><span class="ec-th-txt"><b>Closest vans</b><small>Straight line · tap another spot to move it</small></span><button type="button" class="ec-th-btn go" onclick="ecToolStop()">Done</button></div>' +
                 '<div class="ec-th-rows">' + rows + '</div>');
         }
-        function ecToolOpenVan(id) { if (typeof openDriverModal === 'function') openDriverModal(id); }
+        function ecToolOpenVan(id) {
+            // Show Track map: the map goes to the van (its window is under this map)
+            if (ecTool.where === 'track') { const v = ecToolVans().find(x => x.id === id), m = ecToolMap(); if (v && m) { m.panTo({ lat: v.lat, lng: v.lng }); if ((m.getZoom() || 0) < 14) m.setZoom(14); } return; }
+            if (typeof openDriverModal === 'function') openDriverModal(id);
+        }
 
         // ----- Fit all -----
         function ecToolFit() {
-            if (!map) return;
+            if (!ecToolMap()) return;
             const b = new google.maps.LatLngBounds();
             let n = 0;
             const add = p => { if (p && isFinite(p.lat) && isFinite(p.lng)) { b.extend(p); n++; } };
-            ecToolVans().forEach(v => add(v));
+            const track = ecTool.where === 'track';
+            if (track) {
+                // Show Track map: the track and its stops, plus the van being followed (no other vans are drawn there)
+                const id = historicalOverlayDriverId;
+                (historicalTracks[id] || []).forEach(add);
+                (historicalStopEvents[id] || []).forEach(add);
+                if (ecTool.followDot) { const p = ecTool.followDot.getPosition(); add({ lat: p.lat(), lng: p.lng() }); }
+            } else {
+                ecToolVans().forEach(v => add(v));
+                ecPu.list.forEach(add); // the waiting pickups
+            }
             (ecRmap.layers || []).forEach(l => { const p = l.getPosition && l.getPosition(); if (p) add({ lat: p.lat(), lng: p.lng() }); });
-            ecPu.list.forEach(add); // the waiting pickups
             ecTool.meas.pts.forEach(add);
             if (ecTool.near.pin) { const p = ecTool.near.pin.getPosition(); add({ lat: p.lat(), lng: p.lng() }); }
             if (!n) return;
-            if (n === 1) { map.panTo(b.getCenter()); map.setZoom(Math.max(map.getZoom() || 0, 15)); return; }
-            map.fitBounds(b, ecMainMapPadding(b));
+            const m = ecToolMap();
+            if (n === 1) { m.panTo(b.getCenter()); m.setZoom(Math.max(m.getZoom() || 0, 15)); return; }
+            m.fitBounds(b, track ? { top: 70, right: 40, bottom: 40, left: 40 } : ecMainMapPadding(b));
         }
 
         // ----- Follow a van -----
@@ -13641,8 +13739,8 @@
             ecTool.mode = '';
             ecTool.follow = id;
             ecTool.followRef = { lat: v.lat, lng: v.lng };
-            map.panTo({ lat: v.lat, lng: v.lng });
-            if ((map.getZoom() || 0) < 15) map.setZoom(15);
+            ecToolMap().panTo({ lat: v.lat, lng: v.lng });
+            if ((ecToolMap().getZoom() || 0) < 15) ecToolMap().setZoom(15);
             ecToolHint(''); // the van picker
             const box = document.getElementById('ecFollowBox');
             box.innerHTML = '<div class="ec-th-top"><span class="ec-th-dot" style="--c:' + ecEsc(v.color) + '"></span><span class="ec-th-txt">Following <b>' + ecEsc(v.name) + '</b><small>Drag and zoom freely · Stop ends it</small></span>' +
@@ -13656,53 +13754,58 @@
             ecTool.followTimer = setInterval(ecToolFollowTick, 1000);
             // A trail behind the van the whole time it's followed (Justin, 2026-12-21); Stop takes it away
             if (ecTool.trail) ecTool.trail.setMap(null);
-            ecTool.trail = new google.maps.Polyline({ map: map, path: [{ lat: v.lat, lng: v.lng }], clickable: false, geodesic: false,
+            ecTool.trail = new google.maps.Polyline({ map: ecToolMap(), path: [{ lat: v.lat, lng: v.lng }], clickable: false, geodesic: false,
                 strokeColor: v.color, strokeOpacity: 0.9, strokeWeight: 5, zIndex: 930 });
+            ecToolFollowDot();
             ecToolSync();
         }
         // The map moves by as much as the van moved, so the van stays where it is on the screen: in the middle unless the
         // map was dragged or zoomed somewhere else, then where it was left. Nothing moves while the map is being used.
         function ecToolFollowTick() {
-            if (!ecTool.follow || !map) return;
+            if (!ecTool.follow || !ecToolMap()) return;
             const v = ecToolVans().find(x => x.id === ecTool.follow);
             if (!v) return;
             if (ecTool.trail) {
                 const path = ecTool.trail.getPath(), n = path.getLength(), last = n ? path.getAt(n - 1) : null;
                 if (!last || haversineDistance(last.lat(), last.lng(), v.lat, v.lng) > 3) path.push(new google.maps.LatLng(v.lat, v.lng));
             }
+            ecToolFollowDot();
             ecFollowStopsTick();
             if (ecTool.followHold || ecTool.followTouch || Date.now() - ecTool.followZoomAt < 700) return;
-            const r = ecTool.followRef, c = map.getCenter();
+            const r = ecTool.followRef, c = ecToolMap().getCenter();
             if (!r) { ecTool.followRef = { lat: v.lat, lng: v.lng }; return; }
             if (!c || haversineDistance(r.lat, r.lng, v.lat, v.lng) <= 3) { ecToolFollowCentreBtn(); return; }
             ecTool.followRef = { lat: v.lat, lng: v.lng };
-            map.panTo({ lat: c.lat() + (v.lat - r.lat), lng: c.lng() + (v.lng - r.lng) });
+            ecToolMap().panTo({ lat: c.lat() + (v.lat - r.lat), lng: c.lng() + (v.lng - r.lng) });
             ecToolFollowCentreBtn();
         }
         // Centre button: shown only once the van is away from the middle of the map (dragged or zoomed away)
         function ecToolFollowCentreBtn() {
             const b = document.getElementById('ecFollowCentre');
-            if (!b || !ecTool.follow || !map) return;
-            const v = ecToolVans().find(x => x.id === ecTool.follow), proj = ecTool.ov && ecTool.ov.getProjection();
-            const el = document.getElementById('dispatch-map');
+            if (!b || !ecTool.follow || !ecToolMap()) return;
+            const v = ecToolVans().find(x => x.id === ecTool.follow), proj = ecToolProj();
+            const el = ecToolMapEl();
             if (!v || !proj || !el) return;
             const pt = proj.fromLatLngToContainerPixel(new google.maps.LatLng(v.lat, v.lng));
             if (!pt) return;
             const off = Math.hypot(pt.x - el.clientWidth / 2, pt.y - el.clientHeight / 2);
+            const was = b.hidden;
             b.hidden = off < 60;
+            if (was !== b.hidden) ecToolHintPlace(); // the box can get taller: the boxes under it move down
         }
         function ecToolFollowCentre() {
-            if (!ecTool.follow || !map) return;
+            if (!ecTool.follow || !ecToolMap()) return;
             const v = ecToolVans().find(x => x.id === ecTool.follow);
             if (!v) return;
             ecTool.followRef = { lat: v.lat, lng: v.lng };
-            map.panTo({ lat: v.lat, lng: v.lng });
-            const b = document.getElementById('ecFollowCentre'); if (b) b.hidden = true;
+            ecToolMap().panTo({ lat: v.lat, lng: v.lng });
+            const b = document.getElementById('ecFollowCentre'); if (b && !b.hidden) { b.hidden = true; ecToolHintPlace(); }
         }
         function ecToolFollowStop(quiet) {
             clearInterval(ecTool.followTimer);
             ecTool.followTimer = null;
             if (ecTool.trail) { ecTool.trail.setMap(null); ecTool.trail = null; }
+            if (ecTool.followDot) { ecTool.followDot.setMap(null); ecTool.followDot = null; }
             ecTool.followRef = null;
             ecFollowStopsClear();
             if (!ecTool.follow) return;
@@ -13852,7 +13955,7 @@
                 });
             };
             ov.onRemove = function() { if (this.div) this.div.remove(); this.div = null; };
-            ov.setMap(map);
+            ov.setMap(ecToolMap());
             return ov;
         }
         function ecFollowDur(sec) {
@@ -13865,10 +13968,10 @@
             // Pins keep their number (a stop only gets added, and the stop it is at now stays the same number once it drives
             // off), so only new ones are made and an open details box stays open
             f.markers.splice(all.length).forEach(m => m.setMap(null));
-            if (!map) return;
+            if (!ecToolMap()) return;
             all.forEach((ev, i) => {
                 if (f.markers[i]) return;
-                const mk = new google.maps.Marker({ position: { lat: ev.lat, lng: ev.lng }, map: map, zIndex: 800 + i,
+                const mk = new google.maps.Marker({ position: { lat: ev.lat, lng: ev.lng }, map: ecToolMap(), zIndex: 800 + i,
                     icon: { path: 'M 0,-15 L 10,-5 L 10,5 L 0,15 L -10,5 L -10,-5 Z', fillColor: '#e74c3c', fillOpacity: 1, strokeColor: '#fff', strokeWeight: 2, scale: 1.3, rotation: 0, labelOrigin: new google.maps.Point(0, 0) },
                     label: { text: String(i + 1), color: '#ffffff', fontSize: i + 1 >= 100 ? '10px' : '12px', fontWeight: '700' },
                     title: 'Stop ' + (i + 1) });
@@ -13886,9 +13989,9 @@
         function ecFollowStopOpen(i) {
             const f = ecTool.fs, fx = ecTool.follow ? ecFollowFix(ecTool.follow) : null;
             const cur = ecFollowStopNow(fx), all = cur ? f.list.concat([cur]) : f.list, ev = all[i], mk = f.markers[i];
-            if (!ev || !mk || !map) return;
-            map.panTo({ lat: ev.lat, lng: ev.lng });
-            if ((map.getZoom() || 0) < 17) map.setZoom(17);
+            if (!ev || !mk || !ecToolMap()) return;
+            ecToolMap().panTo({ lat: ev.lat, lng: ev.lng });
+            if ((ecToolMap().getZoom() || 0) < 17) ecToolMap().setZoom(17);
             if (!f.info) f.info = new google.maps.InfoWindow();
             f.info.setContent('<div style="font-family:Inter; padding:4px 8px; font-weight:600;">' +
                 '<div class="stop-copy-row">' +
@@ -13897,7 +14000,7 @@
                 '<div style="font-size:13px; color:#444;">Stop ' + (i + 1) + (ev.now ? ' · stopped now' : '') + '</div>' +
                 '<div style="font-size:15px; color:#000;">🕒 ' + ecEsc(ecFormat(ev.startTime, { hour: '2-digit', minute: '2-digit', second: '2-digit' })) + '</div>' +
                 '<div style="font-size:18px; color:#e74c3c;">⏸ ' + ecFollowDur(ev.duration) + (ev.now ? ' so far' : '') + '</div></div>');
-            f.info.open(map, mk);
+            f.info.open(ecToolMap(), mk);
         }
         // A van tapped while a tool is on: Follow picks it, Measure uses where it is. true = handled (no van window)
         function ecToolVanTap(id) {
@@ -13908,10 +14011,9 @@
         }
 
         // ===== ROUTE PLANNER STOP LISTS (developer/route_planner/contact_lists/<driver>) =====
-        // Same list as the route planner's List button, one per driver. Shown in the driver modal and on the Show Track map.
+        // Same list as the route planner's List button, one per driver. Shown in the driver modal (not on the Show Track map since 2026-12-30).
         let ecContactLists = {}; // driver key (lowercase) -> { names, updatedAt }
         let ecContactListState = 'loading'; // loading | ready | error
-        let historicalContactListEl = null;
         const ecContactPick = { modal: null, overlay: null }; // which map: { driverId, index } of the Stop List line last tapped
         let ecContactRing = null; // yellow ring on a tapped stop that has no pin
 
@@ -13957,9 +14059,6 @@
 
         function ecRenderContactLists() {
             if (activeModalDriverId) renderHistoricalStops(activeModalDriverId);
-            if (historicalOverlayOpen && historicalOverlayDriverId && historicalContactListEl) {
-                ecRenderContactList(historicalContactListEl, historicalOverlayDriverId, true, 'overlay');
-            }
         }
 
         // which: 'modal' (driver window) or 'overlay' (Show Track map): the map a tapped stop zooms to
