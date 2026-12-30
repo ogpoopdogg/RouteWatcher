@@ -180,7 +180,15 @@ async function open(browser, { w, h, framed }) {
           openDriverModal('g1');
         });
         await rw.waitForFunction(() => !!driverModalMap && ecTool.where === 'modal'); // the driver window's map is made just after it opens
-        await rw.evaluate(() => openFullScreenHistoricalOverlay('g1'));
+        // Day summary (Justin, 2026-12-30): made from the Show Track data, waits while the full-screen map is open
+        await rw.evaluate(() => {
+          const t = Date.now(), raw = [];
+          for (let i = 0; i <= 20; i++) raw.push({ lat: 49.85 + i * 0.001, lng: -99.95, timestamp: t - (20 - i) * 60000, speed: i === 7 ? 62 : 30 });
+          historicalOverlayOpen = true;
+          ecSumBuild('g1', raw, [{ lat: 49.86, lng: -99.95, startTime: t - 600000, endTime: t - 300000, duration: 300 }], t - 3600000, t);
+        });
+        assert.ok(await rw.evaluate(() => { const b = document.getElementById('ecSumBox'); return !b.hidden && !b.classList.contains('glow') && /62 km\/h/.test(b.textContent) && /5m/.test(b.textContent); }), `${name}: day summary made, no glow yet`);
+        await rw.evaluate(() => { historicalOverlayOpen = false; openFullScreenHistoricalOverlay('g1'); });
         assert.ok(await rw.evaluate(() => !!document.querySelector('#historicalOverlay .overlay-map #ecTools') && ecTool.where === 'track'), `${name}: tool bar on the Show Track map`);
         assert.ok(await rw.isVisible('#historicalOverlay #ecTools'), `${name}: tool bar shows on the Show Track map`);
         assert.ok(await rw.evaluate(() => { const b = document.getElementById('ecTools').getBoundingClientRect(); return b.right > innerWidth - 40 && b.top < 140; }), `${name}: tool bar in the top right corner`);
@@ -193,12 +201,18 @@ async function open(browser, { w, h, framed }) {
         await rw.evaluate(() => closeHistoricalOverlay());
         assert.ok(await rw.evaluate(() => document.getElementById('driverMapBox').contains(document.getElementById('ecTools')) && ecTool.where === 'modal' && !ecTool.mode), `${name}: tool bar on the driver window map`);
         assert.ok(await rw.isVisible('#driverMapBox #ecTools'), `${name}: tool bar shows on the driver window map`);
+        assert.ok(await rw.evaluate(() => { const b = document.getElementById('ecSumBox'); return b.classList.contains('glow') && b.classList.contains('is-new'); }), `${name}: day summary glows when the Show Track map closes`);
+        await rw.hover('#ecSumBox');
+        assert.ok(await rw.evaluate(() => !document.getElementById('ecSumBox').classList.contains('is-new')), `${name}: NEW tag goes on touch`);
+        assert.strictEqual(await rw.getAttribute('.driver-modal .close-modal-btn', 'aria-label'), 'Close', `${name}: close button`);
         assert.strictEqual(await rw.locator('#historicalStopList, #ecRouteBtn, .driver-modal button[onclick="clearHistoricalTrack()"]').count(), 0, `${name}: no Stop List, Clear Track or Show route in the driver window`);
         assert.strictEqual(await rw.getAttribute('#ecToolRoutes', 'aria-label'), 'Show route', `${name}: route button is this driver's Show route`);
         await rw.click('#driverMapBox #ecToolRoutes');
         await rw.waitForFunction(() => ecRoute.on || /route/i.test(document.getElementById('routePlanMsg').textContent));
         assert.ok(await rw.evaluate(() => !ecRmap.on), `${name}: not every driver's routes`);
         await rw.evaluate(() => ecRouteOff());
+        await rw.evaluate(() => { closeDriverModal(); openDriverModal('g2'); });
+        assert.ok(await rw.evaluate(() => document.getElementById('ecSumBox').hidden), `${name}: another driver: no old day summary`);
         await rw.evaluate(() => closeDriverModal());
         assert.ok(await rw.evaluate(() => document.getElementById('mainMapWrapper').contains(document.getElementById('ecTools')) && ecTool.where === 'main' && !ecTool.mode), `${name}: tool bar back on the main map, Measure off`);
         assert.ok(await rw.isVisible('#ecTools'), `${name}: tool bar shows on the main map again`);
