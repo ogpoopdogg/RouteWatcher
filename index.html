@@ -16187,8 +16187,11 @@
             // Computer header labels: "Signed in 8" (Online + Parked) and "Not signed in 4" (only shown in the header)
             const nOff = container.querySelectorAll('.driver-entry.ec-st-idle').length;
             const nOn = keepIds.size - nOff;
-            const onLabel = nOn ? 'Signed in ' + nOn : '';
-            const offLabel = nOff ? (ecInUse.readable ? 'Not signed in ' : 'Not in use ') + nOff : '';
+            // No words or counts any more (Justin, 2026-12-30): "Not signed in" was wrong for vans on standby, and Online
+            // vans already stand out by being brighter. The two sides stay (signed in left, the others pushed right).
+            const onLabel = '';
+            const offLabel = '';
+            void nOn;
             if (container.dataset.on !== onLabel) container.dataset.on = onLabel;
             if (container.dataset.off !== offLabel) container.dataset.off = offLabel;
             ecEtaSyncLabels();
@@ -18611,12 +18614,45 @@
             const z = ecWall(ms);
             return { start: ecFromWall(z.y, z.m, z.d, 0, 0), end: ecFromWall(z.y, z.m, z.d + 1, 0, 0) - 1 };
         }
-        function ecSetWindowFromPunch(inMs) {
+        function ecSetWindowFromPunch(inMs, exact) {
             const start = Math.floor(inMs / 60000) * 60000;
             ecShift.pickDay = ecDayBounds(start).start; // a later time change on this day is a plain edit, not a new day
-            document.getElementById('historyStart').value = ecToLocalInput(start);
-            document.getElementById('historyEnd').value = ecToLocalInput(start + EC_SHIFT_HOURS * 3600000);
+            document.getElementById('historyStart').value = ecToLocalInput(exact ? exact.start : start);
+            document.getElementById('historyEnd').value = ecToLocalInput(exact ? exact.end : start + EC_SHIFT_HOURS * 3600000);
             ecWindowChanged();
+        }
+        // Exact From/To for a person (Justin, 2026-12-30): from when they had this van to when they stopped having it
+        // (punch out, or a change of van), from their Time Clock shifts that day. Several stretches on this van that day =
+        // the first one's start to the last one's end. They didn't use this van = their own punch in to punch out.
+        // Still on the clock = From + 12 hours, as before (no punch out yet, and the track keeps up as they drive).
+        // { start, end, live, onVan, from, to } or null.
+        function ecShiftExactWindow(list, gpsId) {
+            if (!list || !list.length) return null;
+            const nowMs = ecServerNow();
+            const spans = [];
+            list.forEach(sh => ecWhoShiftSpans(sh, gpsId, nowMs).forEach(sp => spans.push(sp)));
+            spans.sort((a, b) => a.from - b.from);
+            let sp;
+            if (spans.length) sp = { from: spans[0].from, to: spans[spans.length - 1].to, live: spans[spans.length - 1].live, onVan: true };
+            else {
+                const sh = list[0], out = ecWhoCountedOut(sh);
+                sp = { from: sh.in, to: out === null ? nowMs : out, live: out === null, onVan: false };
+            }
+            const w = ecWhoWindow(sp);
+            return { start: w.start, end: w.end, live: sp.live, onVan: sp.onVan, from: sp.from, to: sp.to };
+        }
+        async function ecShiftExactFor(ek, inMs, gpsId) {
+            const day = ecDayBounds(inMs);
+            let list = null;
+            try { list = await ecShiftsBetween(ek, day.start, day.end); } catch (e) { list = null; }
+            if (list && !list.some(sh => sh.in === inMs)) list = null; // not the shift that was found: keep the old way
+            return ecShiftExactWindow(list, gpsId);
+        }
+        function ecShiftExactText(name, w, dayText) {
+            const when = (dayText ? ' on ' + dayText : '');
+            if (!w) return '';
+            if (w.live) return name + (w.onVan ? ' has had this van since ' : ' punched in at ') + formatTimestampTo12h(w.from) + when + ' (still on the clock)';
+            return name + (w.onVan ? ' had this van ' : ' was punched in ') + formatTimestampTo12h(w.from) + ' – ' + formatTimestampTo12h(w.to) + when + (w.onVan ? '' : ' (not on this van)');
         }
         function ecShiftMsg(text, isErr) {
             const el = document.getElementById('tcShiftMsg');
@@ -18700,8 +18736,10 @@
             ecShift.ek = found.ek;
             ecShiftRender();
             if (ecShift.touched) { ecShiftMsg(ecShiftName(found.ek) + ' punched in at ' + formatTimestampTo12h(found.in) + ' (your From/To kept)'); return; }
-            ecSetWindowFromPunch(found.in);
-            ecShiftMsg(ecShiftName(found.ek) + ' punched in at ' + formatTimestampTo12h(found.in));
+            const exact = await ecShiftExactFor(found.ek, found.in, driverId);
+            if (seq !== ecShift.seq || ecShift.touched) return;
+            ecSetWindowFromPunch(found.in, exact);
+            ecShiftMsg(exact ? ecShiftExactText(ecShiftName(found.ek), exact) : ecShiftName(found.ek) + ' punched in at ' + formatTimestampTo12h(found.in));
         }
 
         // Picked someone in the Driver list: their first punch in on the From day, to 12 hours later
@@ -18719,8 +18757,9 @@
             if (seq !== ecShift.pickSeq) return;
             if (list === null) { ecShiftMsg('Couldn\'t read the Time Clock.', true); return; }
             if (list.length === 0) { ecShiftMsg(name + ' didn\'t punch in on ' + dayText + '. Change the From date to pick another day.'); ecWindowChanged(); return; }
-            ecSetWindowFromPunch(list[0].in);
-            ecShiftMsg(name + ' punched in at ' + formatTimestampTo12h(list[0].in) + ' on ' + dayText);
+            const exact = ecShiftExactWindow(list, activeModalDriverId);
+            ecSetWindowFromPunch(list[0].in, exact);
+            ecShiftMsg(exact ? ecShiftExactText(name, exact, dayText) : name + ' punched in at ' + formatTimestampTo12h(list[0].in) + ' on ' + dayText);
         }
 
         function ecShiftBindInputs() {
@@ -21713,8 +21752,9 @@
                     ecShift.ek = best.ek;
                     ecShift.touched = true;
                     ecShiftRender();
-                    ecSetWindowFromPunch(best.in);
-                    ecShiftMsg(ecShiftName(best.ek) + ' punched in at ' + formatTimestampTo12h(best.in) + dayText);
+                    const exact = ecShiftExactWindow((lists.find(r => r.ek === best.ek) || {}).list, id);
+                    ecSetWindowFromPunch(best.in, exact);
+                    ecShiftMsg(exact ? ecShiftExactText(ecShiftName(best.ek), exact) + dayText : ecShiftName(best.ek) + ' punched in at ' + formatTimestampTo12h(best.in) + dayText);
                     from = ecShiftName(best.ek).split(/\s+/)[0] + '\'s ' + formatTimestampTo12h(best.in) + ' punch in' + dayText;
                 } else {
                     const [sh, sm] = workdayStart.split(':').map(Number), [eh, em] = workdayEnd.split(':').map(Number);

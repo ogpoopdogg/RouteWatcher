@@ -211,6 +211,19 @@ async function open(browser, { w, h, framed }) {
         await rw.waitForFunction(() => ecRoute.on || /route/i.test(document.getElementById('routePlanMsg').textContent));
         assert.ok(await rw.evaluate(() => !ecRmap.on), `${name}: not every driver's routes`);
         await rw.evaluate(() => ecRouteOff());
+        // Driver list From/To = the exact time on this van (Justin, 2026-12-30)
+        assert.ok(await rw.evaluate(() => {
+          const T = Date.UTC(2026, 11, 29, 13, 2, 30), H = 3600000;
+          const a = ecShiftExactWindow([{ in: T, out: T + 8 * H, vehicleId: 'g1' }], 'g1');
+          const b = ecShiftExactWindow([{ in: T, out: T + 8 * H, vehicleId: 'g1', vans: { x: { at: T, vehicleId: 'g2', how: 'pick' }, y: { at: T + 2 * H, vehicleId: 'g1', how: 'pick' } } }], 'g1');
+          const c = ecShiftExactWindow([{ in: T, vehicleId: 'g1' }], 'g1');
+          const d = ecShiftExactWindow([{ in: T, out: T + 5 * H, vehicleId: 'g2' }], 'g1');
+          const m = 60000, fl = x => Math.floor(x / m) * m, ce = x => Math.ceil(x / m) * m;
+          return a.onVan && a.start === fl(T) && a.end === ce(T + 8 * H) && !a.live &&
+            b.onVan && b.start === fl(T + 2 * H) && b.end === ce(T + 8 * H) &&
+            c.live && c.end === fl(T) + 12 * H &&
+            !d.onVan && d.start === fl(T) && d.end === ce(T + 5 * H) && ecShiftExactWindow([], 'g1') === null;
+        }), `${name}: Driver list: From/To = exact time on this van`);
         // Show Track stays in the driver window now (Justin, 2026-12-30): the track goes on the driver window's map, its box is
         // highlighted with Exit track; Escape (or Exit track) takes it off and leaves the driver window open
         await rw.evaluate(() => {
