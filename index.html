@@ -7911,6 +7911,7 @@
         @media (min-width: 1200px) and (min-height: 560px) {
             /* the Fit and saved-points buttons (bottom left, just above the cards) and a place's info panel go beside the log */
             html:not(.ec-dispatch-frame) body.ec-log-on #dispatch-map .ec-main-fit-ctl { margin-left: calc(var(--ec-log-w) + 18px) !important; transition: margin-left .3s var(--ec-ease-out, ease-out); }
+            html:not(.ec-dispatch-frame) body.ec-log-on:has(#ecLog.is-folded) #dispatch-map .ec-main-fit-ctl { margin-left: 6px !important; } /* folded: back in the corner */
             html:not(.ec-dispatch-frame) body.ec-log-on .ec-place.lay-side,
             html:not(.ec-dispatch-frame) body.ec-log-on .ec-place.lay-card { left: calc(var(--ec-log-w) + 24px); }
         }
@@ -8212,6 +8213,25 @@
         html body.light-mode #ecLog .ec-log-div span { background: rgba(255, 255, 255, 0.94) !important; border-color: #000; box-shadow: 0 2px 6px rgba(20, 30, 60, 0.10); }
         html body.light-mode #ecLog .ec-log-p.is-skel { background: #eef1f5 !important; }
         html body.light-mode #ecLog .ec-log-day { box-shadow: 0 10px 28px rgba(15, 31, 58, 0.18) !important; }
+        /* fold away / roll out: the title is a button; folded = only the title shows */
+        #ecLog .ec-log-title { width: 100%; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; text-align: left; border-radius: 6px; }
+        #ecLog .ec-log-title .ec-log-chev { width: 15px; height: 15px; margin-left: auto; stroke-width: 2.6; transition: transform .35s var(--ec-ease-out, ease-out); }
+        #ecLog .ec-log-title:hover { filter: brightness(1.15); }
+        #ecLog .ec-log-title:focus-visible { outline: 2px solid var(--lg-gold); outline-offset: 3px; }
+        #ecLog.is-folded .ec-log-title .ec-log-chev { transform: rotate(180deg); }
+        html body.light-mode #ecLog .ec-log-title { background: none !important; border: 0 !important; box-shadow: none !important; }
+        #ecLog.is-folded .ec-log-daybar, #ecLog.is-folded .ec-log-sub, #ecLog.is-folded .ec-log-list, #ecLog.is-folded .ec-log-day { display: none !important; }
+        #ecLog.is-folded .ec-log-head { padding: 9px 12px; cursor: pointer; }
+        #ecLog.is-folded .ec-log-head:hover { border-color: var(--lg-gold); }
+        /* opening: the head grows open, then each button unrolls down from the one above it, one after another */
+        @keyframes ecLogUnroll { 0% { opacity: 0; transform: perspective(520px) rotateX(-82deg) translateY(-10px); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+        @keyframes ecLogRollUp { from { opacity: 1; transform: none; } to { opacity: 0; transform: perspective(520px) rotateX(-82deg) translateY(-10px); } }
+        @keyframes ecLogHeadOpen { from { opacity: 0; transform: translateY(-6px) scaleY(.7); } to { opacity: 1; transform: none; } }
+        #ecLog.is-unrolling .ec-log-daybar, #ecLog.is-unrolling .ec-log-sub { transform-origin: top center; animation: ecLogHeadOpen .3s var(--ec-ease-out, ease-out) both; }
+        #ecLog.is-unrolling .ec-log-sub { animation-delay: .05s; }
+        #ecLog.is-unrolling .ec-log-list > * { transform-origin: top center; animation: ecLogUnroll .42s cubic-bezier(.2, .9, .3, 1.15) both !important; animation-delay: calc(120ms + min(var(--i, 0), 16) * 45ms) !important; }
+        #ecLog.is-rolling-up .ec-log-list > * { transform-origin: top center; animation: ecLogRollUp .2s ease-in both !important; animation-delay: calc(var(--r, 0) * 22ms) !important; }
+        #ecLog.is-rolling-up .ec-log-daybar, #ecLog.is-rolling-up .ec-log-sub { animation: ecLogRollUp .2s ease-in both; animation-delay: calc(min(var(--n, 8), 14) * 22ms); }
         @media (prefers-reduced-motion: reduce) {
             #ecLog, #ecLog *, #ecLog *::after { animation: none !important; transition: none !important; }
         }
@@ -8418,7 +8438,7 @@
             <aside id="ecLog" class="ec-log" aria-label="Driver Log" hidden>
                 <div class="ec-log-rail">
                     <div class="ec-log-head">
-                        <div class="ec-log-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Driver Log</span></div>
+                        <button type="button" class="ec-log-title" id="ecLogToggle" data-act="toggle" aria-expanded="true" aria-controls="ecLogList" title="Hide or show the Driver Log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Driver Log</span><svg class="ec-log-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
                         <div class="ec-log-daybar">
                             <button type="button" class="ec-log-arrow" data-act="prev" aria-label="Day before" title="Day before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
                             <button type="button" class="ec-log-date" data-act="date" title="Pick a day"><span id="ecLogDateMain">Today</span><small id="ecLogDateSub"></small></button>
@@ -19755,6 +19775,7 @@
             ecLog.day = ecLogToday();
             ecLogBind();
             box.hidden = false;
+            if (ecLog.collapsed) ecLogSetCollapsed(true, false);
             document.body.classList.add('ec-log-on');
             ecLogLayoutChanged();
             ecLogRenderDayBar();
@@ -19907,7 +19928,7 @@
             let html = '';
             if (ecLog.failed) html += '<div class="ec-log-note">Couldn\'t read the Time Clock for this day. <button type="button" class="ec-log-link" data-act="retry">Try again</button></div>';
             html += worked.map(row).join('');
-            if (rest.length) html += '<div class="ec-log-div"><span>No shift this day</span></div>' + rest.map((p, i) => row(p, worked.length + i)).join('');
+            if (rest.length) html += '<div class="ec-log-div" style="--i:' + worked.length + '"><span>No shift this day</span></div>' + rest.map((p, i) => row(p, worked.length + i)).join('');
             const scroll = list.scrollTop;
             list.innerHTML = html;
             list.classList.toggle('no-anim', !!quiet);
@@ -20253,6 +20274,37 @@
         }
 
         // more names below the bottom edge: the last button fades out instead of being cut off flat
+        // Fold away / roll out (Justin, 2026-12-30): tap the "Driver Log" title. Folding rolls the buttons up from the
+        // bottom and leaves just the title button; opening rolls them back down one after another, like a scroll
+        // unrolling. Remembered on this computer (ec_log_folded).
+        const EC_LOG_FOLD_KEY = 'ec_log_folded';
+        try { ecLog.collapsed = localStorage.getItem(EC_LOG_FOLD_KEY) === '1'; } catch (e) { ecLog.collapsed = false; }
+        function ecLogSetCollapsed(fold, animate) {
+            const box = document.getElementById('ecLog'), list = document.getElementById('ecLogList'), btn = document.getElementById('ecLogToggle');
+            if (!box) return;
+            ecLog.collapsed = !!fold;
+            try { localStorage.setItem(EC_LOG_FOLD_KEY, fold ? '1' : '0'); } catch (e) {}
+            if (btn) btn.setAttribute('aria-expanded', String(!fold));
+            clearTimeout(ecLog.foldTimer);
+            box.classList.remove('is-unrolling', 'is-rolling-up');
+            const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (fold) {
+                if (ecLog.sel) ecLogClose();
+                if (!animate || reduce || !list) { box.classList.add('is-folded'); ecLogLayoutChanged(); return; }
+                // roll up from the bottom: the last button goes first
+                const kids = Array.from(list.children);
+                kids.forEach((el, i) => el.style.setProperty('--r', String(Math.min(kids.length - 1 - i, 14))));
+                box.style.setProperty('--n', String(Math.min(kids.length, 14)));
+                void box.offsetWidth;
+                box.classList.add('is-rolling-up');
+                ecLog.foldTimer = setTimeout(() => { box.classList.remove('is-rolling-up'); box.classList.add('is-folded'); ecLogLayoutChanged(); }, 200 + Math.min(kids.length, 15) * 22);
+            } else {
+                box.classList.remove('is-folded');
+                if (animate && !reduce) { void box.offsetWidth; box.classList.add('is-unrolling'); ecLog.foldTimer = setTimeout(() => box.classList.remove('is-unrolling'), 1400); }
+                ecLogListFade();
+                ecLogLayoutChanged();
+            }
+        }
         function ecLogListFade() {
             const list = document.getElementById('ecLogList');
             if (list) list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 2);
@@ -20267,10 +20319,13 @@
             box.addEventListener('click', ev => {
                 const t = ev.target instanceof Element ? ev.target : null;
                 if (!t) return;
+                // folded: the whole little box is the button
+                if (ecLog.collapsed && t.closest('.ec-log-head')) { ecLogSetCollapsed(false, true); return; }
                 const act = t.closest('[data-act]');
                 if (act) {
                     const a = act.dataset.act;
-                    if (a === 'close') ecLogClose();
+                    if (a === 'toggle') ecLogSetCollapsed(!ecLog.collapsed, true);
+                    else if (a === 'close') ecLogClose();
                     else if (a === 'retry') ecLogLoadDay();
                     else if (a === 'all') { if (ecLog.drawn === 'all') ecLogClearMap(); else ecLogDraw('all'); }
                     else if (a === 'clear') ecLogClearMap();

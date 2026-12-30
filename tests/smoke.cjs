@@ -311,6 +311,14 @@ async function open(browser, { w, h, framed, data, history }) {
           m = document.getElementById('mainMapWrapper').getBoundingClientRect(), s = document.querySelector('#ecSearch .ec-search-box').getBoundingClientRect();
           return l.width > 150 && l.top >= s.bottom && l.bottom <= d.top && d.left <= 14 && m.left <= 1; }), `${name}: between the search bar and the driver cards, map and cards full width`);
         assert.strictEqual(await rw.locator('#ecLogList .ec-log-av, #ecLogList .ec-log-dots').count(), 0, `${name}: names only, no initials or colour dots`);
+        // the title folds it away to a small Driver Log button and rolls it out again (remembered on this computer)
+        await rw.click('#ecLogToggle');
+        await rw.waitForFunction(() => document.getElementById('ecLog').classList.contains('is-folded') && localStorage.getItem('ec_log_folded') === '1');
+        assert.ok(!(await rw.isVisible('#ecLogList')), `${name}: folded hides the names`);
+        await rw.click('#ecLogToggle');
+        await rw.waitForSelector('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"]', { state: 'visible' });
+        assert.strictEqual(await rw.evaluate(() => localStorage.getItem('ec_log_folded')), '0', `${name}: rolled out again`);
+        await rw.waitForTimeout(1500); // let the roll-out finish
         await rw.click('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"]');
         await rw.waitForSelector('#ecLogDay .ec-log-card[data-i="1"] .ec-log-stop.sev-5');
         assert.deepStrictEqual(await rw.$$eval('#ecLogDay .ec-log-card .ec-log-cn b', (bs) => bs.map((b) => b.textContent)), ['Van 1', 'Van 2'], `${name}: the vans, in order`);
