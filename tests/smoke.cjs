@@ -166,39 +166,11 @@ async function open(browser, { w, h, framed }) {
         await rw.evaluate(() => { openSettings(); ecUpdateReady = true; ecUpdateMaybeApply('timer'); ecLastInteractionAt = Date.now() - 60000; ecUpdateWaitTick(); });
         assert.ok(await rw.evaluate(() => !ecUpdateReloading && !!ecUpdateWaitTimer && !document.getElementById('ecUpdateBar')), `${name}: busy: waits, no button`);
         await rw.evaluate(() => { closeSettings(); ecUpdateReady = false; clearInterval(ecUpdateWaitTimer); ecUpdateWaitTimer = null; ecLastInteractionAt = Date.now(); });
-        // PIN lock: a computer that slept shows the PIN screen; never inside Dispatch. (Off on real phones too, which have a
-        // touch screen instead of a mouse; both test sizes here use a mouse, so the lock is on for both on their own.)
-        assert.strictEqual(await rw.evaluate(() => ecPinOn), !framed, `${name}: PIN lock ${framed ? 'off' : 'on'}`);
-        await rw.evaluate(() => { ecPinLastBeat = Date.now() - 3 * 60 * 1000; ecPinCheck(); }); // as if the computer had slept 3 min
-        if (!framed && label === 'phone') {
-          assert.ok(await rw.evaluate(() => ecPinLocked), `${name}: locked after sleep`);
-          await rw.evaluate(() => ecPinRelease());
-        } else if (!framed) {
-          await rw.waitForSelector('#ecPinLock #ecPinPw');
-          await rw.fill('#ecPinPw', 'pass123');
-          await rw.click('#ecPinLock .ec-pin-go');
-          await rw.waitForFunction(() => ecPinMode === 'make');
-          await page.keyboard.type('2580');
-          await rw.waitForFunction(() => ecPinMode === 'again');
-          await page.keyboard.type('2580');
-          await rw.waitForFunction(() => !ecPinLocked);
-          // the PIN is kept in the database (admins can see it in Settings), nothing on the computer
-          assert.strictEqual(await rw.evaluate(() => (__fakeDb.get('developer/dispatch_dashboard/pins/u1') || {}).pin), '2580', `${name}: PIN saved in the database`);
-          assert.ok(!(await rw.evaluate(() => Object.keys(localStorage).some((k) => (localStorage.getItem(k) || '').includes('2580')))), `${name}: no PIN on the computer`);
-          await rw.evaluate(() => { openSettings(); ecSetTab('vehicles'); });
-          await rw.click('#ecPinListToggle');
-          await rw.waitForFunction(() => /justin@ec\.com/.test(document.getElementById('ecPinList').textContent) && /2580/.test(document.getElementById('ecPinList').textContent));
-          await rw.evaluate(() => closeSettings());
-          // asleep long enough for the no-use pause: waking behind the PIN screen turns live data back on at once
-          await rw.evaluate(() => { ecLastInteractionAt = Date.now() - 10 * 60 * 1000; ecPauseForIdle(); ecPinLastBeat = Date.now() - 10 * 60 * 1000; ecPinCheck(); });
-          assert.ok(await rw.evaluate(() => ecPinLocked && !ecIdlePaused), `${name}: live data awake behind the PIN screen`);
-          await page.keyboard.type('1111');
-          await rw.waitForFunction(() => /Wrong PIN/.test(document.querySelector('#ecPinLock .ec-pin-msg').textContent));
-          await page.keyboard.type('2580');
-          await rw.waitForFunction(() => !ecPinLocked);
-        } else {
-          assert.strictEqual(await rw.evaluate(() => ecPinLocked), false, `${name}: no PIN screen inside Dispatch`);
-        }
+        // The PIN lock was taken out (Justin, 2026-12-30): a computer that slept never shows a PIN screen
+        assert.ok(await rw.evaluate(() => typeof ecPinCheck === 'undefined' && !document.getElementById('ecPinLock') && !document.getElementById('ecPinListToggle')), `${name}: no PIN lock`);
+        await rw.evaluate(() => { ecLastInteractionAt = Date.now(); ecWakeBeatAt = Date.now() - 3 * 60 * 1000; ecWakeGapCheck(true); }); // as if the computer had slept 3 min
+        assert.ok(await rw.evaluate(() => ecWake.on && !document.documentElement.classList.contains('ec-pin-locked')), `${name}: after sleep: Welcome back, no PIN`);
+        await rw.waitForFunction(() => !ecWake.on, null, { timeout: 15000 });
         // Show Track's full-screen map: no Stop List there; the map tool bar moves to its top right corner and works there,
         // then goes back to the main map when it closes (Justin, 2026-12-30)
         await rw.evaluate(() => {
