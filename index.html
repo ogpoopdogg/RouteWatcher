@@ -20276,14 +20276,12 @@
         // more names below the bottom edge: the last button fades out instead of being cut off flat
         // Fold away / roll out (Justin, 2026-12-30): tap the "Driver Log" title. Folding rolls the buttons up from the
         // bottom and leaves just the title button; opening rolls them back down one after another, like a scroll
-        // unrolling. Remembered on this computer (ec_log_folded).
-        const EC_LOG_FOLD_KEY = 'ec_log_folded';
-        try { ecLog.collapsed = localStorage.getItem(EC_LOG_FOLD_KEY) === '1'; } catch (e) { ecLog.collapsed = false; }
+        // unrolling. It starts folded every time the page loads (Justin, 2026-12-30): open it when you need it.
+        ecLog.collapsed = true;
         function ecLogSetCollapsed(fold, animate) {
             const box = document.getElementById('ecLog'), list = document.getElementById('ecLogList'), btn = document.getElementById('ecLogToggle');
             if (!box) return;
             ecLog.collapsed = !!fold;
-            try { localStorage.setItem(EC_LOG_FOLD_KEY, fold ? '1' : '0'); } catch (e) {}
             if (btn) btn.setAttribute('aria-expanded', String(!fold));
             clearTimeout(ecLog.foldTimer);
             box.classList.remove('is-unrolling', 'is-rolling-up');

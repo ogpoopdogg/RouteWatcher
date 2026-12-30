@@ -301,7 +301,7 @@ async function open(browser, { w, h, framed, data, history }) {
           await ctx.close();
           continue;
         }
-        await rw.waitForSelector('#ecLog .ec-log-p[data-ek="kevyn@ec,com"] small:has-text("2 vans")');
+        await rw.waitForSelector('#ecLog .ec-log-p[data-ek="kevyn@ec,com"] small:has-text("2 vans")', { state: 'attached' });
         assert.deepStrictEqual(await rw.$$eval('#ecLogList .ec-log-p b', (bs) => bs.map((b) => b.textContent)), ['Kevyn Laurent', 'Matt Ross'], `${name}: everyone in the Time Clock`);
         assert.match(await rw.textContent('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"] small'), /2 vans\s*·\s*3h 0\dm/, `${name}: summary line`);
         assert.match(await rw.textContent('#ecLogList .ec-log-p[data-ek="matt@ec,com"] small'), /No shift/, `${name}: no shift says so`);
@@ -311,13 +311,15 @@ async function open(browser, { w, h, framed, data, history }) {
           m = document.getElementById('mainMapWrapper').getBoundingClientRect(), s = document.querySelector('#ecSearch .ec-search-box').getBoundingClientRect();
           return l.width > 150 && l.top >= s.bottom && l.bottom <= d.top && d.left <= 14 && m.left <= 1; }), `${name}: between the search bar and the driver cards, map and cards full width`);
         assert.strictEqual(await rw.locator('#ecLogList .ec-log-av, #ecLogList .ec-log-dots').count(), 0, `${name}: names only, no initials or colour dots`);
-        // the title folds it away to a small Driver Log button and rolls it out again (remembered on this computer)
-        await rw.click('#ecLogToggle');
-        await rw.waitForFunction(() => document.getElementById('ecLog').classList.contains('is-folded') && localStorage.getItem('ec_log_folded') === '1');
-        assert.ok(!(await rw.isVisible('#ecLogList')), `${name}: folded hides the names`);
+        // it starts folded on every page load: the Driver Log button rolls the names out, and folds them away again
+        assert.ok(await rw.evaluate(() => document.getElementById('ecLog').classList.contains('is-folded')), `${name}: folded when the page opens`);
+        assert.ok(!(await rw.isVisible('#ecLogList')), `${name}: names hidden until opened`);
         await rw.click('#ecLogToggle');
         await rw.waitForSelector('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"]', { state: 'visible' });
-        assert.strictEqual(await rw.evaluate(() => localStorage.getItem('ec_log_folded')), '0', `${name}: rolled out again`);
+        await rw.click('#ecLogToggle');
+        await rw.waitForFunction(() => document.getElementById('ecLog').classList.contains('is-folded'));
+        await rw.click('#ecLogToggle');
+        await rw.waitForSelector('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"]', { state: 'visible' });
         await rw.waitForTimeout(1500); // let the roll-out finish
         await rw.click('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"]');
         await rw.waitForSelector('#ecLogDay .ec-log-card[data-i="1"] .ec-log-stop.sev-5');
