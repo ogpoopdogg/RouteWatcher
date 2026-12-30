@@ -95,6 +95,10 @@ async function open(browser, { w, h, framed }) {
       for (const framed of [false, true]) {
         const name = `${label}${framed ? ', inside Dispatch' : ', on its own'}`;
         const { ctx, page, rw, errors } = await open(browser, { w, h, framed });
+        // Inside Dispatch on a phone: no driver buttons at the bottom, only the name buttons at the top (Justin, 2026-12-30)
+        const bottomShown = await rw.evaluate(() => getComputedStyle(document.getElementById('driverBadges')).display !== 'none');
+        assert.strictEqual(bottomShown, !(framed && label === 'phone'), `${name}: bottom driver buttons ${framed && label === 'phone' ? 'hidden' : 'shown'}`);
+        assert.ok(await rw.isVisible('#mapDriverControl'), `${name}: top name buttons shown`);
         // Show Routes is the tool bar button everywhere; the old big buttons are gone
         assert.ok(await rw.isVisible('#ecToolRoutes'), `${name}: Show Routes in the tool bar`);
         assert.strictEqual(await rw.locator('#ecRtBtn, #ecRtPast').count(), 0, `${name}: no big Show/Past Routes buttons`);
@@ -234,6 +238,11 @@ async function open(browser, { w, h, framed }) {
           ecTrackModeOn('g1');
         });
         assert.ok(await rw.evaluate(() => ecTrackModeIsOn() && !historicalOverlayOpen && driverModalMap._stopMarkers.length === 1), `${name}: track on the driver window map`);
+        // the stops list with how long each stop was is back under the map (Justin, 2026-12-30); tapping a chip lights it up
+        assert.ok(await rw.evaluate(() => document.getElementById('driverMapBox').classList.contains('ec-has-trk-stops') && document.querySelectorAll('#ecTrkStops .stop-event').length === 1 && /5m 0s/.test(document.getElementById('ecTrkStops').textContent) && !!document.querySelector('#ecTrkStops .stop-event.sev-5')), `${name}: stops list under the map`);
+        assert.ok(await rw.isVisible('#ecTrkStops .stop-event'), `${name}: stops list shows`);
+        await rw.click('#ecTrkStops .stop-event');
+        assert.ok(await rw.evaluate(() => !!document.querySelector('#ecTrkStops .stop-event.active')), `${name}: tapped stop lit`);
         if (await rw.evaluate(() => innerWidth >= 1100)) assert.ok(await rw.isVisible('#ecTrackExit'), `${name}: Exit track shows`);
         else {
           // phones: only the map and the day summary, which has the Exit track button (Justin, 2026-12-30)
@@ -241,6 +250,7 @@ async function open(browser, { w, h, framed }) {
           assert.ok(!(await rw.isVisible('#routeTimeBox')) && !(await rw.isVisible('#ecTrackBox')) && await rw.isVisible('#ecSumBox .ec-sum-exit'), `${name}: phone: other boxes hidden, Exit track on the summary`);
         }
         await page.keyboard.press('Escape');
+        assert.ok(await rw.evaluate(() => !document.getElementById('driverMapBox').classList.contains('ec-has-trk-stops') && !document.getElementById('ecTrkStops').offsetParent), `${name}: stops list goes with the track`);
         assert.ok(await rw.evaluate(() => !ecTrackModeIsOn() && !isHistoricalMode.g1 && activeModalDriverId === 'g1' && document.getElementById('ecTrackExit').hidden && document.getElementById('ecSumBox').hidden),
           `${name}: Escape ends the track, the driver window stays`);
         await rw.evaluate(() => { closeDriverModal(); openDriverModal('g2'); });
