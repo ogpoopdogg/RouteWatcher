@@ -22,11 +22,15 @@
   const notify = () => setTimeout(() => listeners.forEach((l) => l.fire()), 0);
   let pushN = 0;
   const pushId = () => `-fake${Date.now().toString(36)}${(pushN++).toString(36).padStart(4, '0')}`;
-  function snap(key, v) { return { key, val: () => clone(v), exists: () => v != null }; }
+  function snap(key, v) {
+    return { key, val: () => clone(v), exists: () => v != null,
+      forEach: (fn) => { if (v && typeof v === 'object') for (const [k, c] of Object.entries(v)) { if (fn(snap(k, c)) === true) return true; } return false; } };
+  }
   class Ref {
     constructor(path, q) { this.path = parts(path).join('/'); this.q = q || {}; this.key = parts(path).slice(-1)[0] || null; }
     child(p) { return new Ref(`${this.path}/${p}`); }
     orderByChild(c) { return new Ref(this.path, Object.assign({}, this.q, { by: c })); }
+    orderByKey() { return new Ref(this.path, Object.assign({}, this.q, { by: '$key' })); }
     equalTo(v) { return new Ref(this.path, Object.assign({}, this.q, { eq: v })); }
     startAt(v) { return new Ref(this.path, Object.assign({}, this.q, { start: v })); }
     endAt(v) { return new Ref(this.path, Object.assign({}, this.q, { end: v })); }
@@ -35,14 +39,15 @@
       let v = get(this.path);
       const q = this.q;
       if (!q.by || v == null || typeof v !== 'object') return v;
-      let rows = Object.entries(v).filter(([, r]) => {
-        const x = r && r[q.by];
+      const at = ([k, r]) => (q.by === '$key' ? k : r && r[q.by]);
+      let rows = Object.entries(v).filter(([k, r]) => {
+        const x = at([k, r]);
         if ('eq' in q && x !== q.eq) return false;
         if ('start' in q && !(x != null && x >= q.start)) return false;
         if ('end' in q && !(x != null && x <= q.end)) return false;
         return x != null || !('start' in q || 'end' in q);
       });
-      rows.sort((a, b) => (a[1][q.by] > b[1][q.by] ? 1 : -1));
+      rows.sort((a, b) => (at(a) > at(b) ? 1 : -1));
       if (q.last) rows = rows.slice(-q.last);
       return rows.length ? Object.fromEntries(rows) : null;
     }

@@ -178,8 +178,9 @@ async function open(browser, { w, h, framed }) {
           historicalTracks.g1 = [{ lat: 49.85, lng: -99.95, timestamp: t - 600000 }, { lat: 49.86, lng: -99.96, timestamp: t }];
           historicalStopEvents.g1 = [{ lat: 49.86, lng: -99.96, startTime: t - 300000, endTime: t, duration: 300 }];
           openDriverModal('g1');
-          openFullScreenHistoricalOverlay('g1');
         });
+        await rw.waitForFunction(() => !!driverModalMap && ecTool.where === 'modal'); // the driver window's map is made just after it opens
+        await rw.evaluate(() => openFullScreenHistoricalOverlay('g1'));
         assert.ok(await rw.evaluate(() => !!document.querySelector('#historicalOverlay .overlay-map #ecTools') && ecTool.where === 'track'), `${name}: tool bar on the Show Track map`);
         assert.ok(await rw.isVisible('#historicalOverlay #ecTools'), `${name}: tool bar shows on the Show Track map`);
         assert.ok(await rw.evaluate(() => { const b = document.getElementById('ecTools').getBoundingClientRect(); return b.right > innerWidth - 40 && b.top < 140; }), `${name}: tool bar in the top right corner`);
@@ -187,7 +188,18 @@ async function open(browser, { w, h, framed }) {
         await rw.click('#historicalOverlay .ec-tool[data-tool="measure"]');
         assert.strictEqual(await rw.getAttribute('#historicalOverlay .ec-tool[data-tool="measure"]', 'aria-pressed'), 'true', `${name}: Measure on, on the Show Track map`);
         assert.ok(await rw.isVisible('#historicalOverlay #ecToolHint'), `${name}: Measure box on the Show Track map`);
-        await rw.evaluate(() => { closeHistoricalOverlay(); closeDriverModal(); });
+        // closing it: the tool bar goes to the driver window's map (top right), whose route button shows only this driver's
+        // route; no Stop List, Clear Track or Show route button in the driver window any more (Justin, 2026-12-30)
+        await rw.evaluate(() => closeHistoricalOverlay());
+        assert.ok(await rw.evaluate(() => document.getElementById('driverMapBox').contains(document.getElementById('ecTools')) && ecTool.where === 'modal' && !ecTool.mode), `${name}: tool bar on the driver window map`);
+        assert.ok(await rw.isVisible('#driverMapBox #ecTools'), `${name}: tool bar shows on the driver window map`);
+        assert.strictEqual(await rw.locator('#historicalStopList, #ecRouteBtn, .driver-modal button[onclick="clearHistoricalTrack()"]').count(), 0, `${name}: no Stop List, Clear Track or Show route in the driver window`);
+        assert.strictEqual(await rw.getAttribute('#ecToolRoutes', 'aria-label'), 'Show route', `${name}: route button is this driver's Show route`);
+        await rw.click('#driverMapBox #ecToolRoutes');
+        await rw.waitForFunction(() => ecRoute.on || /route/i.test(document.getElementById('routePlanMsg').textContent));
+        assert.ok(await rw.evaluate(() => !ecRmap.on), `${name}: not every driver's routes`);
+        await rw.evaluate(() => ecRouteOff());
+        await rw.evaluate(() => closeDriverModal());
         assert.ok(await rw.evaluate(() => document.getElementById('mainMapWrapper').contains(document.getElementById('ecTools')) && ecTool.where === 'main' && !ecTool.mode), `${name}: tool bar back on the main map, Measure off`);
         assert.ok(await rw.isVisible('#ecTools'), `${name}: tool bar shows on the main map again`);
         assert.deepStrictEqual(errors, [], `${name}: no page errors`);
