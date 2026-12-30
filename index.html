@@ -7898,7 +7898,7 @@
                above the driver cards, so the map keeps the whole width and the cards keep their one row along the bottom.
                --ec-bottom-bar is the cards' height (set by the script); the cards sit 12px off the bottom. */
             html:not(.ec-dispatch-frame) body.ec-log-on #ecLog:not([hidden]) {
-                display: flex; align-items: flex-start; gap: 8px; position: absolute; left: 12px; top: 64px; bottom: calc(var(--ec-bottom-bar, 120px) + 22px); width: var(--ec-log-w); z-index: 26;
+                display: flex; align-items: flex-start; gap: 8px; position: absolute; left: 12px; top: 64px; bottom: calc(var(--ec-bottom-bar, 120px) + 22px); width: max-content; z-index: 26;
                 pointer-events: none; /* the gaps between the buttons are map: drags and taps there reach the map */
                 --ec-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
                 --lg-bg: #0d1424; --lg-bg2: #0b111f; --lg-line: rgba(255, 255, 255, 0.085); --lg-line2: rgba(255, 255, 255, 0.14);
@@ -8139,8 +8139,8 @@
         html body.light-mode #ecLog .ec-log-arrow:hover:not(:disabled), html body.light-mode #ecLog .ec-log-date:hover, html body.light-mode #ecLog .ec-log-x:hover { border-color: #d9a400 !important; background: #fff8e1 !important; }
         html body.light-mode #ecLog.is-past .ec-log-date { border-color: #e0b000 !important; background: #fffaeb !important; }
         html body.light-mode #ecLog .ec-log-link { background: none !important; border: 0 !important; }
-        html body.light-mode #ecLog .ec-log-p { background: #eef1f5 !important; border: 1px solid #e1e4ea !important; box-shadow: 0 2px 8px rgba(20, 30, 60, 0.10); }
-        html body.light-mode #ecLog .ec-log-p:hover { background: #f6f8fb !important; border-color: #cfd6e2 !important; }
+        html body.light-mode #ecLog .ec-log-p { background: #eef1f5 !important; border: 1px solid #000 !important; box-shadow: 0 2px 8px rgba(20, 30, 60, 0.10); }
+        html body.light-mode #ecLog .ec-log-p:hover { background: #f6f8fb !important; }
         html body.light-mode #ecLog .ec-log-p.is-sel { background: linear-gradient(90deg, #fff4cc, #fffbea) !important; border-color: #e0b000 !important; box-shadow: 0 4px 14px rgba(224, 176, 0, 0.28); }
         html body.light-mode #ecLog .ec-log-p.is-live .ec-log-av::after, html body.light-mode #ecLog .ec-log-dots i { border-color: #ffffff; }
         html body.light-mode #ecLog .ec-log-tile { box-shadow: 0 1px 2px rgba(15, 31, 58, 0.05); }
@@ -8180,29 +8180,36 @@
            The title + day picker + "7 of 9 worked" line is one box, then a small gap, then one button per person
            (name, then "2 vans · 7h 00m"; no initials, no colour dots), each with the map showing between them.
            Rounded 12px with a 1px border, like the driver cards along the bottom. The day panel is its own box beside them. */
-        #ecLog .ec-log-rail { background: none !important; border: 0 !important; gap: 6px; max-height: 100%; pointer-events: none; }
+        #ecLog .ec-log-rail { width: auto; max-width: 260px; align-items: flex-start; background: none !important; border: 0 !important; gap: 5px; max-height: 100%; pointer-events: none; }
         #ecLog .ec-log-head, #ecLog .ec-log-p, #ecLog .ec-log-div span, #ecLog .ec-log-note, #ecLog .ec-log-day { pointer-events: auto; }
-        #ecLog .ec-log-head { flex: none; border: 1px solid var(--lg-line2); border-radius: 12px; padding: 12px 12px 10px;
+        #ecLog .ec-log-head { flex: none; width: max-content; max-width: 100%; border: 1px solid #000; border-radius: 12px; padding: 10px 10px 8px;
             background: linear-gradient(180deg, #111c35, var(--lg-bg)); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38); }
-        #ecLog .ec-log-head .ec-log-daybar { margin-top: 11px; }
-        #ecLog .ec-log-head .ec-log-sub { margin-top: 9px; }
-        #ecLog .ec-log-list { flex: 0 1 auto; padding: 0 0 2px; gap: 5px; pointer-events: none; scrollbar-width: none; }
+        #ecLog .ec-log-head .ec-log-daybar { margin-top: 9px; grid-template-columns: 30px auto 30px; gap: 5px; }
+        #ecLog .ec-log-head .ec-log-arrow, #ecLog .ec-log-head .ec-log-date { height: 38px; }
+        #ecLog .ec-log-head .ec-log-date { min-width: 112px; padding: 0 10px; }
+        #ecLog .ec-log-head .ec-log-date span { font-size: 14px; }
+        #ecLog .ec-log-head .ec-log-sub { margin-top: 8px; font-size: 11px; white-space: nowrap; }
+        /* as wide as the longest name (all the same width), no wider */
+        #ecLog .ec-log-list { flex: 0 1 auto; align-self: flex-start; max-width: 100%; padding: 0 0 2px; gap: 4px; pointer-events: none; scrollbar-width: none; }
         #ecLog .ec-log-list::-webkit-scrollbar { display: none; }
-        #ecLog .ec-log-p { flex: none; display: block; padding: 9px 12px 9px; border-radius: 12px; border: 1px solid var(--lg-line2);
+        #ecLog .ec-log-p { flex: none; display: block; padding: 6px 11px 6px; border-radius: 10px; border: 1px solid #000;
             background: #0f1729; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32); }
-        #ecLog .ec-log-p:hover { background: #172238; border-color: rgba(247, 201, 72, 0.45); }
+        #ecLog .ec-log-p:hover { background: #172238; }
         #ecLog .ec-log-p.is-sel { background: linear-gradient(90deg, #3a3012, #161d30); border-color: rgba(247, 201, 72, 0.85); }
         #ecLog .ec-log-list.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent); }
-        #ecLog .ec-log-p .ec-log-pt { gap: 2px; }
+        #ecLog .ec-log-p .ec-log-pt { gap: 1px; }
+        #ecLog .ec-log-p .ec-log-pt b { font-size: 12.5px; line-height: 1.25; }
+        #ecLog .ec-log-p .ec-log-pt small { font-size: 10.5px; line-height: 1.25; }
+        #ecLog .ec-log-p.is-skel { width: 150px; }
         #ecLog .ec-log-p.is-skel { background: rgba(13, 20, 36, 0.85); }
         #ecLog .ec-log-p.is-skel .ec-log-pt b, #ecLog .ec-log-p.is-skel .ec-log-pt small { display: block; }
         #ecLog .ec-log-div { flex: none; margin: 5px 0 1px; }
         #ecLog .ec-log-div::after { display: none; }
-        #ecLog .ec-log-div span { padding: 4px 9px; border-radius: 8px; border: 1px solid var(--lg-line2); background: rgba(13, 20, 36, 0.88); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
-        #ecLog .ec-log-day { max-height: 100%; border: 1px solid var(--lg-line2) !important; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42) !important; }
+        #ecLog .ec-log-div span { padding: 3px 8px; border-radius: 8px; border: 1px solid #000; background: rgba(13, 20, 36, 0.88); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+        #ecLog .ec-log-day { max-height: 100%; border: 1px solid #000 !important; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42) !important; }
         #ecLog .ec-log-day .ec-log-dh { border-radius: 12px 12px 0 0; }
         html body.light-mode #ecLog .ec-log-head { background: linear-gradient(180deg, #ffffff, #f7f8fb) !important; box-shadow: 0 4px 14px rgba(20, 30, 60, 0.14); }
-        html body.light-mode #ecLog .ec-log-div span { background: rgba(255, 255, 255, 0.94) !important; border-color: #e1e4ea; box-shadow: 0 2px 6px rgba(20, 30, 60, 0.10); }
+        html body.light-mode #ecLog .ec-log-div span { background: rgba(255, 255, 255, 0.94) !important; border-color: #000; box-shadow: 0 2px 6px rgba(20, 30, 60, 0.10); }
         html body.light-mode #ecLog .ec-log-p.is-skel { background: #eef1f5 !important; }
         html body.light-mode #ecLog .ec-log-day { box-shadow: 0 10px 28px rgba(15, 31, 58, 0.18) !important; }
         @media (prefers-reduced-motion: reduce) {
@@ -19770,6 +19777,15 @@
             again();
             setTimeout(again, 340); // after the column's slide
         }
+        // The log is only as wide as its names now: things placed beside it (Fit buttons, place panel) read its real width
+        (function ecLogWatchWidth() {
+            const box = document.getElementById('ecLog');
+            if (!box || typeof ResizeObserver === 'undefined') return;
+            new ResizeObserver(() => {
+                const w = box.hidden ? 0 : Math.round(box.getBoundingClientRect().width);
+                if (w) document.body.style.setProperty('--ec-log-w', w + 'px'); else document.body.style.removeProperty('--ec-log-w');
+            }).observe(box);
+        })();
         function ecLogWidth() {
             try { // (the driver cards ask before this part of the script has run)
                 const box = document.getElementById('ecLog');
