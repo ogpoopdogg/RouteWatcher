@@ -55,9 +55,10 @@ const PARENT = `<!DOCTYPE html><html><body style="margin:0"><iframe id="rw" src=
 <script>window.got = []; addEventListener('message', (e) => { if (e.source === document.getElementById('rw').contentWindow) got.push(e.data); });
 window.hasSettings = () => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-has-settings' }, '*');</script></body></html>`;
 
-async function open(browser, { w, h, framed, data, history }) {
+async function open(browser, { w, h, framed, data, history, shift }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
+  if (shift) await page.clock.install({ time: Date.now() + shift }); // (the page's clock only; it keeps running)
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e && e.stack || e).slice(0, 400)));
   await page.addInitScript((d) => {
@@ -283,8 +284,15 @@ async function open(browser, { w, h, framed, data, history }) {
     // Everyone in the Time Clock, a day picker (today first), "2 vans · 3h 00m" under each name; tap a name = their day
     // (vans, a summary per van from its GPS track, its stops); tap a van = its track and stops on the map.
     {
-      const H = 3600000, inAt = now - 3 * H;
+      // Between midnight and 4 AM in Brandon (UTC-5 all year) "3 hours ago" is yesterday, and a shift belongs to the day
+      // it started: the test browser's clock is moved to after 5 AM then (time still runs), and the data with it.
+      const H = 3600000, bHour = new Date(Date.now() - 5 * H).getUTCHours(), SHIFT = bHour < 4 ? (5 - bHour) * H : 0;
+      const now = Date.now() + SHIFT, inAt = now - 3 * H;
       const data = JSON.parse(JSON.stringify(DATA));
+      if (SHIFT) {
+        Object.values(data.developer.dispatch_dashboard.drivers).forEach((d) => { d.lastLocation.updatedAt += SHIFT; });
+        Object.values(data.requests).forEach((r) => { r.created_at += SHIFT; });
+      }
       data.timeclock = {
         employees: { 'kevyn@ec,com': { name: 'Kevyn Laurent', email: 'kevyn@ec.com' }, 'matt@ec,com': { name: 'Matt Ross', email: 'matt@ec.com' } },
         shifts: { 'kevyn@ec,com': { s1: { in: inAt, vehicleId: 'g2', vans: { a: { at: inAt, vehicleId: 'g1', how: 'pick' }, b: { at: now - H, vehicleId: 'g2', how: 'pick' } } } } },
@@ -293,7 +301,7 @@ async function open(browser, { w, h, framed, data, history }) {
       // a track that drives, stops 6 minutes (yellow), and drives on: one point every 30 s
       const history = { calls: [], points: (from, to) => {
         const pts = [];
-        for (let t = from, i = 0; t <= Math.min(to, Math.floor(Date.now() / 1000)); t += 30, i++) {
+        for (let t = from, i = 0; t <= Math.min(to, Math.floor((Date.now() + SHIFT) / 1000)); t += 30, i++) {
           const still = i >= 20 && i < 32;
           const k = still ? 20 : i < 20 ? i : i - 12;
           pts.push({ lat: 49.84 + k * 0.001, lng: -99.95, dateunix: t, speed: still ? 0 : 48 });
@@ -302,7 +310,7 @@ async function open(browser, { w, h, framed, data, history }) {
       } };
       for (const [label, w, h, framed] of [['computer', 1400, 800, false], ['computer, inside Dispatch', 1400, 800, true], ['phone', 390, 800, false]]) {
         const name = `Driver Log, ${label}`;
-        const { ctx, page, rw, errors } = await open(browser, { w, h, framed, data, history });
+        const { ctx, page, rw, errors } = await open(browser, { w, h, framed, data, history, shift: SHIFT });
         if (label !== 'computer') {
           await rw.waitForTimeout(800);
           assert.ok(!(await rw.isVisible('#ecLog')), `${name}: not shown`);
@@ -592,6 +600,68 @@ async function open(browser, { w, h, framed, data, history }) {
       }
       // someone who isn't Justin, Desirae, Celeste or Gil never sees it (they can't sign in either, but the column checks too)
       assert.ok(PAGE.includes("const EC_LOG_EMAILS = ['justin@ec.com', 'desirae@ec.com', 'celeste@ec.com', 'gil@ec.com'];"), 'Driver Log: only the four admins');
+    }
+    // The day's planned route on "Whole day on the map" (Justin, 2026-12-31): the Route Planner save made the night before
+    // the driver's punch in (plus daytime edits that keep one of its stops), drawn like the tool bar's Show Routes.
+    // Past days only, so the check doesn't depend on the time of day.
+    {
+      const data = JSON.parse(JSON.stringify(DATA));
+      data.timeclock = { employees: { 'kevyn@ec,com': { name: 'Kevyn Laurent', email: 'kevyn@ec.com' }, 'matt@ec,com': { name: 'Matt Ross', email: 'matt@ec.com' } }, shifts: {}, open: {}, vehicle_claims: {} };
+      const history = { calls: [], points: (from, to) => { const pts = []; for (let t = from, i = 0; t <= to && i < 40; t += 30, i++) pts.push({ lat: 49.84 + i * 0.001, lng: -99.95, dateunix: t, speed: 40 }); return pts; } };
+      const name = 'Driver Log, planned route';
+      const { ctx, rw, errors } = await open(browser, { w: 1400, h: 800, data, history });
+      await rw.waitForFunction(() => ecLog.on);
+      await rw.evaluate(() => ecLogSetCollapsed(false, false));
+      const days = await rw.evaluate(() => {
+        const H = 3600000, D = ecDayBounds(ecLogToday() - 3 * 86400000 + 12 * H).start, D3 = ecDayBounds(D - 12 * H).start;
+        const stop = (n, lat) => ({ name: 'Customer ' + n, lat: lat, lng: -99.95, city: 'Brandon' });
+        const save = (t, ids, extra) => ({ timestamp: t, stops: Object.fromEntries(ids.map((id, i) => [id, stop(id, 49.85 + i * 0.01)])), order: ids, ...extra });
+        __fakeDb.put('timeclock/shifts/kevyn@ec,com', {
+          p1: { in: D + 8 * H, out: D + 16 * H, vehicleId: 'g1', vans: { a: { at: D + 8 * H, vehicleId: 'g1', how: 'pick' } } },
+          p3: { in: D3 + 8 * H, out: D3 + 16 * H, vehicleId: 'g1', vans: { a: { at: D3 + 8 * H, vehicleId: 'g1', how: 'pick' } } } });
+        __fakeDb.put('timeclock/shifts/matt@ec,com', { m1: { in: D + 9 * H, out: D + 15 * H, vehicleId: 'g2', vans: { a: { at: D + 9 * H, vehicleId: 'g2', how: 'pick' } } } });
+        __fakeDb.put('developer/route_planner/route_history/kevyn', {
+          [D3 - 50 * H]: save(D3 - 50 * H, ['o1']),              // an old route: D3 had none made for it
+          [D - 2 * H]: save(D - 2 * H, ['a1', 'a2', 'a3']),       // 10 PM the night before
+          [D + 11 * H]: save(D + 11 * H, ['a1', 'a2', 'a4', 'a5']), // edited during the day (keeps a1, a2)
+          [D + 14 * H]: save(D + 14 * H, ['t1', 't2']),           // tomorrow's route, made before punch out: not this day's
+          [D + 21 * H]: save(D + 21 * H, ['n1'])                  // after punch out
+        });
+        return { D: D, D3: D3 };
+      });
+      const openDay = async (day, ek) => {
+        await rw.evaluate((d) => ecLogSetDay(d), day);
+        await rw.waitForFunction(([d, e]) => ecLog.day === d && !document.getElementById('ecLog').classList.contains('is-loading') && ecLog.byEk[e] && ecLog.byEk[e].shifts.length > 0, [day, ek]);
+        await rw.evaluate((e) => ecLogOpen(e, 'p', true), ek);
+        await rw.waitForSelector('#ecLogDay [data-act="all"]');
+      };
+      // Kevyn, 3 days ago: the night-before save, edited during the day
+      await openDay(days.D, 'kevyn@ec,com');
+      await rw.click('#ecLogDay [data-act="all"]');
+      await rw.waitForSelector('#ecLogPlan:not([hidden]):has-text("Planned route")');
+      assert.match(await rw.textContent('#ecLogPlan'), /Planned route · 4 stops · saved .*edited during the day/, `${name}: the day's route, edited during the day`);
+      const pins = await rw.evaluate(() => ecLog.layers.plan.map(m => { const o = m.__args[0]; return { t: o.label.text, c: o.icon.fillColor, cls: /ec-rt-label/.test(o.label.className) }; }));
+      assert.deepStrictEqual(pins.map(p => p.t), ['1. Customer a1', '2. Customer a2', '3. Customer a4', '4. Customer a5'], `${name}: its stops, numbered`);
+      assert.ok(pins.every(p => p.c === '#e8590c' && p.cls), `${name}: Show Routes look, in the colour of the van driven`);
+      await rw.click('#ecLogDay [data-act="clear"]');
+      assert.ok(await rw.evaluate(() => ecLog.layers.plan.length === 0 && document.getElementById('ecLogPlan').hidden), `${name}: Clear map takes the route off`);
+      // a day with no route made for it: says so, draws nothing until "Show it anyway"
+      await openDay(days.D3, 'kevyn@ec,com');
+      await rw.click('#ecLogDay [data-act="all"]');
+      await rw.waitForSelector('#ecLogPlan.warn');
+      assert.match(await rw.textContent('#ecLogPlan'), /No route made for this day/, `${name}: an older route isn't passed off as the day's`);
+      assert.strictEqual(await rw.evaluate(() => ecLog.layers.plan.length), 0, `${name}: nothing drawn for it`);
+      await rw.click('#ecLogPlan [data-act="planshow"]');
+      await rw.waitForFunction(() => ecLog.layers.plan.length === 1);
+      assert.match(await rw.textContent('#ecLogPlan'), /not made the night before/, `${name}: shown anyway, marked`);
+      // no route at all in Route Planner
+      await openDay(days.D, 'matt@ec,com');
+      await rw.click('#ecLogDay [data-act="all"]');
+      await rw.waitForSelector('#ecLogPlan.none');
+      assert.match(await rw.textContent('#ecLogPlan'), /No route saved in Route Planner for Matt/, `${name}: says when there's no route`);
+      assert.deepStrictEqual(errors, [], `${name}: no page errors`);
+      console.log(`  ok: ${name}`);
+      await ctx.close();
     }
   } finally {
     await browser.close();
