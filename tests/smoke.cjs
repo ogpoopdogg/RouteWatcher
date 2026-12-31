@@ -390,6 +390,12 @@ async function open(browser, { w, h, framed, data, history }) {
           && !/12 Min/.test(decodeURIComponent(getDriverIcon('Van 2', '#fff', null, 'online', null, 'g2').url))), `${name}: ETA under the van on the main map only`);
         await rw.evaluate(() => { const all = ecEtaLoad(); delete all.g2; ecEtaSave(all); ecEtaSyncLabels(); });
         assert.ok(await rw.evaluate(() => driverMarkers.g2._etaKey === '' && !document.querySelector('.ec-badge-eta')), `${name}: ETA goes away`);
+        // the ETA shows 2 minutes from when it was asked, never stretched (by Follow or another tab; Justin, 2026-12-30)
+        assert.ok(await rw.evaluate(() => { const all = ecEtaLoad(); all.g2 = { text: '5 Min - 2 KM', asked: Date.now() - 125000, at: Date.now() }; ecEtaSave(all);
+          const left = ecEtaSweep(); return EC_ETA_DISPLAY_MS === 120000 && left === 0 && !ecEtaLoad().g2 && !document.querySelector('.ec-badge-eta'); }), `${name}: ETA gone 2 minutes after it was asked`);
+        // a "mousemove" where the mouse didn't move doesn't keep the app from sleeping
+        assert.ok(await rw.evaluate(() => { const ev = () => new MouseEvent('mousemove', { screenX: 7, screenY: 7 }); document.dispatchEvent(ev());
+          ecLastInteractionAt = Date.now() - 60000; document.dispatchEvent(ev()); const still = Date.now() - ecLastInteractionAt >= 59000; ecLastInteractionAt = Date.now(); return still; }), `${name}: a still mouse doesn't stop the sleep`);
         // a van given outside the shift's van history still shows on the driver's and the van's buttons (today):
         // by its RouteWatcher nickname, or by the Time Clock's claim (Justin, 2026-12-31: "regardless of how it was picked")
         const extra = await rw.evaluate(() => {
@@ -484,6 +490,23 @@ async function open(browser, { w, h, framed, data, history }) {
         assert.ok(await rw.evaluate(() => !ecLogMapTap() && !ecLog.collapsed && ecLog.sel === 'g2'), `${name}: map click keeps an open day`);
         await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
         assert.ok(await rw.evaluate(() => ecLog.sel === null && !ecLog.collapsed && ecLogMapTap() && ecLog.collapsed), `${name}: map click folds the log`);
+        // the gaps between the log's buttons (and between its two columns) aren't map: scrolling there never zooms the map
+        await rw.evaluate(() => ecLogSetCollapsed(false, false));
+        await rw.waitForTimeout(700);
+        assert.ok(await rw.evaluate(() => { const [p, v] = document.querySelectorAll('#ecLog .ec-log-cols .ec-log-list'); const a = v.children[0].getBoundingClientRect(), b = v.children[1].getBoundingClientRect(), pa = p.children[0].getBoundingClientRect();
+          const at = (x, y) => { const el = document.elementFromPoint(x, y); return !!el && !!el.closest('#ecLog'); };
+          return b.top > a.bottom && at(b.left + 20, (a.bottom + b.top) / 2) && at((pa.right + a.left) / 2, a.top + 10); }), `${name}: gaps between the log's buttons aren't map`);
+        // a GPS history call that failed isn't asked again straight away (it used to be, over and over)
+        let failed = 0;
+        const failing = (r) => { failed++; r.fulfill({ status: 500, body: '' }); };
+        await page.route(/cloudfunctions\.net\/pajApi\?action=history/, failing);
+        await rw.evaluate(() => { ecLog.tracks = {}; });
+        await rw.click('#ecLogVans .ec-log-v[data-van="g1"]');
+        await rw.waitForTimeout(1500);
+        await page.unroute(/cloudfunctions\.net\/pajApi\?action=history/, failing);
+        assert.ok(failed >= 1 && failed <= 4, `${name}: a failed GPS history isn't asked for again and again (${failed} calls)`);
+        assert.ok(await rw.isVisible('#ecLogDay [data-act="retrack"]'), `${name}: "Try again" shows instead`);
+        await rw.evaluate(() => ecLogClose());
         assert.deepStrictEqual(errors, [], `${name}: no page errors`);
         console.log(`  ok: ${name}`);
         await ctx.close();
