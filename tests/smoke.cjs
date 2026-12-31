@@ -383,7 +383,7 @@ async function open(browser, { w, h, framed, data, history }) {
         assert.ok(await rw.evaluate(() => !document.querySelector('.ec-eta-menu') && ecTc.driverId === null), `${name}: hold menu closes`);
         // the ETA: twice as big above the button, and under the van's icon on the map until it runs out (Justin, 2026-12-31)
         await rw.evaluate(() => { const all = ecEtaLoad(); all.g2 = { text: '12 Min - 6.4 KM', at: Date.now() }; ecEtaSave(all); ecEtaSyncLabels(); });
-        assert.strictEqual(await rw.$eval('#driverBadges .driver-badge[data-driver-id="g2"] .ec-badge-eta', (e) => getComputedStyle(e).fontSize), '26px', `${name}: big ETA above the button`);
+        assert.ok(await rw.evaluate(() => !document.querySelector('#driverBadges .ec-badge-eta')), `${name}: no ETA above the button (only under the van)`);
         assert.ok(await rw.evaluate(() => driverMarkers.g2._etaKey === 'e:12 Min - 6.4 KM' && /font-size="26"[^>]*>12 Min - 6\.4 KM</.test(decodeURIComponent(getDriverIcon('Van 2', '#fff', null, 'online', null, 'g2', true).url))
           && !/12 Min/.test(decodeURIComponent(getDriverIcon('Van 2', '#fff', null, 'online', null, 'g2').url))), `${name}: ETA under the van on the main map only`);
         await rw.evaluate(() => { const all = ecEtaLoad(); delete all.g2; ecEtaSave(all); ecEtaSyncLabels(); });
@@ -407,6 +407,53 @@ async function open(browser, { w, h, framed, data, history }) {
         });
         assert.deepStrictEqual(extra.byNick, { vans: 1, gps: 'g1', src: 'nick', live: true, fromOk: true, vanDrivers: 2 }, `${name}: van given by nickname counts for the driver and the van`);
         assert.deepStrictEqual(extra.claim, { gps: 'g1', src: 'claim', fromOk: true }, `${name}: van held by a Time Clock claim counts`);
+        // "No vehicle" set by an admin after the punch out doesn't erase the van that was picked (Justin's van 10, 2026-12-30)
+        assert.ok(await rw.evaluate(() => { const h = 3600000, t0 = ecLogToday() + 7 * h;
+          const sh = { in: t0, out: t0 + 6 * h, vehicleId: null, vans: { a: { at: t0, vehicleId: 'g1', how: 'pick' }, b: { at: t0 + 7 * h, how: 'admin' } } };
+          const sp = ecWhoShiftSpans(sh, 'g1', t0 + 10 * h);
+          const fixed = ecWhoShiftSpans(Object.assign({}, sh, { vans: Object.assign({}, sh.vans, { c: { at: t0 + 8 * h, how: 'admin', vehicleId: 'g2' } }) }), 'g2', t0 + 10 * h);
+          const pd = ecLogPersonDay('matt@ec,com', [sh], ecLogDayOf(ecLogToday()));
+          return sp.length === 1 && sp[0].from === t0 && sp[0].to === t0 + 6 * h && fixed.length === 1 && fixed[0].to === t0 + 6 * h && pd.vans === 1 && pd.spans[0].cleared === t0 + 7 * h; }), `${name}: van picked still shows after "No vehicle" set after punch out`);
+        // a driver with no van saved at all: the van is found from the GPS by itself (nothing to tap)
+        const match = await rw.evaluate(() => {
+          const now = ecServerNow(), day = ecLogDayOf(ecLogToday()), m = 60000;
+          const rows = (ecLog.data || []).concat([{ ek: 'matt@ec,com', shift: { id: 'm1', in: now - 120 * m } }]);
+          const byEk = {}; ecLog.people.forEach(p => { byEk[p.ek] = ecLogPersonDay(p.ek, rows.filter(r => r.ek === p.ek).map(r => r.shift), day); });
+          const key = id => ecLogTrackKey({ gpsId: id, from: day.start, to: now, live: true });
+          const saved = Object.assign({}, ecLog.tracks);
+          const moving = []; for (let i = 0; i <= 10; i++) moving.push({ lat: 49.8 + i * 0.005, lng: -99.95, timestamp: now - 50 * m + i * 4 * m, speed: 40 });
+          ecLog.tracks[key('g1')] = { raw: moving, stops: [], at: now };
+          ecLog.tracks[key('g2')] = { raw: [{ lat: 49.8, lng: -99.9, timestamp: now - 60 * m }, { lat: 49.8, lng: -99.9, timestamp: now - m }], stops: [], at: now };
+          ecLogAddGpsMatches(byEk, day);
+          const sp = byEk['matt@ec,com'].spans[0] || {};
+          ecLog.tracks = saved;
+          return { gps: sp.gpsId, src: sp.src, live: sp.live, km: Math.round(sp.km), vans: byEk['matt@ec,com'].vans };
+        });
+        assert.deepStrictEqual(match, { gps: 'g1', src: 'gps', live: true, km: 6, vans: 1 }, `${name}: van found from the GPS for a driver with none saved`);
+        // punch in with no van: the van nicknamed for them goes into the Time Clock by itself (3 minutes later)
+        const auto = await rw.evaluate(async () => {
+          const now = ecServerNow(), base = 'timeclock/shifts/matt@ec,com/m2';
+          __fakeDb.put(base, { in: now - 4 * 60000 }); __fakeDb.put('timeclock/open/matt@ec,com', 'm2');
+          const nick = driverNicknames.g1, NP = 'developer/dispatch_dashboard/driver_nicknames/g1'; __fakeDb.put(NP, 'Matt'); driverNicknames.g1 = 'Matt';
+          const claim = __fakeDb.get('timeclock/vehicle_claims/g1'); __fakeDb.put('timeclock/vehicle_claims/g1', null); delete ecInUse.claims.g1;
+          ecInUse.readable = true;
+          await ecAutoPickRun();
+          const sh = __fakeDb.get(base);
+          const again = JSON.stringify(sh.vans); ecAutoPick.tried = {}; await ecAutoPickRun(); // a second page: nothing more
+          const out = { vehicleId: sh.vehicleId, how: Object.values(sh.vans || {}).map(v => v.how + ':' + v.vehicleId).join(','), claim: (__fakeDb.get('timeclock/vehicle_claims/g1') || {}).shiftId, once: JSON.stringify(__fakeDb.get(base).vans) === again };
+          driverNicknames.g1 = nick; __fakeDb.put(NP, nick); __fakeDb.put('timeclock/vehicle_claims/g1', claim); __fakeDb.put(base, null); __fakeDb.put('timeclock/open/matt@ec,com', null);
+          return out;
+        });
+        assert.deepStrictEqual(auto, { vehicleId: 'g1', how: 'admin:g1', claim: 'm2', once: true }, `${name}: nicknamed van saved in the Time Clock at punch in`);
+        // a stale Who's driving list never writes "No vehicle" onto a shift that has punched out
+        const stale = await rw.evaluate(async () => {
+          const base = 'timeclock/shifts/matt@ec,com/m3', now = ecServerNow();
+          __fakeDb.put(base, { in: now - 3600000, out: now - 60000, vehicleId: 'g1', vans: { a: { at: now - 3600000, vehicleId: 'g1', how: 'pick' } } });
+          await ecTcTakeOff('g1', { ek: 'matt@ec,com', shift: { id: 'm3', in: now - 3600000, vehicleId: 'g1' } }, {});
+          const sh = __fakeDb.get(base); __fakeDb.put(base, null);
+          return sh.vehicleId === 'g1' && Object.keys(sh.vans).length === 1;
+        });
+        assert.ok(stale, `${name}: no "No vehicle" written after a punch out`);
         // while following a van, its ETA keeps up with each GPS point, measured along the road (no new Google call)
         // and only asks Google again when the van leaves that road, at most once every 5 minutes (Justin, 2026-12-31)
         const live = await rw.evaluate(() => {
