@@ -381,6 +381,19 @@ async function open(browser, { w, h, framed, data, history }) {
         assert.ok(await rw.evaluate((top) => { const m = document.querySelector('.ec-eta-menu').getBoundingClientRect(); return m.bottom <= top && /ETA to/i.test(document.querySelector('.ec-eta-menu').textContent); }, bb.top), `${name}: hold menu above the button, with ETA to`);
         await page.keyboard.press('Escape');
         assert.ok(await rw.evaluate(() => !document.querySelector('.ec-eta-menu') && ecTc.driverId === null), `${name}: hold menu closes`);
+        // the ETA: twice as big above the button, and under the van's icon on the map until it runs out (Justin, 2026-12-31)
+        await rw.evaluate(() => { const all = ecEtaLoad(); all.g2 = { text: '12 Min - 6.4 KM', at: Date.now() }; ecEtaSave(all); ecEtaSyncLabels(); });
+        assert.strictEqual(await rw.$eval('#driverBadges .driver-badge[data-driver-id="g2"] .ec-badge-eta', (e) => getComputedStyle(e).fontSize), '26px', `${name}: big ETA above the button`);
+        assert.ok(await rw.evaluate(() => driverMarkers.g2._etaKey === 'e:12 Min - 6.4 KM' && /font-size="26"[^>]*>12 Min - 6\.4 KM</.test(decodeURIComponent(getDriverIcon('Van 2', '#fff', null, 'online', null, 'g2', true).url))
+          && !/12 Min/.test(decodeURIComponent(getDriverIcon('Van 2', '#fff', null, 'online', null, 'g2').url))), `${name}: ETA under the van on the main map only`);
+        await rw.evaluate(() => { const all = ecEtaLoad(); delete all.g2; ecEtaSave(all); ecEtaSyncLabels(); });
+        assert.ok(await rw.evaluate(() => driverMarkers.g2._etaKey === '' && !document.querySelector('.ec-badge-eta')), `${name}: ETA goes away`);
+        // a map click folds the log only when no driver or van day is open in it (Justin, 2026-12-31)
+        await rw.evaluate(() => { if (ecLog.collapsed) ecLogSetCollapsed(false, false); });
+        await rw.click('#ecLogVans .ec-log-v[data-van="g2"]');
+        assert.ok(await rw.evaluate(() => !ecLogMapTap() && !ecLog.collapsed && ecLog.sel === 'g2'), `${name}: map click keeps an open day`);
+        await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+        assert.ok(await rw.evaluate(() => ecLog.sel === null && !ecLog.collapsed && ecLogMapTap() && ecLog.collapsed), `${name}: map click folds the log`);
         assert.deepStrictEqual(errors, [], `${name}: no page errors`);
         console.log(`  ok: ${name}`);
         await ctx.close();

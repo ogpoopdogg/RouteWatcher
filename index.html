@@ -8301,8 +8301,8 @@
             html:not(.ec-dispatch-frame) #mapDriverControl { display: none !important; }
             html:not(.ec-dispatch-frame) #driverBadges .driver-badge.ec-eta-holding::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(247, 201, 72, 0.22);
                 transform-origin: left center; transform: scaleX(0); animation: ecEtaHoldFill 0.38s linear 0.12s forwards; pointer-events: none; }
-            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 3; max-width: calc(100% + 40px);
-                padding: 3px 9px; border-radius: 7px; border: 1px solid #000; background: #ffc928; color: #1a1300 !important; font: 800 13px/1.25 'Inter', system-ui, sans-serif;
+            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; max-width: calc(100% + 120px);
+                padding: 5px 14px; border-radius: 10px; border: 1.5px solid #000; background: #ffc928; color: #1a1300 !important; font: 800 26px/1.2 'Inter', system-ui, sans-serif;
                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 10px rgba(255, 201, 40, 0.5), 0 3px 10px rgba(0, 0, 0, 0.35); pointer-events: none;
                 font-variant-numeric: tabular-nums; animation: ecLogIn .3s var(--ec-ease-out, ease-out) both; }
             html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: #000; }
@@ -14839,7 +14839,7 @@
                 // colour + blue P and no ring, not in use = full colour, no ring (no longer faded, 2026-11)
                 const use = ecUseStateFor(id, drv).use;
                 const speed = use === 'online' ? ecLiveSpeed(drv) : null; // tag under a moving van
-                const iconKey = displayName + '|' + color + '|' + ecMarkerTextColor() + '|' + ecHeadingKey(drv.heading) + '|' + use + '|' + speed + '|' + ecIconKeyPart(id, use, speed);
+                const iconKey = displayName + '|' + color + '|' + ecMarkerTextColor() + '|' + ecHeadingKey(drv.heading) + '|' + use + '|' + speed + '|' + ecIconKeyPart(id, use, speed) + '|' + ecEtaMapKey(id);
 
                 let marker = driverMarkers[id];
                 let glideFrom = null; // where the van is drawn now, when it has to glide to a new fix
@@ -14852,19 +14852,19 @@
                         if (!glideFrom) marker.setPosition(pos);
                     }
                     if (marker._iconKey !== iconKey) {
-                        marker.setIcon(getDriverIcon(displayName, color, drv.heading, use, speed, id));
-                        marker.setZIndex(EC_MARKER_Z[use]);
-                        marker._iconKey = iconKey;
+                        marker.setIcon(getDriverIcon(displayName, color, drv.heading, use, speed, id, true));
+                        marker.setZIndex(EC_MARKER_Z[use] + (ecEtaMapKey(id) ? 40 : 0)); // a van with an ETA tag on top
+                        marker._iconKey = iconKey; marker._etaKey = ecEtaMapKey(id);
                     }
                     if (marker.getMap() !== map) marker.setMap(map);
                 } else {
                     marker = new google.maps.Marker({
                         position: pos,
                         map: map,
-                        zIndex: EC_MARKER_Z[use], // vans being driven are drawn over parked and unused ones
-                        icon: getDriverIcon(displayName, color, drv.heading, use, speed, id)
+                        zIndex: EC_MARKER_Z[use] + (ecEtaMapKey(id) ? 40 : 0), // vans being driven are drawn over parked and unused ones
+                        icon: getDriverIcon(displayName, color, drv.heading, use, speed, id, true)
                     });
-                    marker._iconKey = iconKey;
+                    marker._iconKey = iconKey; marker._etaKey = ecEtaMapKey(id);
                     marker._target = pos;
                     marker.addListener('click', function() {
                         if (ecToolVanTap(id)) return; // a map tool is on (Follow / Measure / Nearest van)
@@ -16485,7 +16485,7 @@
         }
         // use: 'online' (default look), 'parked' (blue P on the van) or 'idle' (not in use: same normal look, no P)
         // speed: km/h to show in a tag under the van (only for a moving Online van), or null
-        function getDriverIcon(name, color, heading = null, use = 'online', speed = null, driverId = null) {
+        function getDriverIcon(name, color, heading = null, use = 'online', speed = null, driverId = null, withEta = false) {
             const rawName = String(name == null ? '' : name);
             const speedText = (use === 'online' && speed !== null && speed !== undefined) ? Math.round(Number(speed)) + ' km/h' : '';
             const speedW = speedText ? speedText.length * 7 + 12 : 0;
@@ -16499,10 +16499,15 @@
             const pack = look.pack;
             const scale = look.scale;
             const R = Math.max(21, pack.r, look.lines ? pack.len + 14 : 0, look.flames ? pack.len + 24 : 0) * scale; // room the icon needs at any angle
-            const width = Math.max(50, Math.ceil(2 * R + (look.zzz ? 36 : 8)), speedW + 4, Math.min(220, rawName.length * 7 + 16)); // wide enough that long names (and the speed tag) are not clipped
-            const half = width / 2;
+            const width0 = Math.max(50, Math.ceil(2 * R + (look.zzz ? 36 : 8)), speedW + 4, Math.min(220, rawName.length * 7 + 16)); // wide enough that long names (and the speed tag) are not clipped
             const cy = Math.round(24 + R); // the van's centre (= the GPS spot); room for the icon at any angle below the name (45 for the normal van)
-            const height = Math.round(cy + R + (speedText ? 22 : 0)); // room for the speed tag under the van
+            // computers: the van's ETA in a big gold tag under the icon, for as long as the ETA lasts (Justin, 2026-12-30)
+            const eta = withEta ? ecEtaMapTag(driverId) : null;
+            const etaW = eta ? Math.ceil(ecEtaTextPx(eta.text, '800 26px Inter, Segoe UI, Arial, sans-serif')) + 28 : 0;
+            const width = Math.max(width0, etaW + 4);
+            const half = width / 2;
+            const etaTop = Math.round(cy + R + (speedText ? 22 : 0) + 6);
+            const height = Math.round(cy + R + (speedText ? 22 : 0) + (eta ? 6 + 38 + 2 : 0)); // room for the speed tag (and ETA) under the van
             // Point the icon the way the van is going (vans spin; side-on pictures tilt and mirror, never upside down)
             const fr = ecIconFrame(pack.face, ecHeadingKey(heading), driverId, scale);
             const behind = (draw) => fr.linesTf ? `<g transform="${fr.linesTf}">${draw(fr.side)}</g>` : draw(fr.side);
@@ -16512,17 +16517,21 @@
             const speedTag = !speedText ? '' :
                 `<g transform="translate(${half} ${Math.round(cy + R + 9)})"><rect x="${-speedW / 2}" y="-9" width="${speedW}" height="18" rx="9" fill="${fast ? '#dc2626' : (isLight ? '#111827' : '#ffffff')}"/>` +
                 `<text x="0" y="4.2" text-anchor="middle" fill="${fast || isLight ? '#ffffff' : '#0b0d14'}" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="800">${speedText}</text></g>`;
+            const safeEta = eta ? eta.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+            const etaTag = !eta ? '' :
+                `<g transform="translate(${half} ${etaTop})"><rect x="${-etaW / 2}" y="1" width="${etaW}" height="38" rx="10" fill="${eta.pending ? (isLight ? '#ffffff' : '#0d1424') : '#ffc928'}" stroke="#000000" stroke-width="1.5"/>` +
+                `<text x="0" y="29" text-anchor="middle" fill="${eta.pending ? (isLight ? '#5f6b80' : '#c4cfe2') : '#1a1300'}" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="26" font-weight="800">${safeEta}</text></g>`;
             const parkedBadge = use !== 'parked' ? '' :
                 `<g transform="translate(${half + Math.round(11 * scale)} ${cy - Math.round(13 * scale)})"><rect x="-7" y="-7" width="14" height="14" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.2"/>` +
                 `<text x="0" y="3.6" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold">P</text></g>`;
             const svg =
                 `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
                 `<g>` +
-                `<rect x="1" y="1" width="${width - 2}" height="19" rx="9.5" fill="${pillFill}" stroke="${safeColor}" stroke-width="1.5"/>` +
+                `<rect x="${half - width0 / 2 + 1}" y="1" width="${width0 - 2}" height="19" rx="9.5" fill="${pillFill}" stroke="${safeColor}" stroke-width="1.5"/>` +
                 `<text x="${half}" y="14.5" text-anchor="middle" fill="${textColor}" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold">${safeName}</text>` +
                 `<g transform="translate(${half} ${cy}) ${fr.tf}">` +
                 linesSvg + (fr.inner ? `<g transform="${fr.inner}">${pack.svg(safeColor, isLight)}</g>` : pack.svg(safeColor, isLight)) + `</g>` +
-                `</g>` + parkedBadge + (look.zzz ? ecZzzSvg(Math.round(half - R - 14), cy + 4) : '') + speedTag +
+                `</g>` + parkedBadge + (look.zzz ? ecZzzSvg(Math.round(half - R - 14), cy + 4) : '') + speedTag + etaTag +
                 `</svg>`;
             return {
                 url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg),
@@ -16902,7 +16911,30 @@
             return (km < 10 ? (Math.round(km * 10) / 10) : Math.round(km)) + ' KM';
         }
 
+        // The ETA under a van's icon on the main map (computers only; phones keep their top name tag)
+        function ecEtaMapTag(driverId) {
+            if (driverId == null || typeof ecOneMapDesk !== 'function' || !ecOneMapDesk()) return null;
+            const id = String(driverId);
+            const pending = ecEtaPending[id] || '';
+            if (pending) return { text: pending, pending: true };
+            const entry = ecEtaLoad()[id];
+            return ecEtaIsActive(entry) && entry.text ? { text: String(entry.text), pending: false } : null;
+        }
+        function ecEtaMapKey(driverId) { const t = ecEtaMapTag(driverId); return t ? (t.pending ? 'p:' : 'e:') + t.text : ''; }
+        let ecTextCanvas = null;
+        function ecEtaTextPx(text, font) {
+            try {
+                ecTextCanvas = ecTextCanvas || document.createElement('canvas');
+                const c = ecTextCanvas.getContext('2d');
+                c.font = font;
+                return Math.max(c.measureText(text).width, String(text).length * 15);
+            } catch (e) { return String(text).length * 16; }
+        }
         function ecEtaSyncLabels() {
+            if (typeof updateMapMarkers === 'function' && typeof driverMarkers === 'object' && driverMarkers &&
+                Object.keys(driverMarkers).some(id => driverMarkers[id] && driverMarkers[id]._etaKey !== ecEtaMapKey(id))) {
+                try { updateMapMarkers(); } catch (e) { console.warn('ETA marker update failed', e); }
+            }
             const container = document.getElementById('mapDriverControl');
             if (!container) return;
             const all = ecEtaLoad();
@@ -17999,6 +18031,7 @@
                 clearInterval(hook);
                 map.addListener('click', ev => {
                     if (!ev || ecPoints.adding || ecPoints.edit || ecToolBusy()) return;
+                    ecLogMapTap(); // computers: an open log with no day open folds itself (Justin, 2026-12-30)
                     // a tap on empty map (no shop / place icon) just closes the panel
                     if (!ev.placeId) { if (ecPlace.open) ecPlaceDismiss(); return; }
                     ev.stop(); // no Google bubble
@@ -20709,6 +20742,13 @@
                 ecLogListFade();
                 ecLogLayoutChanged();
             }
+        }
+        // A click on the map folds the Driver/Vehicle Log, but only while no driver or van day is open in it:
+        // with a day open, the person closes it with its close button (Justin, 2026-12-30)
+        function ecLogMapTap() {
+            if (!ecLog.on || ecLog.collapsed || ecLog.sel !== null || !EC_LOG_MQ.matches) return false;
+            ecLogSetCollapsed(true, true);
+            return true;
         }
         function ecLogListFade() {
             document.querySelectorAll('#ecLogCols .ec-log-list').forEach(list => list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 2));
