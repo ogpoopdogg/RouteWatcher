@@ -372,6 +372,25 @@ async function open(browser, { w, h, framed, data, history }) {
         assert.match(await rw.textContent('#ecLogWhoSelect'), /Kevyn Laurent \(driving it now\)/, `${name}: Who's driving in the van's day`);
         await rw.click('#ecLogDay .ec-log-card[data-i="g"] .ec-log-ch');
         assert.ok(await rw.evaluate(() => ecLog.drawn === 'g' && ecLog.layers.lines.length > 0), `${name}: whole-day track on the main map`);
+        // driving with nobody clocked in on the van gets its own cards (Justin, 2026-12-30: drivers don't always pick the van)
+        const un = await rw.evaluate(() => {
+          const now = ecServerNow(), m = 60000, mk = (t0, mins, lat0) => { const a = []; for (let i = 0; i <= mins; i++) a.push({ lat: lat0 + i * 0.005, lng: -99.9, timestamp: t0 + i * m, speed: 40 }); return a; };
+          const g = { gpsId: 'gX', from: now - 6 * 60 * m, to: now, live: true, whole: true, gps: true, color: '#123456' };
+          const pts = mk(now - 300 * m, 30, 49.8).concat(mk(now - 210 * m, 30, 49.95)).concat(mk(now - 120 * m, 120, 50.2));
+          ecLog.tracks[ecLogTrackKey(g)] = { raw: pts, stops: [], full: pts, at: now };
+          const vd = { id: 'gX', color: '#123456', gpsDay: g, spans: [{ gpsId: 'gX', from: now - 121 * m, to: now, live: true }] };
+          const list = ecLogUnSpans(vd);
+          return { n: list.length, km: list.map(x => Math.round(x.km)), live: list.some(x => x.live), real: (ecLog.byVan.g2.unSpans || []).length, expect: ecLogToday() < now - 100 * m };
+        });
+        assert.deepStrictEqual({ n: un.n, km: un.km, live: un.live }, { n: 2, km: [17, 17], live: false }, `${name}: unassigned driving split into stretches, clocked-in time left out`);
+        if (un.expect) {
+          assert.ok(un.real >= 1, `${name}: the van's day finds its unassigned driving`);
+          await rw.evaluate(() => ecLogRenderDetail(true));
+          assert.strictEqual(await rw.textContent('#ecLogDay .ec-log-card[data-i="u0"] .ec-log-tag.un'), 'Not assigned', `${name}: Nobody clocked in card`);
+          assert.ok(await rw.isVisible('#ecLogDay .ec-log-card[data-i="u0"] .ec-log-grid'), `${name}: same totals as a driver's card`);
+          await rw.click('#ecLogDay .ec-log-card[data-i="u0"] .ec-log-ch');
+          assert.ok(await rw.evaluate(() => ecLog.drawn === 'u0' && ecLog.layers.lines.length > 0), `${name}: unassigned stretch on the map`);
+        }
         await rw.click('#ecLogDay .ec-log-card[data-i="0"] .ec-log-jump');
         assert.ok(await rw.evaluate(() => ecLog.kind === 'p' && ecLog.sel === 'kevyn@ec,com' && !document.querySelector('#ecLogDay #ecLogWhoRow:not([hidden])')), `${name}: driver's day from the van's card`);
         // a van tapped on the map opens its day in the log; a bottom button just finds the van (no driver window)
