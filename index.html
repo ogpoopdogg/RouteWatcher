@@ -8053,6 +8053,9 @@
         #ecLog .ec-log-tag.un { color: #fdba74; border-color: rgba(251, 146, 60, 0.65); background: rgba(251, 146, 60, 0.12); }
         #ecLog .ec-log-card.is-un { border-style: dashed; }
         #ecLog .ec-log-sec.warn span { color: #fdba74; }
+        #ecLog .ec-log-div.un span { color: #fdba74; }
+        #ecLog .ec-log-v.is-un { border-style: dashed; }
+        #ecLog .ec-log-v .ec-log-unl { font-weight: 700; }
         #ecLog .ec-log-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 10px; border: 1px solid var(--lg-line2); background: rgba(255, 255, 255, 0.04); color: var(--lg-text); cursor: pointer; transition: border-color .18s, background .18s, transform .15s; }
         #ecLog .ec-log-x svg { width: 16px; height: 16px; stroke-width: 2.4; }
         #ecLog .ec-log-x:hover { border-color: var(--lg-gold); background: rgba(247, 201, 72, 0.1); transform: rotate(90deg); }
@@ -8224,6 +8227,7 @@
         html body.light-mode #ecLog .ec-log-tag.past { color: #8a6200 !important; background: #fff8e1; border-color: #e7c35a; }
         html body.light-mode #ecLog .ec-log-tag.un { color: #c2410c !important; background: #fff4ec; border-color: #f5a66b; }
         html body.light-mode #ecLog .ec-log-sec.warn span { color: #c2410c !important; }
+        html body.light-mode #ecLog .ec-log-div.un span { color: #c2410c !important; }
         html body.light-mode #ecLog .ec-log-wd { background: #fff !important; border: 1px solid var(--lg-line) !important; }
         html body.light-mode #ecLog .ec-log-wd:hover { border-color: #e0b000 !important; }
         html body.light-mode #ecLog .ec-log-wd.on { background: #fff6d6 !important; border-color: #d9a400 !important; }
@@ -20868,8 +20872,49 @@
         }
 
         // ---- the vans, in a column to the right of the names, each button in the van's own colour ----
+        // A van nobody clocked in on this day: did its GPS drive anyway? (Justin, 2026-12-30: yes, show it in the list.)
+        // One GPS history read per such van and day, the same read its van day uses (kept, so opening it costs nothing).
+        // null = not that kind of van; { pending } = not read yet; { err } = couldn't read; { km } = driven with nobody on it.
+        function ecLogVanUn(vd) {
+            if (!vd || ecLog.failed || vd.spans.length || !vd.gps) return null;
+            const g = ecLogGpsDay(vd), t = g && ecLogTrack(g);
+            if (!t || !t.raw) return t && t.error ? { err: true } : { pending: true };
+            vd.gpsDay = g;
+            return { km: ecLogUnSpans(vd).reduce((a, x) => a + x.km, 0) };
+        }
+        const ecLogScan = { busy: false };
+        async function ecLogScanVans() {
+            if (ecLogScan.busy || !ecLog.on || ecLog.collapsed || ecLog.failed || !ecLog.byVan) return;
+            ecLogScan.busy = true;
+            try {
+                const day = ecLog.day;
+                for (;;) {
+                    if (!ecLog.on || ecLog.collapsed || ecLog.day !== day || !ecLog.byVan) return;
+                    const nowMs = ecServerNow();
+                    const next = Object.values(ecLog.byVan).find(vd => {
+                        if (vd.spans.length || !vd.gps) return false;
+                        const g = ecLogGpsDay(vd), have = g && ecLog.tracks[ecLogTrackKey(g)];
+                        if (!g) return false;
+                        if (!have) return true;
+                        if (have.loading) return false;
+                        if (have.error) return nowMs - have.at >= EC_LOG_RETRY_MS * 5;
+                        return g.live && nowMs - have.at >= 5 * 60000; // today: looked at again every 5 minutes at most
+                    });
+                    if (!next) return;
+                    const g = ecLogGpsDay(next), key = ecLogTrackKey(g), have = ecLog.tracks[key];
+                    ecLog.tracks[key] = Object.assign({}, have && !have.error ? have : {}, { loading: !(have && have.raw), at: have ? have.at : 0 });
+                    let t;
+                    try { t = await ecLogFetchTrack(g); t.at = ecServerNow(); } catch (e) { t = { error: true, at: ecServerNow() }; }
+                    ecLog.tracks[key] = t;
+                    if (ecLog.day === day) ecLogRenderVans(false, true);
+                }
+            } finally { ecLogScan.busy = false; }
+        }
         function ecLogVanLine(vd) {
             if (ecLog.failed) return '<span class="ec-log-off">—</span>';
+            const un = ecLogVanUn(vd);
+            if (un && un.km >= EC_LOG_UN_MIN_KM) return '<span class="ec-log-unl">Not assigned</span><span class="ec-log-sep">·</span><span class="ec-log-num">' + un.km.toFixed(un.km < 10 ? 1 : 0) + ' km</span>';
+            if (un && un.pending) return '<span class="ec-log-off">Checking GPS…</span>';
             if (!vd || !vd.spans.length) return '<span class="ec-log-off">Not driven</span>';
             return '<span>' + vd.drivers + (vd.drivers === 1 ? ' driver' : ' drivers') + '</span><span class="ec-log-sep">·</span><span class="ec-log-num">' + ecLogDur(vd.useMs) + '</span>';
         }
@@ -20882,16 +20927,20 @@
                 list.innerHTML = Array.from({ length: n }, () => '<div class="ec-log-p is-skel"><span class="ec-log-pt"><b></b><small></small></span></div>').join('');
                 return;
             }
-            const used = vds.filter(v => v.spans.length), rest = vds.filter(v => !v.spans.length);
-            const row = (vd, i) => '<button type="button" class="ec-log-p ec-log-v' + (ecLog.kind === 'v' && ecLog.sel === vd.id ? ' is-sel' : '') + (vd.live ? ' is-live' : '') + (vd.spans.length ? '' : ' is-off') +
+            const unKm = vd => { const u = ecLogVanUn(vd); return u && u.km >= EC_LOG_UN_MIN_KM; };
+            const used = vds.filter(v => v.spans.length), unUsed = vds.filter(v => !v.spans.length && unKm(v)), rest = vds.filter(v => !v.spans.length && !unKm(v));
+            const row = (vd, i) => '<button type="button" class="ec-log-p ec-log-v' + (ecLog.kind === 'v' && ecLog.sel === vd.id ? ' is-sel' : '') + (vd.live ? ' is-live' : '') + (vd.spans.length || unKm(vd) ? '' : ' is-off') + (unKm(vd) ? ' is-un' : '') +
                 '" data-van="' + ecEsc(vd.id) + '" style="--i:' + i + ';--van:' + ecEsc(vd.color) + ';--ink:' + ecLogInk(vd.color) + '" title="' + ecEsc(vd.name + (vd.nick ? ' · ' + vd.nick : '')) + '">' +
                 '<span class="ec-log-pt"><b>' + ecEsc(vd.name) + '</b><small>' + ecLogVanLine(vd) + '</small></span></button>';
             let html = used.map(row).join('');
-            if (rest.length) html += '<div class="ec-log-div" style="--i:' + used.length + '"><span>' + (ecLog.failed ? 'Vehicles' : 'Not driven this day') + '</span></div>' + rest.map((v, i) => row(v, used.length + i)).join('');
+            if (unUsed.length) html += '<div class="ec-log-div un" style="--i:' + used.length + '"><span>Nobody clocked in</span></div>' + unUsed.map((v, i) => row(v, used.length + i)).join('');
+            const n = used.length + unUsed.length;
+            if (rest.length) html += '<div class="ec-log-div" style="--i:' + n + '"><span>' + (ecLog.failed ? 'Vehicles' : 'Not driven this day') + '</span></div>' + rest.map((v, i) => row(v, n + i)).join('');
             const scroll = list.scrollTop;
             list.innerHTML = html;
             list.classList.toggle('no-anim', !!quiet);
             list.scrollTop = scroll;
+            ecLogScanVans();
         }
 
         // ---- one person's day ----
@@ -21379,6 +21428,7 @@
                 ecLog.foldTimer = setTimeout(() => { box.classList.remove('is-rolling-up'); box.classList.add('is-folded'); ecLogLayoutChanged(); }, 130 + Math.min(kids.length, 15) * 10);
             } else {
                 box.classList.remove('is-folded');
+                setTimeout(ecLogScanVans, 0); // vans nobody clocked in on: read their GPS now it shows
                 if (animate && !reduce) { void box.offsetWidth; box.classList.add('is-unrolling'); ecLog.foldTimer = setTimeout(() => box.classList.remove('is-unrolling'), 700); }
                 ecLogListFade();
                 ecLogLayoutChanged();

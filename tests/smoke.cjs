@@ -391,6 +391,18 @@ async function open(browser, { w, h, framed, data, history }) {
           await rw.click('#ecLogDay .ec-log-card[data-i="u0"] .ec-log-ch');
           assert.ok(await rw.evaluate(() => ecLog.drawn === 'u0' && ecLog.layers.lines.length > 0), `${name}: unassigned stretch on the map`);
         }
+        // the van list: a van nobody clocked in on whose GPS drove anyway shows "Not assigned · N km" in its own group
+        const vl = await rw.evaluate(async () => {
+          const vd = ecLog.byVan.g1, saved = vd.spans; vd.spans = [];
+          ecLogRenderVans(false, true);
+          const before = (ecLogVanUn(vd) || {}).pending === true;
+          for (let i = 0; i < 80 && (ecLogVanUn(vd) || {}).pending; i++) await new Promise(r => setTimeout(r, 100));
+          const u = ecLogVanUn(vd) || {};
+          const txt = document.querySelector('#ecLogVans .ec-log-v[data-van="g1"] small').textContent, grp = !!document.querySelector('#ecLogVans .ec-log-div.un');
+          vd.spans = saved; ecLogRenderVans(false, true);
+          return { before: before, km: u.km > 0.5, txt: /^Not assigned\s*·\s*[\d.]+ km$/.test(txt), grp: grp };
+        });
+        assert.deepStrictEqual(vl, { before: true, km: true, txt: true, grp: true }, `${name}: van list shows a van driven with nobody clocked in`);
         await rw.click('#ecLogDay .ec-log-card[data-i="0"] .ec-log-jump');
         assert.ok(await rw.evaluate(() => ecLog.kind === 'p' && ecLog.sel === 'kevyn@ec,com' && !document.querySelector('#ecLogDay #ecLogWhoRow:not([hidden])')), `${name}: driver's day from the van's card`);
         // a van tapped on the map opens its day in the log; a bottom button just finds the van (no driver window)
