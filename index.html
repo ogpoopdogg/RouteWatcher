@@ -5086,30 +5086,6 @@
         #dispatch-map .gm-style-cc,
         #dispatch-map a[href^="https://maps.google.com/maps"] { display: none !important; }
 
-        /* The only map button: Fit, alone in the bottom left, see-through with red lines (no white background).
-           40px tall, 10px above the driver buttons, so its middle lines up with the mic on the right. */
-        #dispatch-map .ec-main-fit-ctl { margin: 0 0 10px 0; } /* 10px from the left edge, like the mic on the right */
-        #dispatch-map .ec-main-fit-ctl .map-fit-btn,
-        body.light-mode #dispatch-map .ec-main-fit-ctl .map-fit-btn {
-            width: 40px;
-            height: 40px;
-            margin: 0;
-            padding: 0;
-            border: none !important;
-            border-radius: 8px;
-            box-shadow: none !important;
-            background: transparent !important;
-        }
-        #dispatch-map .ec-main-fit-ctl .map-fit-btn svg,
-        body.light-mode #dispatch-map .ec-main-fit-ctl .map-fit-btn svg {
-            width: 30px;
-            height: 30px;
-            fill: none !important;
-            stroke: #ff3b3b !important;
-            stroke-width: 2.2;
-            filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.75)); /* keeps the red lines readable over busy map areas */
-        }
-        #dispatch-map .ec-main-fit-ctl .map-fit-btn:active { transform: scale(0.92); }
 
         /* Driver buttons at the bottom: compact chips in rows, name in the driver's color + time since
            the last GPS fix. Online glows softly; every other vehicle has the plain normal look. */
@@ -5404,7 +5380,6 @@
                 border-color: rgba(0, 0, 0, 0.10);
                 box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
             }
-            #dispatch-map .ec-main-fit-ctl { margin: 0 0 calc(var(--ec-bottom-bar, 50px) + 22px) 6px; }
             .ec-voice-btn { bottom: 16px; right: 16px; }
             .ec-voice-caption { bottom: 76px; right: 16px; }
             .install-app-btn { bottom: 76px; right: 16px; }
@@ -5561,58 +5536,58 @@
         /* ==================== SAVED POINTS (main map) ====================
            The pin button beside Fit, the list (a sheet from the bottom on a phone, a card on the right on a
            computer), the "tap the map" banner and the yellow outline while a new point is being placed. */
-        #dispatch-map .ec-main-fit-ctl { display: flex; align-items: center; gap: 6px; }
-        #dispatch-map .ec-points-btn,
-        body.light-mode #dispatch-map .ec-points-btn {
-            width: 40px;
-            height: 40px;
-            margin: 0;
-            padding: 0;
-            border: none !important;
-            border-radius: 8px;
-            background: transparent !important;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            -webkit-tap-highlight-color: transparent;
-        }
-        #dispatch-map .ec-points-btn svg {
-            width: 30px;
-            height: 30px;
-            fill: none;
-            stroke: #f7c948;
-            stroke-width: 2.2;
-            filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.75)); /* keeps the yellow lines readable over busy map areas */
-        }
-        body.light-mode #dispatch-map .ec-points-btn svg { stroke: #b07a00; filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9)); }
-        #dispatch-map .ec-points-btn:active { transform: scale(0.92); }
-        #dispatch-map .ec-points-btn.is-on,
-        body.light-mode #dispatch-map .ec-points-btn.is-on { background: rgba(247, 201, 72, 0.2) !important; }
-        #dispatch-map .ec-points-btn.is-on svg,
-        body.light-mode #dispatch-map .ec-points-btn.is-on svg { fill: #f7c948; stroke: #111; stroke-width: 1.4; }
-        #dispatch-map .ec-points-btn.is-on svg circle { fill: #111; stroke: none; }
-        #dispatch-map .ec-points-btn:focus-visible { outline: 2px solid #f7c948; outline-offset: 2px; }
-        /* Saved points + Fit stand out more (Justin, 2026-12-30: "brighter, larger"): 48px buttons on a navy tile (white in
-           light mode) with a border in their own colour, bigger and thicker icons. Same place as before. */
-        html body #dispatch-map .ec-main-fit-ctl .map-fit-btn, html body #dispatch-map .ec-points-btn {
-            width: 48px !important; height: 48px !important; border-radius: 12px !important;
+        /* ===== HEADER BUTTONS (Justin, 2026-12-31): Follow a van, Show Routes, Saved points and Fit (the red "full screen"
+           looking one) sit together in the middle of the header, all in the same look: a navy tile with a border and icon in the
+           button's own colour (Follow green, Show Routes blue, Saved points gold, Fit red). Lit = filled with its colour.
+           The old map tool bar (Box zoom, Measure, Nearest van, Fit all) is gone. #ecTools (Follow + Show Routes) still moves
+           onto the driver window's map and the Show Track map while those are open (ecToolUse), in the same look. */
+        #ecHdrTools { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 0 1 auto; min-width: 0; margin: 0 auto; }
+        #ecHdrTools > .ec-tools:not([hidden]) { display: contents; }
+        html body button.ec-hb {
+            --hb: #ffd23f;
+            width: 36px; height: 36px; min-width: 0; flex: 0 1 36px; padding: 0; margin: 0; border-radius: 10px;
+            display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
             background: linear-gradient(180deg, #1f3c70, #12264a) !important;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important; }
-        html body #dispatch-map .ec-main-fit-ctl .map-fit-btn { border: 2px solid #ff4d4d !important; }
-        html body #dispatch-map .ec-points-btn { border: 2px solid #ffd23f !important; }
-        html body #dispatch-map .ec-main-fit-ctl .map-fit-btn svg, html body #dispatch-map .ec-points-btn svg { width: 32px; height: 32px; stroke-width: 2.6; filter: none; }
-        html body #dispatch-map .ec-main-fit-ctl .map-fit-btn svg { stroke: #ff5252 !important; }
-        html body #dispatch-map .ec-points-btn:not(.is-on) svg { stroke: #ffd23f; }
-        html body #dispatch-map .ec-main-fit-ctl .map-fit-btn:hover, html body #dispatch-map .ec-points-btn:hover { filter: brightness(1.18); }
-        html body.light-mode #dispatch-map .ec-main-fit-ctl .map-fit-btn, html body.light-mode #dispatch-map .ec-points-btn {
-            background: #ffffff !important; box-shadow: 0 4px 12px rgba(15, 31, 58, 0.25) !important; }
-        html body.light-mode #dispatch-map .ec-main-fit-ctl .map-fit-btn svg { stroke: #e11d1d !important; }
-        html body.light-mode #dispatch-map .ec-main-fit-ctl .map-fit-btn { border-color: #e11d1d !important; }
-        html body.light-mode #dispatch-map .ec-points-btn { border-color: #d9a400 !important; }
-        html body.light-mode #dispatch-map .ec-points-btn:not(.is-on) svg { stroke: #c48a00; }
-        html body #dispatch-map .ec-points-btn.is-on { background: #f7c948 !important; border-color: #f7c948 !important; }
-
+            border: 2px solid var(--hb) !important;
+            color: var(--hb) !important;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: filter .15s, transform .12s;
+        }
+        html body button.ec-hb svg { width: 23px; height: 23px; fill: none; stroke: var(--hb); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; filter: none; }
+        html body button.ec-hb:hover { filter: brightness(1.18); }
+        html body button.ec-hb:active { transform: scale(0.92); }
+        html body button.ec-hb:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+        html body button.ec-hb-follow { --hb: #3ee08f; }
+        html body button.ec-hb-routes { --hb: #5aa9ff; }
+        html body button.ec-hb-points { --hb: #ffd23f; }
+        html body button.ec-hb-fit { --hb: #ff5252; }
+        /* lit: Follow while a van is followed (it also glows, see ecFollowBtnGlow), Show Routes while on, Saved points while open */
+        html body button.ec-hb[aria-pressed="true"], html body button.ec-hb.is-on { background: var(--hb) !important; }
+        html body button.ec-hb[aria-pressed="true"] svg, html body button.ec-hb.is-on svg { stroke: #111111; }
+        html body button.ec-hb-points.is-on svg { fill: var(--hb); stroke-width: 1.6; }
+        html body button.ec-hb-points.is-on svg circle { fill: #111111; stroke: none; }
+        /* the Android app's alerts bell goes beside the pin, in the same look (its own styles: DRIVER ALERTS) */
+        /* phones: LIVE shrinks to its pulsing green dot so the title and the four buttons all fit on one line */
+        @media (max-width: 520px) {
+            #ecHdrTools { gap: 4px; }
+            html body button.ec-hb { width: 34px; height: 34px; flex-basis: 34px; border-radius: 9px; }
+            html body button.ec-hb svg { width: 21px; height: 21px; }
+            #app > header .badge { font-size: 0 !important; width: 22px; height: 22px; padding: 0 !important; justify-content: center; gap: 0 !important; border-radius: 50% !important; }
+        }
+        @media (min-width: 1200px) and (min-height: 560px) {
+            /* computers: exactly in the middle of the header */
+            #app > header { position: relative; }
+            #app > header > #ecHdrTools { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; gap: 8px; z-index: 2; }
+            /* inside Dispatch the driver name buttons fill the header: the buttons sit just after LIVE, the names after them */
+            html.ec-dispatch-frame #app > header > #ecHdrTools { position: static; transform: none; flex: 0 0 auto; }
+            html body button.ec-hb { width: 44px; height: 44px; flex-basis: 44px; border-radius: 12px; }
+            html body button.ec-hb svg { width: 27px; height: 27px; }
+        }
+        /* a window open (driver window, Settings...): the header's Saved points + Fit work on the main map behind it, so
+           they're hidden until it closes (Follow + Show Routes are on the driver window's own map meanwhile) */
+        body.modal-open #ecHdrTools { visibility: hidden; }
+        /* on the driver window's map and the Show Track map: Follow + Show Routes in their top right corner */
+        #driverMapBox .ec-tools:not([hidden]), #historicalOverlay .ec-tools:not([hidden]) { gap: 6px; }
         .ec-points-panel {
             position: fixed;
             z-index: 900; /* over the map and driver buttons, under the driver window and Settings */
@@ -7369,22 +7344,12 @@
            Top right of the map: Routes (every driver's Route Planner stops on this map) and Build route (opens Route
            Planner in Dispatch for that driver). Hidden everywhere else, so Route Watcher on its own and the E&C GPS app
            look exactly the same. */
-        /* ===== MAP TOOLS (only inside Dispatch; Justin, 2026-12-20): a row of icons right of the map search ===== */
-        .ec-tools { position: absolute; z-index: 27; top: 6px; right: calc(6px + env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 1px;
-            height: 40px; padding: 0 3px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(12, 16, 28, 0.9);
-            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35); }
+        /* ===== MAP TOOLS: Follow a van + Show Routes (in the header; see HEADER BUTTONS) ===== */
+        .ec-tools { position: absolute; z-index: 27; top: 10px; right: calc(10px + env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 6px; }
         .ec-tools[hidden] { display: none; }
-        .ec-tool { width: 33px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: none; color: #e9edf5; display: grid; place-items: center; cursor: pointer;
-            -webkit-tap-highlight-color: transparent; transition: background .15s, transform .12s; }
-        .ec-tool svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
-        .ec-tool:hover { background: rgba(255, 255, 255, 0.1); }
-        .ec-tool:active { transform: scale(.92); }
-        .ec-tool[aria-pressed="true"] { background: #f7c948; color: #111; }
-        @keyframes ecToolHoldFill { from { box-shadow: inset 0 0 0 0 rgba(247, 201, 72, 0.55); } to { box-shadow: inset 0 0 0 20px rgba(247, 201, 72, 0.55); } }
+        @keyframes ecToolHoldFill { from { box-shadow: inset 0 0 0 0 rgba(247, 201, 72, 0.55); } to { box-shadow: inset 0 0 0 24px rgba(247, 201, 72, 0.55); } }
         .ec-tool.is-holding { animation: ecToolHoldFill .5s linear forwards; }
         .ec-tool-routes { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-        /* phones: the search box gets narrower so the icons fit beside it (its suggestions still use the full width) */
-        body.ec-has-tools .ec-search-box { margin-right: calc(var(--ec-tools-w, 178px) + 6px); }
         .ec-tool-hint { position: absolute; z-index: 28; top: 52px; left: calc(6px + env(safe-area-inset-left, 0px)); right: calc(6px + env(safe-area-inset-right, 0px));
             padding: 8px 8px 8px 12px; border-radius: 12px; border: 1px solid rgba(247, 201, 72, 0.55); background: rgba(12, 16, 28, 0.94); color: #e9edf5;
             -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4); font-size: 13.5px; line-height: 1.3; }
@@ -7418,36 +7383,23 @@
         .ec-fs-tag.s2 { --bc: #ffa500; --tc: #ffb52e; --tl: #c2410c; }
         .ec-fs-tag.s3 { --bc: #ff2d2d; --tc: #ff5a5a; --tl: #dc2626; }
         body.light-mode .ec-fs-tag { background: rgba(255, 255, 255, 0.96); color: var(--tl, #111827); text-shadow: none; box-shadow: 0 2px 6px rgba(15, 31, 58, 0.25); }
-        .ec-tool-layer { position: absolute; inset: 0; z-index: 26; cursor: crosshair; touch-action: none; background: rgba(0, 0, 0, 0.06); }
-        .ec-tool-layer[hidden] { display: none; }
-        .ec-tool-rect { position: absolute; border: 2px solid #f7c948; background: rgba(247, 201, 72, 0.16); border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); pointer-events: none; }
-        .ec-tool-rect[hidden] { display: none; }
         @media (min-width: 1200px) and (min-height: 560px) {
-            .ec-tools { top: 12px; left: 400px; right: auto; height: 44px; padding: 0 4px; gap: 2px; }
-            .ec-tool { width: 38px; height: 36px; }
-            .ec-tool svg { width: 21px; height: 21px; }
-            body.ec-has-tools .ec-search-box { margin-right: 0; }
-            .ec-tool-hint { top: 64px; left: 400px; right: auto; width: 340px; }
+            /* the van picker (tap Follow): top middle of the map, just under the header buttons */
+            #mainMapWrapper > #ecToolHint { top: 12px; left: 50%; right: auto; width: 340px; transform: translateX(-50%); }
         }
-        body.modal-open .ec-tools, body.modal-open .ec-tool-hint, body.modal-open .ec-tool-layer { display: none; }
+        body.modal-open .ec-tool-hint { display: none; }
         /* On the Show Track map (Justin, 2026-12-30): the same tool bar in its top right corner (where the Stop List was), its
            boxes under it (phones: full width, computers: on the right). It is moved there while that map is open (ecToolUse). */
         /* Same on the map in the driver window (#driverMapBox). */
         #historicalOverlay .ec-tools:not([hidden]), #driverMapBox .ec-tools:not([hidden]) { display: flex; top: 10px; left: auto; right: calc(10px + env(safe-area-inset-right, 0px)); }
         #historicalOverlay .ec-tool-hint:not([hidden]), #driverMapBox .ec-tool-hint:not([hidden]) { display: block; top: 58px; }
-        #historicalOverlay .ec-tool-layer:not([hidden]), #driverMapBox .ec-tool-layer:not([hidden]) { display: block; }
         @media (min-width: 761px) {
             #historicalOverlay .ec-tool-hint:not([hidden]), #driverMapBox .ec-tool-hint:not([hidden]) { left: auto; right: 10px; width: 340px; max-width: calc(100% - 20px); }
         }
         @media (min-width: 1200px) and (min-height: 560px) {
             #historicalOverlay .ec-tool-hint:not([hidden]), #driverMapBox .ec-tool-hint:not([hidden]) { top: 64px; }
         }
-        body.light-mode .ec-tools, body.light-mode .ec-tool-hint { background: rgba(255, 255, 255, 0.97) !important; border-color: #cfd5df !important; box-shadow: 0 3px 12px rgba(15, 31, 58, 0.18); }
-        body.light-mode .ec-tool-hint { border-color: #e0b400 !important; }
-        body.light-mode .ec-tool:hover { background: rgba(15, 31, 58, 0.07); }
-        /* the tool in use: gold in light mode too (the old rule that greys every light-mode button with !important hid it) */
-        html body.light-mode .ec-tool[aria-pressed="true"] { background: #f7c948 !important; border-color: #d4a500 !important; color: #111 !important;
-            box-shadow: 0 0 0 2px rgba(247, 201, 72, 0.45); }
+        body.light-mode .ec-tool-hint { background: rgba(255, 255, 255, 0.97) !important; border-color: #e0b400 !important; box-shadow: 0 3px 12px rgba(15, 31, 58, 0.18); }
         body.light-mode .ec-th-btn, body.light-mode .ec-th-chip { background: rgba(15, 31, 58, 0.06); border-color: #d1d5db; }
         html body.light-mode .ec-th-btn.go { background: #f7c948 !important; border-color: #eab308 !important; color: #111 !important; }
         body.light-mode .ec-th-row:hover { background: rgba(15, 31, 58, 0.05); }
@@ -7957,8 +7909,6 @@
         html.ec-dispatch-frame #ecLog { display: none !important; }
         @media (min-width: 1200px) and (min-height: 560px) {
             /* the Fit and saved-points buttons (bottom left, just above the cards) and a place's info panel go beside the log */
-            html:not(.ec-dispatch-frame) body.ec-log-on #dispatch-map .ec-main-fit-ctl { margin-left: calc(var(--ec-log-w) + 18px) !important; transition: margin-left .3s var(--ec-ease-out, ease-out); }
-            html:not(.ec-dispatch-frame) body.ec-log-on:has(#ecLog.is-folded) #dispatch-map .ec-main-fit-ctl { margin-left: 6px !important; } /* folded: back in the corner */
             html:not(.ec-dispatch-frame) body.ec-log-on .ec-place.lay-side,
             html:not(.ec-dispatch-frame) body.ec-log-on .ec-place.lay-card { left: calc(var(--ec-log-w) + 24px); }
         }
@@ -8408,7 +8358,6 @@
                 font-variant-numeric: tabular-nums; animation: ecLogIn .3s var(--ec-ease-out, ease-out) both; }
             html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta::after { content: none; }
             html:not(.ec-dispatch-frame) #driverBadges:has(.ec-has-eta) { row-gap: 30px; }
-            html:not(.ec-dispatch-frame) #dispatch-map .ec-main-fit-ctl { margin-bottom: calc(var(--ec-bottom-bar, 50px) + 42px) !important; }
             html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta.is-pending { background: rgba(13, 20, 36, 0.92); color: #c4cfe2 !important; font-weight: 600; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); }
             html:not(.ec-dispatch-frame) body.light-mode #driverBadges .ec-badge-eta.is-pending { background: #fff; color: #5f6b80 !important; }
             html:not(.ec-dispatch-frame) #driverBadges:has(.ec-has-eta) { overflow: visible; }
@@ -8428,6 +8377,39 @@
         body.light-mode .ec-eta-menu .ec-eta-who-select { background: #fff !important; border: 1px solid #cfd6e2 !important; color: #0f1f3a !important; }
         @media (prefers-reduced-motion: reduce) {
             #ecLog, #ecLog *, #ecLog *::after { animation: none !important; transition: none !important; }
+        }
+        /* ===== TITLE "E&C GPS" (Justin, 2026-12-31: "more professional and appealing, don't overdo it, an effect when the app
+           first opens") =====
+           E&C in bold white, GPS in gold with wide letter spacing. When the app opens (the header first shows): the crown drops in
+           with a small bounce, E&C slides in from the left and GPS from the right, then the gold light sweeps across once (only
+           moves and fades: nothing beside it shifts). Under 1.5 s,
+           nothing waits for it, and it's off for people who turn animations off. */
+        #app > header .header-title.ec-wm {
+            display: inline-flex; align-items: baseline; gap: 0.32em; overflow: hidden; padding: 2px 3px 3px 1px;
+            font-size: 15px !important; font-weight: 800 !important; line-height: 1; letter-spacing: 0 !important; color: #fff !important;
+            text-overflow: clip;
+        }
+        #app > header .ec-wm-a { color: #ffffff !important; letter-spacing: 0.02em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+            animation: ecWmSlide 560ms cubic-bezier(0.22, 1, 0.36, 1) 160ms 1 both; }
+        #app > header .ec-wm-b { display: inline-block; letter-spacing: 0.17em; margin-right: -0.17em;
+            background: linear-gradient(180deg, #ffe58a 0%, #f7c948 55%, #d99a00 100%);
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: #f7c948;
+            filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.5));
+            animation: ecWmSpread 720ms cubic-bezier(0.22, 1, 0.36, 1) 320ms 1 both; }
+        #app > header .header-title.ec-wm::after { animation: ecTitleSheen 1200ms ease-in-out 950ms 1 both; }
+        #app > header .ec-logo .header-logo { animation: ecWmCrown 700ms cubic-bezier(0.34, 1.56, 0.64, 1) 0ms 1 backwards; }
+        @keyframes ecWmCrown {
+            0% { opacity: 0; transform: translateY(-10px) scale(0.6) rotate(-14deg); }
+            60% { opacity: 1; }
+            100% { opacity: 1; transform: none; }
+        }
+        @keyframes ecWmSlide { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+        @keyframes ecWmSpread { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+        @media (min-width: 1200px) and (min-height: 560px) {
+            #app > header .header-title.ec-wm { font-size: 18px !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #app > header .ec-wm-a, #app > header .ec-wm-b, #app > header .header-title.ec-wm::after, #app > header .ec-logo .header-logo { animation: none !important; }
         }
     </style>
 </head>
@@ -8555,10 +8537,27 @@
         <header>
             <div style="display: flex; align-items: center; gap: 10px; flex-shrink:0;">
                 <span class="ec-logo"><img src="icon3.png" onerror="this.onerror=null;this.src='icon2.png'" onclick="toggleTheme()" class="header-logo" style="height:32px; width:auto; cursor:pointer;" alt="Logo" title="Switch between light and dark mode" /></span>
-                <span class="header-title" style="font-size:16px; font-weight:700; color:var(--text);">E&amp;C GPS</span>
+                <span class="header-title ec-wm"><span class="ec-wm-a">E&amp;C</span> <span class="ec-wm-b">GPS</span></span>
                 <span class="badge"><i class="ec-live-sheen" aria-hidden="true"></i><i class="ec-live-dot" aria-hidden="true"></i>LIVE</span>
             </div>
-            <div id="headerGroupToggles" style="flex:1; display:flex; justify-content:center; align-items:center; gap:6px; flex-wrap:wrap;"></div>
+            <!-- Header buttons (Justin, 2026-12-31): Follow a van + Show Routes (#ecTools, which moves onto the driver window's map
+                 and the Show Track map while those are open), Saved points and Fit, in the middle of the header (HEADER BUTTONS CSS) -->
+            <div id="ecHdrTools" class="ec-hdr-tools">
+                <div id="ecTools" class="ec-tools" role="toolbar" aria-label="Map tools" hidden>
+                    <button type="button" class="ec-tool ec-hb ec-hb-follow" data-tool="follow" aria-pressed="false" onclick="ecToolPick('follow')" title="Follow a van: the map stays on it as it moves" aria-label="Follow a van">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19 20l-7-3.5L5 20z"/></svg>
+                    </button>
+                    <button type="button" id="ecToolRoutes" class="ec-tool ec-tool-routes ec-hb ec-hb-routes" aria-pressed="false" onclick="ecToolRoutesTap()" title="Show Routes: every driver's stops (hold for Past routes)" aria-label="Show Routes">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>
+                    </button>
+                </div>
+                <button type="button" id="ecPointsBtn" class="ec-points-btn ec-hb ec-hb-points" onclick="ecPointsToggle()" title="Saved points" aria-label="Saved points" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12z"/><circle cx="12" cy="9.5" r="2.6"/></svg>
+                </button>
+                <button type="button" id="ecFitBtn" class="ec-hb ec-hb-fit" onclick="fitMainMapToStopsAndDrivers()" title="Fit: every van on the map" aria-label="Fit every van on the map">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><rect x="7.5" y="7.5" width="9" height="9" rx="1.5"/></svg>
+                </button>
+            </div>
             <div class="header-controls">
                 <div class="header-controls-left">
                 <button class="gear-btn" id="settingsGearBtn" onclick="toggleSettings()" title="Settings">
@@ -8667,32 +8666,9 @@
                     <div id="ecSearchList" class="ec-search-list" role="listbox" hidden></div>
                     <div id="ecSearchCard" class="ec-search-card" hidden></div>
                 </div>
-                <!-- Map tools: only inside Dispatch (see MAP TOOLS in the script) -->
-                <div id="ecTools" class="ec-tools" role="toolbar" aria-label="Map tools" hidden>
-                    <button type="button" class="ec-tool" data-tool="box" aria-pressed="false" onclick="ecToolPick('box')" title="Zoom to a box: drag a box over an area" aria-label="Zoom to a box">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="12" height="12" rx="1.5" stroke-dasharray="2.6 2.4"/><circle cx="15.5" cy="15.5" r="4.2"/><path d="M18.6 18.6 22 22"/></svg>
-                    </button>
-                    <button type="button" class="ec-tool" data-tool="measure" aria-pressed="false" onclick="ecToolPick('measure')" title="Measure: tap points to see the straight-line distance" aria-label="Measure">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5 16.5 3.5l4 4-13 13z"/><path d="M7.5 12.5l2 2M10.5 9.5l2 2M13.5 6.5l2 2"/></svg>
-                    </button>
-                    <button type="button" class="ec-tool" data-tool="nearest" aria-pressed="false" onclick="ecToolPick('nearest')" title="Nearest van: tap a spot to see the closest vans (straight line)" aria-label="Nearest van">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>
-                    </button>
-                    <button type="button" class="ec-tool" data-tool="fit" onclick="ecToolPick('fit')" title="Fit all: every van, plus the route stops shown" aria-label="Fit all">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M9 12h6M12 9v6"/></svg>
-                    </button>
-                    <button type="button" class="ec-tool" data-tool="follow" aria-pressed="false" onclick="ecToolPick('follow')" title="Follow a van: the map stays on it as it moves" aria-label="Follow a van">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19 20l-7-3.5L5 20z"/></svg>
-                    </button>
-                    <!-- Phones only: Show Routes lives here (Justin, 2026-12-24); computers keep the big button on the map -->
-                    <button type="button" id="ecToolRoutes" class="ec-tool ec-tool-routes" aria-pressed="false" onclick="ecToolRoutesTap()" title="Show Routes: every driver's stops (hold for Past routes)" aria-label="Show Routes">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>
-                    </button>
-                </div>
-                <!-- Follow a van has its own box: the other tools open theirs under it and work while it follows -->
+                <!-- Follow a van has its own box; the van picker (ecToolHint) opens under it -->
                 <div id="ecFollowBox" class="ec-tool-hint ec-follow-box" role="status" aria-live="polite" hidden></div>
                 <div id="ecToolHint" class="ec-tool-hint" role="status" aria-live="polite" hidden></div>
-                <div id="ecToolLayer" class="ec-tool-layer" hidden><div id="ecToolRect" class="ec-tool-rect" hidden></div></div>
                 <!-- Place info (like Google Maps): business details from Google, coordinates, plus code (see PLACE INFO PANEL) -->
                 <div id="ecPlace" class="ec-place" role="dialog" aria-label="Place details" hidden></div>
                 <!-- Driver names + addresses: a plain page element (not a Google Maps control) so it shows as soon as driver data arrives -->
@@ -13845,10 +13821,10 @@
             // Phones: below the driver buttons at the top of the map too (mapDriverControl), never under them (Justin, 2026-12-24:
             // the Show Routes list was hidden behind the tool bar and the driver buttons)
             // ...and below the Follow box and a tool's box (phones: they are full width too)
-            ['ecSearch', 'ecTools', 'headerGroupToggles', 'mapDriverControl', 'ecFollowBox', 'ecToolHint'].forEach(id => {
+            ['ecSearch', 'mapDriverControl', 'ecFollowBox', 'ecToolHint'].forEach(id => {
                 if (side && id === 'ecFollowBox') return; // (beside it instead, below)
                 const el = document.getElementById(id);
-                if (!el || !el.offsetParent || !wrap.contains(el)) return; // (the tool bar is elsewhere while a driver window is open)
+                if (!el || !el.offsetParent || !wrap.contains(el)) return; // (the boxes are elsewhere while a driver window is open)
                 const r = el.getBoundingClientRect();
                 if (r.width && r.height && r.right > wr.right - 160 && r.bottom > wr.top && r.top < wr.top + top + 60) top = Math.max(top, Math.round(r.bottom - wr.top + 8));
             });
@@ -13995,48 +13971,31 @@
             ecPuDraw();
         });
 
-        // ===== MAP TOOLS (only inside Dispatch; Justin, 2026-12-20) =====
-        // A row of icons right of the map search (phones: the search box gets narrower to make room), shown with the
-        // Routes buttons (ecRmAllowed). None of them asks Google for anything: distances are straight lines.
-        //   Box zoom: drag a box over an area; the map zooms in as close as it can with the whole box on screen.
-        //   Measure: tap points (or vans) on the map; the straight-line distance is added up. Undo / Clear / Done.
-        //   Nearest van: tap a spot; the closest vans in a straight line are listed (tap one to open it), dashed lines to 3.
-        //   Fit all: every van, plus the route stops on the map now (Show Routes) and anything a tool put down.
-        //   Follow: pick a van; the map moves along with it. Drag, zoom and use the map and every other tool while it's
-        //   followed: only Stop (or the Follow icon again) ends it (Justin, 2026-12-28). It has its own box; another
-        //   tool's box opens under it.
-        const ecTool = { mode: '', ov: null, follow: '', followTimer: null, followRef: null, fs: { list: [], at: null, markers: [], info: null, key: '' }, followHold: false, followTouch: false, followZoomAt: 0, trail: null, meas: { pts: [], line: null, dots: [] }, near: { pin: null, lines: [] }, drag: null, hooked: false,
+        // ===== MAP TOOLS: Follow a van + Show Routes (Justin, 2026-12-20; in the header since 2026-12-31) =====
+        // Two buttons (#ecTools) in the middle of the header beside Saved points and Fit, shown with the Routes buttons
+        // (ecRmAllowed). Box zoom, Measure, Nearest van and Fit all were taken out (Justin, 2026-12-31).
+        //   Follow: pick a van; the map moves along with it. Drag, zoom and use the map and Show Routes while it's
+        //   followed: only Stop (or the Follow button again) ends it (Justin, 2026-12-28). It has its own box; the van
+        //   picker opens under it.
+        const ecTool = { mode: '', ov: null, follow: '', followTimer: null, followRef: null, fs: { list: [], at: null, markers: [], info: null, key: '' }, followHold: false, followTouch: false, followZoomAt: 0, trail: null, hooked: false,
             where: 'main', ovs: new WeakMap(), followDot: null };
         function ecToolBusy() { return !!ecTool.mode; }
         function ecToolsStart(ok) {
             const bar = document.getElementById('ecTools');
             if (!bar) return;
             bar.hidden = !ok;
-            document.body.classList.toggle('ec-has-tools', ok);
             ecRoutesHoldHook();
             if (!ok) { ecToolStop(); ecToolFollowStop(); return; }
-            ecToolMeasureW();
             if (ecTool.hooked || !map) return;
             ecTool.hooked = true;
-            window.addEventListener('resize', () => { ecToolMeasureW(); ecToolHintPlace(); });
+            window.addEventListener('resize', () => { ecToolHintPlace(); });
             ecToolHookMap(map, document.getElementById('dispatch-map'));
             const touchEnd = () => { ecTool.followTouch = false; };
             document.addEventListener('pointerup', touchEnd, true);
             document.addEventListener('pointercancel', touchEnd, true);
-            const layer = document.getElementById('ecToolLayer');
-            layer.addEventListener('pointerdown', ecToolBoxDown);
-            layer.addEventListener('pointermove', ecToolBoxMove);
-            layer.addEventListener('pointerup', ecToolBoxUp);
-            layer.addEventListener('pointercancel', () => { ecTool.drag = null; document.getElementById('ecToolRect').hidden = true; });
-            document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ecTool.mode) ecToolStop(); }); // following carries on
+            document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ecTool.mode) ecToolStop(); }); // the van picker closes; following carries on
         }
-        // The tool bar's width, for the search box beside it on phones (not while it's away on the Show Track map)
-        function ecToolMeasureW() {
-            const bar = document.getElementById('ecTools');
-            const w = bar && !bar.hidden && ecTool.where === 'main' ? Math.ceil(bar.getBoundingClientRect().width) : 0;
-            if (w) document.body.style.setProperty('--ec-tools-w', w + 'px');
-        }
-        // A map the tools can work on: taps for Measure / Nearest van, and leaving it alone while it's being used (following).
+        // A map Follow can work on: it leaves the map alone while it's being used.
         // Each map's listeners only act while the tool bar is on that map.
         function ecToolHookMap(m, el) {
             if (!m || ecTool.ovs.has(m)) return;
@@ -14046,13 +14005,6 @@
             ov.setMap(m);
             ecTool.ovs.set(m, ov);
             const here = () => ecToolMap() === m;
-            m.addListener('click', ev => {
-                if (!here() || !ecTool.mode || !ev || !ev.latLng) return;
-                if (ev.placeId) ev.stop(); // a shop icon: no Google bubble while a tool is on
-                const at = { lat: ev.latLng.lat(), lng: ev.latLng.lng() };
-                if (ecTool.mode === 'measure') ecToolMeasureAdd(at);
-                else if (ecTool.mode === 'nearest') ecToolNearestAt(at);
-            });
             // Following: the map is left alone while a finger or the mouse is on it, while it is dragged (until it settles)
             // and just after a zoom, so it never fights the user (Justin, 2026-12-28: dragging no longer stops following)
             m.addListener('dragstart', () => { if (here()) ecTool.followHold = true; });
@@ -14064,11 +14016,11 @@
         // ===== THE TOOL BAR ON THE SHOW TRACK MAP TOO (Justin, 2026-12-30) =====
         // There is one tool bar and it works on the map that's showing. When Show Track's full-screen map opens, the tool bar
         // (with its boxes and the Show Routes list) moves to that map's top right corner, where the Stop List used to be
-        // (Justin: the Stop List is gone from there), and it comes back to the main map when that closes. The tool in use
-        // (Box zoom, Measure, Nearest van) ends on the move. Following carries on (only Stop ends it): its trail and stop pins
+        // (Justin: the Stop List is gone from there), and it comes back to the header when that closes. The van picker
+        // closes on the move. Following carries on (only Stop ends it): its trail and stop pins
         // move to the map that's showing, and on the Show Track map, which has no vans drawn, a dot in the van's colour shows
         // where it is. Show Routes stays on and its stops move along too.
-        const EC_TOOL_PARTS = ['ecTools', 'ecFollowBox', 'ecToolHint', 'ecToolLayer'];
+        const EC_TOOL_PARTS = ['ecTools', 'ecFollowBox', 'ecToolHint'];
         // Where it is: 'main' (main map), 'modal' (the map in the driver window; Justin, 2026-12-30) or 'track' (Show Track's map)
         function ecToolMap() { return ecTool.where === 'track' && historicalMapInstance ? historicalMapInstance : ecTool.where === 'modal' && driverModalMap ? driverModalMap : map; }
         function ecToolMapEl() { return document.getElementById(ecTool.where === 'track' ? 'historical-map' : ecTool.where === 'modal' ? 'driver-map' : 'dispatch-map'); }
@@ -14082,9 +14034,7 @@
             if (where === 'track' && !historicalMapInstance) where = 'main';
             if (where === 'modal' && !driverModalMap) where = 'main';
             if (ecTool.where === where) return;
-            ecToolStop(); // the tool in use, on the map it was on
-            const old = ecToolMap();
-            if (old) old.setOptions({ draggableCursor: null });
+            ecToolStop(); // the van picker, on the map it was on
             ecTool.where = where;
             const wrap = ecToolWrap();
             EC_TOOL_PARTS.forEach(id => {
@@ -14166,22 +14116,6 @@
                 if (t === 'fit') return;
                 b.setAttribute('aria-pressed', String(ecTool.mode === t || (t === 'follow' && !!ecTool.follow)));
             });
-            const layer = document.getElementById('ecToolLayer');
-            if (layer) layer.hidden = ecTool.mode !== 'box';
-            if (ecToolMap()) ecToolMap().setOptions({ draggableCursor: ecTool.mode === 'measure' || ecTool.mode === 'nearest' ? 'crosshair' : null });
-            ecToolTrackTaps(ecTool.where !== 'main' && (ecTool.mode === 'measure' || ecTool.mode === 'nearest'));
-        }
-        // Show Track map / driver window map: while Measure or Nearest van is on, a tap on the track line, its arrows, stop pins, the van, saved points or the route
-        // lands on the map (a point to measure to) instead of opening their details; they work again once the tool is off
-        function ecToolTrackTaps(off) {
-            const dm = driverModalMap, box = document.getElementById('driver-map') || {};
-            const list = [historicalPolyline].concat(historicalSpeedLines || [], historicalArrowMarkers || [], historicalStopMarkers || [], ecRoute.overlayLayers || [],
-                dm ? [dm._trackPolyline].concat(dm._speedLines || [], dm._stopMarkers || []) : [], box._markers || [], box._startCircles || [], ecRoute.modalLayers || []);
-            list.forEach(o => {
-                if (!o || typeof o.setOptions !== 'function') return;
-                if (off && o._ecClk === undefined) { o._ecClk = o.get('clickable'); o.setOptions({ clickable: false }); }
-                else if (!off && o._ecClk !== undefined) { o.setOptions({ clickable: o._ecClk !== false }); delete o._ecClk; }
-            });
         }
         function ecToolHint(html) {
             const h = document.getElementById('ecToolHint');
@@ -14190,7 +14124,7 @@
             h.innerHTML = html || '';
             ecToolHintPlace();
         }
-        // While following, the other tools' box sits under the Follow box
+        // While following, the van picker's box sits under the Follow box
         // (on a computer's main map the Follow box is in the top right corner instead: then the other box stays where it is)
         function ecToolHintPlace() {
             const h = document.getElementById('ecToolHint'), fb = document.getElementById('ecFollowBox');
@@ -14203,112 +14137,24 @@
             if (typeof ecRmPlace === 'function') ecRmPlace(); // the Show Routes list goes below them
         }
         function ecToolPick(name) {
-            if (name === 'fit') { ecToolFit(); return; }
-            if (name === 'follow' && ecTool.follow) { ecToolFollowStop(); return; } // the Follow icon again: stop following
+            if (name === 'follow' && ecTool.follow) { ecToolFollowStop(); return; } // the Follow button again: stop following
             const was = ecTool.mode;
             ecToolStop(); // the tool in use ends; following carries on
             if (was === name) return; // pressed again: off
             if (typeof ecPoints !== 'undefined' && ecPoints.adding && typeof ecPointsCancelAdd === 'function') ecPointsCancelAdd();
             if (ecTool.where === 'modal' && ecRt.mode && ecRt.listener) ecRtCancel(); // was picking a Time on route point on this map
             ecTool.mode = name;
-            if (name === 'box') ecToolHint('<div class="ec-th-top"><span class="ec-th-txt"><b>Drag a box</b> over the area to zoom to</span><button type="button" class="ec-th-btn" onclick="ecToolStop()">Cancel</button></div>');
-            else if (name === 'measure') ecToolMeasureHint();
-            else if (name === 'nearest') ecToolHint('<div class="ec-th-top"><span class="ec-th-txt"><b>Tap a spot</b> to see the closest vans<small>Straight line, not road distance</small></span><button type="button" class="ec-th-btn" onclick="ecToolStop()">Done</button></div>');
-            else if (name === 'follow') ecToolFollowPicker();
+            if (name === 'follow') ecToolFollowPicker();
             ecToolSync();
         }
-        // The tool in use off (Box zoom, Measure, Nearest van, picking a van to follow): its graphics removed, its box hidden.
-        // Following carries on: only its Stop button or the Follow icon ends it.
+        // Picking a van to follow off: its box hidden. Following carries on: only its Stop button or the Follow button ends it.
         function ecToolStop() {
             ecTool.mode = '';
-            ecTool.drag = null;
-            const r = document.getElementById('ecToolRect'); if (r) r.hidden = true;
-            ecTool.meas.pts = [];
-            ecToolMeasureDraw();
-            ecToolNearestClear();
             ecToolHint('');
             ecToolSync();
         }
 
-        // ----- Box zoom -----
-        function ecToolBoxXY(ev) {
-            const r = ecToolMapEl().getBoundingClientRect();
-            return { x: Math.max(0, Math.min(r.width, ev.clientX - r.left)), y: Math.max(0, Math.min(r.height, ev.clientY - r.top)) };
-        }
-        function ecToolBoxDown(ev) {
-            ev.preventDefault();
-            try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) {}
-            ecTool.drag = { a: ecToolBoxXY(ev), b: null };
-        }
-        function ecToolBoxMove(ev) {
-            if (!ecTool.drag) return;
-            ecTool.drag.b = ecToolBoxXY(ev);
-            const a = ecTool.drag.a, b = ecTool.drag.b, rect = document.getElementById('ecToolRect');
-            const m = ecToolMapEl().getBoundingClientRect(), l = document.getElementById('ecToolLayer').getBoundingClientRect();
-            rect.hidden = false;
-            rect.style.left = (Math.min(a.x, b.x) + m.left - l.left) + 'px';
-            rect.style.top = (Math.min(a.y, b.y) + m.top - l.top) + 'px';
-            rect.style.width = Math.abs(a.x - b.x) + 'px';
-            rect.style.height = Math.abs(a.y - b.y) + 'px';
-        }
-        function ecToolBoxUp(ev) {
-            const d = ecTool.drag;
-            ecTool.drag = null;
-            document.getElementById('ecToolRect').hidden = true;
-            if (!d) return;
-            const b = ecToolBoxXY(ev), a = d.a;
-            if (Math.abs(a.x - b.x) < 12 || Math.abs(a.y - b.y) < 12) return; // a tap, not a box: keep waiting for one
-            const proj = ecToolProj();
-            if (!proj) return;
-            // As close as it can go with the whole box on screen (Justin, 2026-12-21): in-between zoom levels allowed, and the
-            // strip under the search bar and tools left out, so nothing of the box hides behind them
-            const mapEl = ecToolMapEl().getBoundingClientRect();
-            const bar = document.getElementById('ecTools');
-            const top = bar && !bar.hidden ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom - mapEl.top) + 6) : 0;
-            const bw = Math.abs(a.x - b.x), bh = Math.abs(a.y - b.y);
-            const mid = proj.fromContainerPixelToLatLng(new google.maps.Point((a.x + b.x) / 2, (a.y + b.y) / 2));
-            const zoom = Math.min(21, (ecToolMap().getZoom() || 0) + Math.log2(Math.min(mapEl.width / bw, (mapEl.height - top) / bh)));
-            ecToolMap().setOptions({ isFractionalZoomEnabled: true });
-            ecToolMap().setCenter(mid);
-            ecToolMap().setZoom(zoom);
-            if (top) ecToolMap().panBy(0, -Math.round(top / 2));
-            ecToolStop();
-        }
-
-        // ----- Measure -----
-        function ecToolKm(m) { return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' km'; }
-        function ecToolMeasureTotal() {
-            let t = 0; const p = ecTool.meas.pts;
-            for (let i = 1; i < p.length; i++) t += haversineDistance(p[i - 1].lat, p[i - 1].lng, p[i].lat, p[i].lng);
-            return t;
-        }
-        function ecToolMeasureHint() {
-            const n = ecTool.meas.pts.length;
-            const txt = n < 2 ? '<b>Tap points</b> on the map to measure' + (n ? '<small>Tap the next point</small>' : '<small>Straight line between the points</small>')
-                : '<b>' + ecToolKm(ecToolMeasureTotal()) + '</b> · ' + n + ' points<small>Tap to add more</small>';
-            ecToolHint('<div class="ec-th-top"><span class="ec-th-txt">' + txt + '</span>' +
-                (n ? '<button type="button" class="ec-th-btn" onclick="ecToolMeasureUndo()">Undo</button><button type="button" class="ec-th-btn" onclick="ecToolMeasureClear()">Clear</button>' : '') +
-                '<button type="button" class="ec-th-btn go" onclick="ecToolStop()">Done</button></div>');
-        }
-        function ecToolMeasureAdd(at) { ecTool.meas.pts.push(at); ecToolMeasureDraw(); ecToolMeasureHint(); }
-        function ecToolMeasureUndo() { ecTool.meas.pts.pop(); ecToolMeasureDraw(); ecToolMeasureHint(); }
-        function ecToolMeasureClear() { ecTool.meas.pts = []; ecToolMeasureDraw(); ecToolMeasureHint(); }
-        function ecToolMeasureDraw() {
-            const m = ecTool.meas;
-            m.dots.forEach(d => d.setMap(null)); m.dots = [];
-            if (m.line) { m.line.setMap(null); m.line = null; }
-            if (!ecToolMap() || !m.pts.length) return;
-            m.line = new google.maps.Polyline({ map: ecToolMap(), path: m.pts, clickable: false, strokeColor: '#f7c948', strokeOpacity: 1, strokeWeight: 4, zIndex: 950 });
-            let run = 0;
-            m.pts.forEach((p, i) => {
-                if (i) run += haversineDistance(m.pts[i - 1].lat, m.pts[i - 1].lng, p.lat, p.lng);
-                m.dots.push(new google.maps.Marker({ map: ecToolMap(), position: p, clickable: false, zIndex: 960,
-                    icon: { path: google.maps.SymbolPath.CIRCLE, scale: 6, fillColor: '#f7c948', fillOpacity: 1, strokeColor: '#111', strokeWeight: 2, labelOrigin: new google.maps.Point(0, -2.6) },
-                    label: i ? { text: ecToolKm(run), color: '#ffffff', fontSize: '12px', fontWeight: '800', className: 'ec-rt-label' } : null }));
-            });
-        }
-
-        // ----- Nearest van -----
+        // ----- Vans on the map (Follow) -----
         function ecToolVans() {
             const out = [];
             Object.entries(getFilteredDrivers()).forEach(([id, drv]) => {
@@ -14319,68 +14165,6 @@
             });
             return out;
         }
-        function ecToolNearestClear() {
-            const n = ecTool.near;
-            if (n.pin) { n.pin.setMap(null); n.pin = null; }
-            n.lines.forEach(l => l.setMap(null)); n.lines = [];
-        }
-        function ecToolNearestAt(at) {
-            ecToolNearestClear();
-            const n = ecTool.near;
-            n.pin = new google.maps.Marker({ map: ecToolMap(), position: at, clickable: false, zIndex: 970,
-                icon: { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: '#ef4444', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 3 } });
-            const vans = ecToolVans().map(v => Object.assign(v, { m: haversineDistance(at.lat, at.lng, v.lat, v.lng) })).sort((a, b) => a.m - b.m).slice(0, 6);
-            vans.slice(0, 3).forEach(v => n.lines.push(new google.maps.Polyline({ map: ecToolMap(), path: [at, { lat: v.lat, lng: v.lng }], clickable: false, strokeOpacity: 0, zIndex: 940,
-                icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: v.color, strokeWeight: 3, scale: 3 }, offset: '0', repeat: '12px' }] })));
-            // Show Track map: no vans drawn there, so the closest ones get a dot in their colour at the end of their line
-            vans.slice(0, 3).forEach(v => { if (ecToolNeedsDot(v.id)) n.lines.push(ecToolVanDot(v, 7, 945)); });
-            const rows = vans.length ? vans.map((v, i) => '<button type="button" class="ec-th-row" onclick="ecToolOpenVan(\'' + ecAttrJs(v.id) + '\')"><span class="ec-th-dot" style="--c:' + ecEsc(v.color) + '"></span>' +
-                (i + 1) + '. ' + ecEsc(v.name) + '<span class="k">' + ecToolKm(v.m) + '</span></button>').join('') : '<div class="ec-th-row">No vans on the map right now.</div>';
-            ecToolHint('<div class="ec-th-top"><span class="ec-th-txt"><b>Closest vans</b><small>Straight line · tap another spot to move it</small></span><button type="button" class="ec-th-btn go" onclick="ecToolStop()">Done</button></div>' +
-                '<div class="ec-th-rows">' + rows + '</div>');
-        }
-        function ecToolOpenVan(id) {
-            // Show Track map: the map goes to the van (its window is under this map). Driver window: that van's window opens.
-            if (ecTool.where === 'track') { const v = ecToolVans().find(x => x.id === id), m = ecToolMap(); if (v && m) { m.panTo({ lat: v.lat, lng: v.lng }); if ((m.getZoom() || 0) < 14) m.setZoom(14); } return; }
-            if (typeof openDriverModal === 'function') openDriverModal(id);
-        }
-
-        // ----- Fit all -----
-        function ecToolFit() {
-            if (!ecToolMap()) return;
-            const b = new google.maps.LatLngBounds();
-            let n = 0;
-            const add = p => { if (p && isFinite(p.lat) && isFinite(p.lng)) { b.extend(p); n++; } };
-            const track = ecTool.where !== 'main';
-            if (ecTool.where === 'track') {
-                // Show Track map: the track and its stops, plus the van being followed (no other vans are drawn there)
-                const id = historicalOverlayDriverId;
-                (historicalTracks[id] || []).forEach(add);
-                (historicalStopEvents[id] || []).forEach(add);
-                if (ecTool.followDot) { const p = ecTool.followDot.getPosition(); add({ lat: p.lat(), lng: p.lng() }); }
-            } else if (ecTool.where === 'modal') {
-                // driver window map: this van, its track and stops on the map now, plus the van being followed
-                const id = activeModalDriverId, drv = drivers[id], L = drv && drv.lastLocation;
-                if (L) add({ lat: Number(L.lat), lng: Number(L.lng) });
-                const hist = isHistoricalMode[id] && historicalTracks[id] && historicalTracks[id].length;
-                ((hist ? historicalTracks[id] : driverTracks[id]) || []).forEach(add);
-                ((hist ? historicalStopEvents[id] : driverStopEvents[id]) || []).forEach(add);
-                if (ecTool.followDot) { const p = ecTool.followDot.getPosition(); add({ lat: p.lat(), lng: p.lng() }); }
-            } else {
-                ecToolVans().forEach(v => add(v));
-                ecPu.list.forEach(add); // the waiting pickups
-            }
-            // the route stops on this map: every driver's (Show Routes) on the main map, this driver's (Show route) in its window
-            const layers = ecTool.where === 'main' ? ecRmap.layers : ecTool.where === 'modal' ? ecRoute.modalLayers : ecRoute.overlayLayers;
-            (layers || []).forEach(l => { const p = l.getPosition && l.getPosition(); if (p) add({ lat: p.lat(), lng: p.lng() }); });
-            ecTool.meas.pts.forEach(add);
-            if (ecTool.near.pin) { const p = ecTool.near.pin.getPosition(); add({ lat: p.lat(), lng: p.lng() }); }
-            if (!n) return;
-            const m = ecToolMap();
-            if (n === 1) { m.panTo(b.getCenter()); m.setZoom(Math.max(m.getZoom() || 0, 15)); return; }
-            m.fitBounds(b, track ? { top: 70, right: 40, bottom: 40, left: 40 } : ecMainMapPadding(b));
-        }
-
         // ----- Follow a van -----
         function ecToolFollowPicker() {
             const vans = ecToolVans().sort((a, b) => a.name.localeCompare(b.name));
@@ -14657,11 +14441,9 @@
                 '<div style="font-size:18px; color:#e74c3c;">⏸ ' + ecFollowDur(ev.duration) + (ev.now ? ' so far' : '') + '</div></div>');
             f.info.open(ecToolMap(), mk);
         }
-        // A van tapped while a tool is on: Follow picks it, Measure uses where it is. true = handled (no van window)
+        // A van tapped while picking a van to follow: Follow picks it. true = handled (no van window)
         function ecToolVanTap(id) {
             if (ecTool.mode === 'follow') { ecToolFollow(id); return true; }
-            if (ecTool.mode === 'measure') { const v = ecToolVans().find(x => x.id === id); if (v) ecToolMeasureAdd({ lat: v.lat, lng: v.lng }); return true; }
-            if (ecTool.mode === 'nearest') { const v = ecToolVans().find(x => x.id === id); if (v) ecToolNearestAt({ lat: v.lat, lng: v.lng }); return true; }
             return false;
         }
 
@@ -15011,8 +14793,8 @@
                 gestureHandling: 'greedy',
                 mapTypeControl: false,
                 keyboardShortcuts: false,
-                // Only one map button: Fit, alone in the bottom left (the mic button has the bottom right, for the
-                // thumb). No zoom buttons or arrow pad (pinch / mouse wheel zoom), no Street View, no full screen.
+                // No buttons on the map itself (Fit and Saved points are in the header; the mic has the bottom right, for
+                // the thumb). No zoom buttons or arrow pad (pinch / mouse wheel zoom), no Street View, no full screen.
                 zoomControl: false,
                 cameraControl: false,
                 streetViewControl: false,
@@ -15028,34 +14810,8 @@
 
             updateMapMarkers();
 
-            const fitControlDiv = document.createElement('div');
-            fitControlDiv.innerHTML = `
-            <button class="map-fit-btn" aria-label="Fit all stops">
-              <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><rect x="7.5" y="7.5" width="9" height="9" rx="1.5"/></svg>
-            </button>
-          `;
-            const fitButton = fitControlDiv.querySelector('.map-fit-btn');
-            fitButton.addEventListener('click', function(e) {
-                e.stopPropagation();
-                fitMainMapToStopsAndDrivers();
-            });
-            // Saved points: the pin beside Fit shows every saved point on the map with a list (SAVED POINTS)
-            const pointsButton = document.createElement('button');
-            pointsButton.type = 'button';
-            pointsButton.id = 'ecPointsBtn';
-            pointsButton.className = 'ec-points-btn';
-            pointsButton.title = 'Saved points';
-            pointsButton.setAttribute('aria-label', 'Saved points');
-            pointsButton.setAttribute('aria-pressed', 'false');
-            pointsButton.innerHTML = '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s-7-6.6-7-12a7 7 0 0 1 14 0c0 5.4-7 12-7 12z"/><circle cx="12" cy="9.5" r="2.6"/></svg>';
-            pointsButton.addEventListener('click', function(e) {
-                e.stopPropagation();
-                ecPointsToggle();
-            });
-            fitControlDiv.appendChild(pointsButton);
+            // Saved points + Fit are buttons in the middle of the header now (#ecHdrTools; Justin, 2026-12-31)
             ecPointsSyncButton();
-            fitControlDiv.className = 'ec-main-fit-ctl';
-            map.controls[google.maps.ControlPosition.BOTTOM_LEFT].push(fitControlDiv);
 
             // Save this user's map view (not shared), at most once per 1.5 s of panning
             let mapViewSaveTimer = null;
@@ -15076,6 +14832,7 @@
         }
 
         function fitMainMapToStopsAndDrivers() {
+            if (!map) return; // (the header button is there before the map is made)
             const bounds = new google.maps.LatLngBounds();
             let hasPoints = false;
             Object.values(drivers).forEach(drv => {
@@ -15162,7 +14919,7 @@
                     marker._iconKey = iconKey; marker._etaKey = ecEtaMapKey(id);
                     marker._target = pos;
                     marker.addListener('click', function() {
-                        if (ecToolVanTap(id)) return; // a map tool is on (Follow / Measure / Nearest van)
+                        if (ecToolVanTap(id)) return; // picking a van to follow
                         if (ecPoints.adding) { ecPointsPickVan(id); return; } // New point: use where this van is
                         if (ecPoints.edit) return; // sizing a point: the van stays put under the circle
                         if (typeof ecLogTakeVanTap === 'function' && ecLogTakeVanTap(id)) return; // computers: its day in the log
@@ -17130,7 +16887,7 @@
             const wrapper = document.getElementById('mainMapWrapper');
             if (!container || !header || !wrapper) return;
             if (ecHeaderDriversMq.matches) {
-                if (container.parentNode !== header) header.insertBefore(container, document.getElementById('headerGroupToggles') || header.querySelector('.header-controls'));
+                if (container.parentNode !== header) header.insertBefore(container, header.querySelector('.header-controls')); // after the header buttons
             } else if (container.parentNode !== wrapper) {
                 wrapper.appendChild(container);
             }
@@ -24646,10 +24403,10 @@
             // ----- Styles (only added in the app) -----
             const css = document.createElement('style');
             css.textContent = `
-                #dispatch-map .ec-alerts-btn svg { fill: none; stroke: #f7c948; }
-                #dispatch-map .ec-alerts-btn.is-on svg { fill: #f7c948; stroke: #111; }
-                #dispatch-map .ec-alerts-btn { position: relative; }
-                #dispatch-map .ec-alerts-btn .eca-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #2ee66b; box-shadow: 0 0 0 2px #111; }
+                #ecHdrTools .ec-alerts-btn svg { fill: none; stroke: #f7c948; }
+                #ecHdrTools .ec-alerts-btn.is-on svg { fill: #f7c948; stroke: #111; }
+                #ecHdrTools .ec-alerts-btn { position: relative; }
+                #ecHdrTools .ec-alerts-btn .eca-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #2ee66b; box-shadow: 0 0 0 2px #111; }
                 body.ec-alerts-open .ec-voice-btn, body.ec-alerts-open .ec-voice-caption { display: none; }
                 #ecAlertsPanel .eca-row.is-new, body.light-mode #ecAlertsPanel .eca-row.is-new { border-color: #f7c948; box-shadow: 0 0 0 2px rgba(247, 201, 72, 0.45); animation: ecaFlash 0.9s ease-in-out 3; }
                 body.light-mode #ecAlertsPanel .eca-row.is-new { border-color: #d9a800; }
@@ -24947,7 +24704,7 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.id = 'ecAlertsBtn';
-                btn.className = 'ec-points-btn ec-alerts-btn';
+                btn.className = 'ec-points-btn ec-alerts-btn ec-hb ec-hb-points';
                 btn.setAttribute('aria-label', 'Driver alerts');
                 btn.setAttribute('aria-pressed', 'false');
                 btn.innerHTML = BELL;

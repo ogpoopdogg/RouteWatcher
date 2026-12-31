@@ -108,8 +108,32 @@ async function open(browser, { w, h, framed, data, history, shift }) {
         // One map on computers (Justin, 2026-12-30): no top name buttons on a computer on its own (bottom buttons find vans)
         const topShown = !(label === 'computer' && !framed);
         assert.strictEqual(await rw.isVisible('#mapDriverControl'), topShown, `${name}: top name buttons ${topShown ? 'shown' : 'gone'}`);
-        // Show Routes is the tool bar button everywhere; the old big buttons are gone
-        assert.ok(await rw.isVisible('#ecToolRoutes'), `${name}: Show Routes in the tool bar`);
+        // Header buttons (Justin, 2026-12-31): Follow, Show Routes, Saved points, Fit in the header; Box zoom, Measure,
+        // Nearest van and Fit all are gone. Computers on their own: exactly in the middle of the header.
+        const hdr = await rw.evaluate(() => {
+          const ids = ['ecTools', 'ecPointsBtn', 'ecFitBtn'];
+          const inHdr = ids.every((id) => document.querySelector('#app > header #ecHdrTools #' + id));
+          const btns = [...document.querySelectorAll('#ecHdrTools button')].filter((b) => b.offsetParent);
+          const hr = document.querySelector('#app > header').getBoundingClientRect();
+          const l = Math.min(...btns.map((b) => b.getBoundingClientRect().left)), r = Math.max(...btns.map((b) => b.getBoundingClientRect().right));
+          const sizes = new Set(btns.map((b) => Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height)));
+          const inside = btns.every((b) => { const x = b.getBoundingClientRect(); return x.top >= hr.top && x.bottom <= hr.bottom; });
+          // nothing in the header overlaps another thing
+          const parts = [...document.querySelectorAll('#app > header > div:first-child > *, #ecHdrTools button, #app > header .header-controls button')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
+          let overlap = false;
+          for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = parts[i], b = parts[j]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) overlap = true; }
+          return { inHdr, n: btns.length, mid: Math.abs((l + r) / 2 - (hr.left + hr.width / 2)), sizes: sizes.size, inside, overlap,
+            old: document.querySelectorAll('[data-tool="box"], [data-tool="measure"], [data-tool="nearest"], [data-tool="fit"], #ecToolLayer, #dispatch-map .ec-main-fit-ctl').length };
+        });
+        assert.ok(hdr.inHdr && hdr.n === 4 && hdr.sizes === 1 && hdr.inside, `${name}: 4 same-size header buttons ${JSON.stringify(hdr)}`);
+        assert.strictEqual(hdr.old, 0, `${name}: old map tools gone`);
+        assert.ok(!hdr.overlap, `${name}: nothing overlaps in the header`);
+        if (label === 'computer' && !framed) assert.ok(hdr.mid < 2, `${name}: header buttons centred (${hdr.mid})`);
+        assert.ok(await rw.isVisible('#ecToolRoutes') && await rw.isVisible('#ecHdrTools [data-tool="follow"]'), `${name}: Follow + Show Routes in the header`);
+        await rw.click('#ecFitBtn'); // works (no error)
+        await rw.click('#ecPointsBtn');
+        await rw.waitForSelector('#ecPointsPanel:not([hidden])');
+        await rw.click('#ecPointsBtn');
         assert.strictEqual(await rw.locator('#ecRtBtn, #ecRtPast').count(), 0, `${name}: no big Show/Past Routes buttons`);
         await rw.click('#ecToolRoutes');
         await rw.waitForSelector('#ecRtPanel:not([hidden])');
@@ -214,9 +238,9 @@ async function open(browser, { w, h, framed, data, history, shift }) {
         assert.ok(await rw.isVisible('#historicalOverlay #ecTools'), `${name}: tool bar shows on the Show Track map`);
         assert.ok(await rw.evaluate(() => { const b = document.getElementById('ecTools').getBoundingClientRect(); return b.right > innerWidth - 40 && b.top < 140; }), `${name}: tool bar in the top right corner`);
         assert.strictEqual(await rw.locator('#historicalOverlay .ec-contact-list').count(), 0, `${name}: no Stop List on the Show Track map`);
-        await rw.click('#historicalOverlay .ec-tool[data-tool="measure"]');
-        assert.strictEqual(await rw.getAttribute('#historicalOverlay .ec-tool[data-tool="measure"]', 'aria-pressed'), 'true', `${name}: Measure on, on the Show Track map`);
-        assert.ok(await rw.isVisible('#historicalOverlay #ecToolHint'), `${name}: Measure box on the Show Track map`);
+        await rw.click('#historicalOverlay .ec-tool[data-tool="follow"]');
+        assert.strictEqual(await rw.getAttribute('#historicalOverlay .ec-tool[data-tool="follow"]', 'aria-pressed'), 'true', `${name}: picking a van to follow, on the Show Track map`);
+        assert.ok(await rw.isVisible('#historicalOverlay #ecToolHint'), `${name}: van picker on the Show Track map`);
         // closing it: the tool bar goes to the driver window's map (top right), whose route button shows only this driver's
         // route; no Stop List, Clear Track or Show route button in the driver window any more (Justin, 2026-12-30)
         await rw.evaluate(() => closeHistoricalOverlay());
@@ -273,8 +297,19 @@ async function open(browser, { w, h, framed, data, history, shift }) {
         await rw.evaluate(() => { closeDriverModal(); openDriverModal('g2'); });
         assert.ok(await rw.evaluate(() => document.getElementById('ecSumBox').hidden), `${name}: another driver: no old day summary`);
         await rw.evaluate(() => closeDriverModal());
-        assert.ok(await rw.evaluate(() => document.getElementById('mainMapWrapper').contains(document.getElementById('ecTools')) && ecTool.where === 'main' && !ecTool.mode), `${name}: tool bar back on the main map, Measure off`);
-        assert.ok(await rw.isVisible('#ecTools'), `${name}: tool bar shows on the main map again`);
+        assert.ok(await rw.evaluate(() => document.getElementById('ecHdrTools').contains(document.getElementById('ecTools')) && ecTool.where === 'main' && !ecTool.mode), `${name}: Follow + Show Routes back in the header, van picker closed`);
+        assert.ok(await rw.isVisible('#ecToolRoutes'), `${name}: Follow + Show Routes show in the header again`);
+        // Follow from the header: the van picker opens, a van is followed, the Follow button again ends it
+        await rw.evaluate(() => document.getElementById('ecOfflineBanner').classList.remove('visible')); // (the stand-in database goes "offline" by now)
+        await rw.click('#ecHdrTools [data-tool="follow"]');
+        await rw.waitForSelector('#ecToolHint:not([hidden]) .ec-th-chip');
+        await rw.click('#ecToolHint .ec-th-chip');
+        assert.ok(await rw.evaluate(() => !!ecTool.follow && !document.getElementById('ecFollowBox').hidden), `${name}: following from the header`);
+        await rw.click('#ecToolRoutes'); // Show Routes while following: following carries on
+        assert.ok(await rw.evaluate(() => !!ecTool.follow && ecRmap.on), `${name}: Show Routes while following`);
+        await rw.click('#ecToolRoutes');
+        await rw.click('#ecHdrTools [data-tool="follow"]');
+        assert.ok(await rw.evaluate(() => !ecTool.follow && document.getElementById('ecFollowBox').hidden), `${name}: Follow button again stops following`);
         assert.deepStrictEqual(errors, [], `${name}: no page errors`);
         console.log(`  ok: ${name}`);
         await ctx.close();
