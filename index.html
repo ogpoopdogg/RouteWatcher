@@ -3206,6 +3206,10 @@
             display: block;
         }
         body.light-mode .ec-offline-banner { color: #fff !important; }
+        /* The red offline bar is never shown any more (Justin, 2026-12-31: it covered the header buttons). Everything behind it
+           still works the same: the page still marks it .visible while there's no connection, which turns the LIVE badge grey,
+           changes are still sent when the connection returns, and the wake screen still decides when an outage is real. */
+        #ecOfflineBanner, #ecOfflineBanner.visible { display: none !important; }
         .attention-strip {
             display: flex;
             flex-wrap: wrap;
@@ -11637,6 +11641,7 @@
         }
 
         // ===== CONNECTION BANNER =====
+        // (the bar itself is hidden by CSS since 2026-12-31; its .visible class still drives the grey LIVE badge)
         let ecOfflineTimer = null;
         function ecWatchConnection() {
             const banner = document.getElementById('ecOfflineBanner');

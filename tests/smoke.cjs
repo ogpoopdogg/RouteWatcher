@@ -300,7 +300,10 @@ async function open(browser, { w, h, framed, data, history, shift }) {
         assert.ok(await rw.evaluate(() => document.getElementById('ecHdrTools').contains(document.getElementById('ecTools')) && ecTool.where === 'main' && !ecTool.mode), `${name}: Follow + Show Routes back in the header, van picker closed`);
         assert.ok(await rw.isVisible('#ecToolRoutes'), `${name}: Follow + Show Routes show in the header again`);
         // Follow from the header: the van picker opens, a van is followed, the Follow button again ends it
-        await rw.evaluate(() => document.getElementById('ecOfflineBanner').classList.remove('visible')); // (the stand-in database goes "offline" by now)
+        // Offline (the stand-in database goes "offline" by now): no red bar over the header any more (Justin, 2026-12-31),
+        // the LIVE badge goes grey instead, and the header buttons can still be tapped (the clicks below)
+        assert.ok(await rw.evaluate(() => { const b = document.getElementById('ecOfflineBanner'); b.classList.add('visible');
+          return getComputedStyle(b).display === 'none' && getComputedStyle(document.querySelector('#app > header .badge .ec-live-dot')).backgroundColor === 'rgb(107, 112, 128)'; }), `${name}: offline: no red bar, LIVE grey`);
         await rw.click('#ecHdrTools [data-tool="follow"]');
         await rw.waitForSelector('#ecToolHint:not([hidden]) .ec-th-chip');
         await rw.click('#ecToolHint .ec-th-chip');
