@@ -8049,6 +8049,10 @@
         #ecLog .ec-log-tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; border: 1px solid; white-space: nowrap; }
         #ecLog .ec-log-tag.today, #ecLog .ec-log-tag.live { color: #6ee7a4; border-color: rgba(52, 210, 123, 0.6); background: rgba(52, 210, 123, 0.1); }
         #ecLog .ec-log-tag.past { color: #fcd56b; border-color: rgba(247, 201, 72, 0.6); background: rgba(247, 201, 72, 0.1); }
+        /* driven with nobody clocked in (ecLogUnSpans): orange tag, dashed card, orange section title */
+        #ecLog .ec-log-tag.un { color: #fdba74; border-color: rgba(251, 146, 60, 0.65); background: rgba(251, 146, 60, 0.12); }
+        #ecLog .ec-log-card.is-un { border-style: dashed; }
+        #ecLog .ec-log-sec.warn span { color: #fdba74; }
         #ecLog .ec-log-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 10px; border: 1px solid var(--lg-line2); background: rgba(255, 255, 255, 0.04); color: var(--lg-text); cursor: pointer; transition: border-color .18s, background .18s, transform .15s; }
         #ecLog .ec-log-x svg { width: 16px; height: 16px; stroke-width: 2.4; }
         #ecLog .ec-log-x:hover { border-color: var(--lg-gold); background: rgba(247, 201, 72, 0.1); transform: rotate(90deg); }
@@ -8218,6 +8222,8 @@
         html body.light-mode #ecLog .ec-log-stop.sev-25 .ec-log-sd { background: #dc2626; border-color: #b91c1c; color: #fff !important; }
         html body.light-mode #ecLog .ec-log-tag.today, html body.light-mode #ecLog .ec-log-tag.live { color: #15803d !important; background: #ecfdf3; border-color: #86d9a8; }
         html body.light-mode #ecLog .ec-log-tag.past { color: #8a6200 !important; background: #fff8e1; border-color: #e7c35a; }
+        html body.light-mode #ecLog .ec-log-tag.un { color: #c2410c !important; background: #fff4ec; border-color: #f5a66b; }
+        html body.light-mode #ecLog .ec-log-sec.warn span { color: #c2410c !important; }
         html body.light-mode #ecLog .ec-log-wd { background: #fff !important; border: 1px solid var(--lg-line) !important; }
         html body.light-mode #ecLog .ec-log-wd:hover { border-color: #e0b000 !important; }
         html body.light-mode #ecLog .ec-log-wd.on { background: #fff6d6 !important; border-color: #d9a400 !important; }
@@ -20377,8 +20383,62 @@
             return L > 0.33 ? '#0b1020' : '#ffffff';
         }
         // A card / stop index: a stretch's number, or 'g' = the van's GPS for the whole day
-        function ecLogIdx(v) { return v === 'g' ? 'g' : Number(v); }
-        function ecLogSpanAt(pd, i) { return pd ? (i === 'g' ? pd.gpsDay : pd.spans[i]) : null; }
+        function ecLogIdx(v) { return v === 'g' || /^u\d+$/.test(String(v)) ? String(v) : Number(v); }
+        function ecLogSpanAt(pd, i) {
+            if (!pd) return null;
+            if (i === 'g') return pd.gpsDay;
+            if (typeof i === 'string' && i.charAt(0) === 'u') return (pd.unSpans || [])[Number(i.slice(1))] || null;
+            return pd.spans[i];
+        }
+        // ===== DRIVEN WITH NOBODY CLOCKED IN: its own cards in the van's day =====
+        // Drivers don't always pick or switch the van in the Time Clock, so a van can drive a whole day with nobody on it
+        // (Justin, 2026-12-30: "all the same information, but when it's unassigned"). From the van's whole-day GPS track
+        // (the one its GPS card already reads: no new GPS call), each stretch it drove while nobody was clocked in on it
+        // becomes a card like a driver's: distance, driving, stops, longest stop, top speed, the stops list, and Show on
+        // the map. A stretch is from its first move to its last; a new one starts after EC_LOG_UN_GAP_MS parked or when
+        // someone's clocked-in time comes between. Under EC_LOG_UN_MIN_KM is GPS wobble, not driving.
+        const EC_LOG_UN_GAP_MS = 45 * 60000;
+        const EC_LOG_UN_MIN_KM = 0.5;
+        function ecLogUnSpans(vd) {
+            const g = vd && vd.gpsDay, t = g && ecLogTrack(g);
+            if (!t || !t.raw || t.error) return [];
+            const full = t.full || t.raw, nowMs = ecServerNow(), today = ecLog.day === ecLogToday();
+            const clocked = (vd.spans || []).filter(x => x.src !== 'gps'); // a GPS match isn't a clock in (same as ecLogUnclocked)
+            const inside = ms => clocked.some(sp => ms >= sp.from && ms <= (sp.live ? nowMs : sp.to));
+            const between = (a, b) => clocked.some(sp => sp.from < b && (sp.live ? nowMs : sp.to) > a);
+            const pts = decimatePoints(full, TRACK_FILTER_DISTANCE);
+            const groups = [];
+            let cur = null;
+            for (let i = 1; i < pts.length; i++) {
+                const a = pts[i - 1], b = pts[i];
+                // parked points are thinned out, so a long step is mostly parked: the move is the last 2 minutes of it
+                const st = Math.max(a.timestamp, b.timestamp - 120000);
+                if (inside((st + b.timestamp) / 2)) continue;
+                const d = haversineDistance(a.lat, a.lng, b.lat, b.lng);
+                if (d <= 0) continue;
+                if (cur && (st - cur.to > EC_LOG_UN_GAP_MS || between(cur.to, st))) { groups.push(cur); cur = null; }
+                if (!cur) cur = { from: st, to: b.timestamp, m: 0 };
+                cur.to = b.timestamp; cur.m += d;
+            }
+            if (cur) groups.push(cur);
+            const matched = (vd.spans || []).filter(x => x.src === 'gps');
+            const out = [];
+            groups.filter(x => x.m / 1000 >= EC_LOG_UN_MIN_KM).forEach(x => {
+                const live = today && nowMs - x.to < 10 * 60000 && !inside(nowMs);
+                const sp = { gpsId: vd.id, from: x.from, to: live ? nowMs : x.to, start: x.from, end: x.to, live: live, cutStart: false, cutEnd: false,
+                    name: 'Nobody clocked in', color: vd.color, gps: true, un: true, km: x.m / 1000 };
+                const m = matched.find(y => y.from < x.to && (y.live ? nowMs : y.to) > x.from);
+                if (m) sp.match = m.ek;
+                // its track and stops, cut from the whole-day track (redone when that track is read again)
+                const key = ecLogTrackKey(sp), have = ecLog.tracks[key];
+                if (!have || have.srcAt !== t.at) {
+                    const raw = full.filter(p => p.timestamp >= x.from && p.timestamp <= (live ? Infinity : x.to));
+                    ecLog.tracks[key] = { raw: raw, stops: ecDetectStops(raw), at: t.at, srcAt: t.at };
+                }
+                out.push(sp);
+            });
+            return out;
+        }
         // The van's GPS card for the picked day: Show Track for the van on the main map (Justin, 2026-12-30: one map for
         // everything). Its totals, stops and track run from the first punch in on this van that day to the last punch out
         // (or now while someone is still on), not midnight to midnight, which was mostly parked time (Justin, 2026-12-30).
@@ -20865,7 +20925,7 @@
             document.querySelectorAll('#ecLogCols .ec-log-p.is-sel').forEach(b => b.classList.remove('is-sel'));
             ecLogLayoutChanged();
         }
-        function ecLogTrackKey(sp) { return sp.gpsId + '|' + sp.from + '|' + (sp.live ? 'live' : sp.to) + (sp.whole && sp.fetchFrom !== undefined ? '|day' : ''); }
+        function ecLogTrackKey(sp) { return sp.gpsId + '|' + sp.from + '|' + (sp.live ? 'live' : sp.to) + (sp.whole && sp.fetchFrom !== undefined ? '|day' : '') + (sp.un ? '|un' : ''); }
         function ecLogTrack(sp) { return ecLog.tracks[ecLogTrackKey(sp)] || null; }
         function ecLogStats(t) {
             const raw = t.raw, stops = t.stops;
@@ -20933,6 +20993,8 @@
             const id = ecLog.sel, vd = ecLog.byVan[id];
             if (!vd) return;
             vd.gpsDay = ecLogGpsDay(vd);
+            vd.unSpans = ecLogUnSpans(vd);
+            const unKm = vd.unSpans.reduce((a, x) => a + x.km, 0);
             const today = ecLogToday(), diff = Math.round((ecLog.day - today) / 86400000);
             const wantWho = diff === 0 && ecTcHasDevice(drivers[id]);
             const dayText = ecFormat(ecLog.day + 43200000, { weekday: 'long', month: 'short', day: 'numeric' });
@@ -20947,7 +21009,10 @@
                 html += '<div class="ec-log-note err">Couldn\'t read the Time Clock for this day, so who drove this van isn\'t known. <button type="button" class="ec-log-link" data-act="retry">Try again</button></div>';
             } else if (!vd.spans.length) {
                 html += '<div class="ec-log-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v9.5h-11z"/><path d="M13.5 9.5h4.2l3.3 3.4V16h-7.5z"/><circle cx="6.5" cy="17" r="1.9"/><circle cx="17" cy="17" r="1.9"/></svg><b>Nobody drove it on ' + ecEsc(ecFormat(ecLog.day + 43200000, { weekday: 'short', month: 'short', day: 'numeric' })) + '</b>' +
-                    '<span>No one was clocked in on ' + ecEsc(vd.name) + ' this day. Pick another day above, or one of the last 7 days below.</span></div>';
+                    '<span>No one was clocked in on ' + ecEsc(vd.name) + ' this day.' + (vd.unSpans.length ? ' Its GPS shows it drove ' + unKm.toFixed(1) + ' km anyway: see Nobody clocked in below.' : ' Pick another day above, or one of the last 7 days below.') + '</span></div>';
+                if (vd.unSpans.length) html += '<div class="ec-log-acts"><button type="button" class="ec-log-btn' + (ecLog.drawn === 'all' ? ' on' : '') + '" data-act="all">' +
+                    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Whole day on the map</button>' +
+                    '<button type="button" class="ec-log-btn ghost" data-act="clear"' + (ecLog.drawn !== null ? '' : ' hidden') + '>Clear map</button></div>';
             } else {
                 let km = 0, stops = 0, long = 0, loaded = 0;
                 vd.spans.forEach(sp => { if (!sp.gps) return; const t = ecLogTrack(sp); if (t && t.raw) { const s = ecLogStats(t); km += s.km; stops += s.stops; long += s.long; loaded++; } });
@@ -20967,6 +21032,10 @@
                     '<button type="button" class="ec-log-btn ghost" data-act="clear"' + (ecLog.drawn !== null ? '' : ' hidden') + '>Clear map</button></div>';
                 html += '<div class="ec-log-sec"><span>Who drove it</span><i></i></div>';
                 vd.spans.forEach((sp, i) => { html += ecLogCard(sp, i); });
+            }
+            if (vd.unSpans.length) {
+                html += '<div class="ec-log-sec warn"><span>Nobody clocked in · ' + unKm.toFixed(1) + ' km</span><i></i></div>';
+                vd.unSpans.forEach((sp, k) => { html += ecLogCard(sp, 'u' + k); });
             }
             // the van's own GPS for the whole day, clocked in or not: Show Track for the van, on the main map
             if (vd.gpsDay) html += '<div class="ec-log-sec"><span>GPS track · ' + (vd.gpsDay.noPunch ? 'whole day' : 'punch in to punch out') + '</span><i></i></div>' + ecLogCard(vd.gpsDay, 'g');
@@ -21011,12 +21080,14 @@
             const t = ecLogTrack(sp), drawn = ecLog.drawn === i;
             const time = (sp.whole && sp.noPunch ? 'Midnight' : ecLogWhen(typeof sp.start === 'number' ? sp.start : sp.from, ecLog.day)) + ' – ' + (sp.live ? 'now' : sp.cutEnd ? 'midnight' : formatTimestampTo12h(sp.to));
             const van = ecLogVan(sp.gpsId, sp.name);
-            let html = '<div class="ec-log-card' + (drawn ? ' on' : '') + (sp.live ? ' is-live' : '') + '" data-i="' + i + '" style="--van:' + ecEsc(sp.color) + ';--d:' + (typeof i === 'number' ? i * 70 : 0) + 'ms" role="button" tabindex="0" aria-pressed="' + drawn + '" aria-label="Show ' + ecEsc(sp.name) + ' on the map">' +
+            let html = '<div class="ec-log-card' + (drawn ? ' on' : '') + (sp.live ? ' is-live' : '') + (sp.un ? ' is-un' : '') + '" data-i="' + i + '" style="--van:' + ecEsc(sp.color) + ';--d:' + (typeof i === 'number' ? i * 70 : 0) + 'ms" role="button" tabindex="0" aria-pressed="' + drawn + '" aria-label="Show ' + ecEsc(sp.name) + ' on the map">' +
                 '<div class="ec-log-ch"><span class="ec-log-chip"></span><div class="ec-log-cn"><b>' + ecEsc(sp.name) + '</b>' + (ecLog.kind !== 'v' && van.nick ? '<small>' + ecEsc(van.nick) + '</small>' : '') + '</div>' +
-                (sp.live ? '<span class="ec-log-tag live"><i class="ec-log-live" aria-hidden="true"></i>Driving now</span>' : '') + '</div>' +
+                (sp.live ? '<span class="ec-log-tag live"><i class="ec-log-live" aria-hidden="true"></i>Driving now</span>' : sp.un ? '<span class="ec-log-tag un">Not assigned</span>' : '') + '</div>' +
                 '<div class="ec-log-ct"><span>' + ecEsc(time) + '</span><b>' + ecLogDur(sp.to - sp.from) + '</b></div>';
             if (sp.whole && sp.noPunch) html += '<div class="ec-log-note">Nobody clocked in on this van this day' + (sp.carried ? ' (only a shift from the day before carried over)' : '') + ', so this is the whole day.</div>';
             else if (sp.whole) html += '<div class="ec-log-note">From the first punch in on this van to the ' + (sp.live ? 'last one, still on now' : 'last punch out') + '.</div>';
+            if (sp.un) html += '<div class="ec-log-note warn">Nobody was clocked in on this van while it drove ' + sp.km.toFixed(1) + ' km here' +
+                (sp.match ? '. Matched by GPS to ' + ecEsc(String(ecLogName(sp.match)).split(/\s+/)[0]) + ' (on the clock with no van)' : '') + '.</div>';
             if (sp.src === 'nick') html += '<div class="ec-log-note">Not in the Time Clock. Counted from ' + ecEsc(formatTimestampTo12h(sp.from)) + ' because the van\'s nickname is ' + ecEsc(sp.nick) + '.</div>';
             else if (sp.cleared) html += '<div class="ec-log-note warn">Set to "No vehicle" in the Time Clock at ' + ecEsc(formatTimestampTo12h(sp.cleared)) + ', after the punch out. This is the van that was picked.</div>';
             else if (sp.src === 'gps') html += '<div class="ec-log-note">Not in the Time Clock. Matched by GPS: it drove ' + (sp.km || 0).toFixed(1) + ' km while ' + ecEsc(String(ecLogName(sp.ek || ecLog.sel) || 'they').split(/\s+/)[0]) + ' was on the clock and nobody was clocked in on it.</div>';
@@ -21045,7 +21116,7 @@
                 html += ecLogStopsHtml(t.stops, i);
             }
             // the other way round: this van's whole day from a driver's card, this driver's whole day from a van's card
-            const jump = sp.whole ? '' : ecLog.kind === 'v'
+            const jump = sp.whole || sp.un ? (sp.un && sp.match ? '<button type="button" class="ec-log-jump" data-act="jump" data-kind="p" data-key="' + ecEsc(sp.match) + '">' + ecEsc(String(ecLogName(sp.match)).split(/\s+/)[0]) + '\'s day<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' : '') : ecLog.kind === 'v'
                 ? '<button type="button" class="ec-log-jump" data-act="jump" data-kind="p" data-key="' + ecEsc(sp.ek) + '" title="Open ' + ecEsc(sp.name) + '\'s day">' + ecEsc(String(sp.name).split(/\s+/)[0]) + '\'s day<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>'
                 : (ecLog.byVan[sp.gpsId] ? '<button type="button" class="ec-log-jump" data-act="jump" data-kind="v" data-key="' + ecEsc(sp.gpsId) + '" title="Open ' + ecEsc(sp.name) + '\'s day">Van\'s day<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' : '');
             html += '<div class="ec-log-cf">' + jump + '<span class="ec-log-show"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>' + (drawn ? 'On the map' : 'Show on the map') + '</span></div>';
@@ -21201,7 +21272,7 @@
             const pd = ecLogCurDay();
             if (!pd || !map || !window.google) return;
             const wasSame = ecLog.drawn === which;
-            const list = which === 'all' ? pd.spans.map((sp, i) => ({ sp: sp, i: i })).filter(x => x.sp.gps) : [{ sp: ecLogSpanAt(pd, which), i: which }];
+            const list = which === 'all' ? pd.spans.map((sp, i) => ({ sp: sp, i: i })).concat((pd.unSpans || []).map((sp, k) => ({ sp: sp, i: 'u' + k }))).filter(x => x.sp.gps) : [{ sp: ecLogSpanAt(pd, which), i: which }];
             if (!list.length || !list[0].sp) return;
             ecLogClearMap();
             ecLog.drawn = which;
