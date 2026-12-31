@@ -144,12 +144,20 @@ async function open(browser, { w, h, framed, data, history }) {
         }
         await rw.waitForFunction(() => document.getElementById('settingsModal').style.display === 'flex');
         const tabs = await rw.$$eval('#ecSetTabs .ec-set-tab', (bs) => bs.filter((b) => b.offsetParent).map((b) => b.textContent.trim()));
-        assert.deepStrictEqual(tabs, ['Map & icons', 'Vans & GPS', 'Past routes'], `${name}: Settings tabs`);
+        assert.deepStrictEqual(tabs, ['Map & icons', 'Vans & GPS'], `${name}: Settings tabs (Past routes is out of Settings)`);
         await rw.click('#ecSetTabs .ec-set-tab[data-tab="view"]');
         const groups = await rw.$$eval('#ecCzBox .ec-cz-gh', (hs) => hs.map((x) => x.textContent.trim()));
         assert.deepStrictEqual(groups, ['Map', 'Van icons', 'Fun extras'], `${name}: Map & icons groups`);
-        await rw.click('#ecSetTabs .ec-set-tab[data-tab="past"]');
-        assert.ok(await rw.isVisible('#ecSetPast'), `${name}: Past routes tab opens`);
+        await rw.evaluate(() => closeSettings());
+        // hold the Show Routes button = Past routes on its own (Justin, 2026-12-30); Show Routes itself stays off
+        const rb = await rw.$eval('#ecToolRoutes', (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+        await page.mouse.move(rb.x, rb.y); await page.mouse.down(); await rw.waitForTimeout(800); await page.mouse.up();
+        await rw.waitForFunction(() => document.getElementById('settingsModal').style.display === 'flex');
+        assert.ok(await rw.evaluate(() => document.getElementById('settingsModal').dataset.tab === 'past' && !!document.getElementById('ecSetPast').offsetParent
+          && !document.getElementById('ecSetTabs').offsetParent && document.getElementById('ecSetTitle').textContent === 'Past routes'
+          && document.getElementById('ecToolRoutes').getAttribute('aria-pressed') === 'false'), `${name}: holding Show Routes opens Past routes`);
+        await rw.evaluate(() => { closeSettings(); openSettings(); });
+        assert.strictEqual(await rw.evaluate(() => document.getElementById('settingsModal').dataset.tab), 'view', `${name}: the gear opens Settings again, not Past routes`);
         await rw.evaluate(() => closeSettings());
         if (!framed) assert.ok(await rw.evaluate(() => ecPu.list.some((p) => p.id === 'r1')), `${name}: reads the waiting pickups itself`);
         // drag a bottom driver button onto the first one: new order on the bottom and top buttons, saved (mouse)
@@ -462,6 +470,40 @@ async function open(browser, { w, h, framed, data, history }) {
           return sh.vehicleId === 'g1' && Object.keys(sh.vans).length === 1;
         });
         assert.ok(stale, `${name}: no "No vehicle" written after a punch out`);
+        // a shift counts on the day it started, whole (Justin, 2026-12-30: Tue 6:01 PM - 12:02 AM showed on Wed as 12:00 - 12:02 AM)
+        const night = await rw.evaluate(() => {
+          const today = ecLogDayOf(ecLogToday()), yday = ecLogDayOf(ecDayBounds(today.start - 12 * 3600000).start), m = 60000;
+          const sh = { id: 'n1', in: today.start - 6 * 60 * m + m, out: today.start + 2 * m, vehicleId: 'g1' };
+          const t = ecLogPersonDay('matt@ec,com', [sh], today), y = ecLogPersonDay('matt@ec,com', [sh], yday);
+          return { today: t.shifts.length + '/' + t.spans.length, from: y.shifts[0].from === sh.in, to: y.shifts[0].to === sh.out, spanTo: y.spans[0].to === sh.out, cut: y.spans[0].cutEnd, mins: Math.round(y.clockMs / m) };
+        });
+        assert.deepStrictEqual(night, { today: '0/0', from: true, to: true, spanTo: true, cut: false, mins: 361 }, `${name}: a night shift shows whole on the day it started, not the next day`);
+        // a van still claimed after its driver punched out (van 24 said Jack, Parked): freed by itself after two looks a
+        // minute apart; and Who's driving offers "No driver" for a van nobody on the clock has but still carries a name
+        const left = await rw.evaluate(async () => {
+          const now = ecServerNow(), CP = 'timeclock/vehicle_claims/g1', NP = 'developer/dispatch_dashboard/driver_nicknames/g1';
+          const claim0 = __fakeDb.get(CP), nick0 = driverNicknames.g1;
+          const old = { ek: 'matt@ec,com', shiftId: 'gone', name: 'Matt Ross', nickname: 'Matt', at: now - 10 * 60000 };
+          __fakeDb.put(CP, old); __fakeDb.put(NP, 'Matt'); driverNicknames.g1 = 'Matt';
+          ecAutoPick.busy = false; await ecAutoPickRun();
+          const first = !!__fakeDb.get(CP);
+          await ecAutoPickRun();
+          const out = { first: first, claim: __fakeDb.get(CP), nick: __fakeDb.get(NP) };
+          // Who's driving: "No driver" with nobody on the clock holding it
+          __fakeDb.put(NP, 'Jack'); driverNicknames.g1 = 'Jack';
+          ecTc.host = 'modal'; ecTc.driverId = 'g1'; ecTc.people = []; ecTc.claims = {}; ecTc.busy = false;
+          ecTcRender();
+          const sel = document.getElementById('tcDriverSelect');
+          out.opt = (Array.from(sel.options).find(o => o.value === EC_TC_NONE) || {}).textContent || '';
+          out.enabled = !sel.disabled;
+          const conf = window.confirm; window.confirm = () => true;
+          await ecTcClearLeftover();
+          window.confirm = conf;
+          out.cleared = __fakeDb.get(NP);
+          ecTc.driverId = null; driverNicknames.g1 = nick0; __fakeDb.put(NP, nick0 === undefined ? null : nick0); __fakeDb.put(CP, claim0 === undefined ? null : claim0);
+          return out;
+        });
+        assert.deepStrictEqual(left, { first: true, claim: null, nick: null, opt: 'No driver (take Jack off)', enabled: true, cleared: null }, `${name}: left-behind claim freed by itself; No driver for a leftover name`);
         // while following a van, its ETA keeps up with each GPS point, measured along the road (no new Google call)
         // and only asks Google again when the van leaves that road, at most once every 5 minutes (Justin, 2026-12-31)
         const live = await rw.evaluate(() => {
@@ -482,7 +524,13 @@ async function open(browser, { w, h, framed, data, history }) {
           return { half, tag, calls: calls.length };
         });
         assert.strictEqual(live.half, '6 Min - 5.6 KM', `${name}: live ETA along the road while following`);
-        assert.strictEqual(live.tag, 'e:6 Min - 5.6 KM', `${name}: live ETA under the van`);
+        assert.strictEqual(live.tag, 'e:To Shop · 6 Min · 5.6 KM', `${name}: live ETA under the van, naming its point`);
+        // following: the Following box sits in the top right corner of the map (not over the log's day panel), and it and
+        // the Follow button glow while it's on (Justin, 2026-12-30)
+        const fol = await rw.evaluate(() => { ecToolFollow('g2'); const b = document.getElementById('ecFollowBox').getBoundingClientRect(), w = document.getElementById('mainMapWrapper').getBoundingClientRect();
+          const out = { right: Math.abs(w.right - 12 - b.right) < 2, top: Math.abs(w.top + 12 - b.top) < 2, glow: getComputedStyle(document.getElementById('ecFollowBox')).animationName, btn: getComputedStyle(document.querySelector('.ec-tool[data-tool="follow"]')).animationName };
+          ecToolFollowStop(); return out; });
+        assert.deepStrictEqual(fol, { right: true, top: true, glow: 'ecFollowGlow', btn: 'ecFollowBtnGlow' }, `${name}: Following box top right, glowing`);
         assert.strictEqual(live.calls, 1, `${name}: off the road = one new route, not one per GPS point`);
         // a map click folds the log only when no driver or van day is open in it (Justin, 2026-12-31)
         await rw.evaluate(() => { if (ecLog.collapsed) ecLogSetCollapsed(false, false); });
