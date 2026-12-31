@@ -5593,6 +5593,25 @@
         body.light-mode #dispatch-map .ec-points-btn.is-on svg { fill: #f7c948; stroke: #111; stroke-width: 1.4; }
         #dispatch-map .ec-points-btn.is-on svg circle { fill: #111; stroke: none; }
         #dispatch-map .ec-points-btn:focus-visible { outline: 2px solid #f7c948; outline-offset: 2px; }
+        /* Saved points + Fit stand out more (Justin, 2026-12-30: "brighter, larger"): 48px buttons on a navy tile (white in
+           light mode) with a border in their own colour, bigger and thicker icons. Same place as before. */
+        html body #dispatch-map .ec-main-fit-ctl .map-fit-btn, html body #dispatch-map .ec-points-btn {
+            width: 48px !important; height: 48px !important; border-radius: 12px !important;
+            background: linear-gradient(180deg, #1f3c70, #12264a) !important;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important; }
+        html body #dispatch-map .ec-main-fit-ctl .map-fit-btn { border: 2px solid #ff4d4d !important; }
+        html body #dispatch-map .ec-points-btn { border: 2px solid #ffd23f !important; }
+        html body #dispatch-map .ec-main-fit-ctl .map-fit-btn svg, html body #dispatch-map .ec-points-btn svg { width: 32px; height: 32px; stroke-width: 2.6; filter: none; }
+        html body #dispatch-map .ec-main-fit-ctl .map-fit-btn svg { stroke: #ff5252 !important; }
+        html body #dispatch-map .ec-points-btn:not(.is-on) svg { stroke: #ffd23f; }
+        html body #dispatch-map .ec-main-fit-ctl .map-fit-btn:hover, html body #dispatch-map .ec-points-btn:hover { filter: brightness(1.18); }
+        html body.light-mode #dispatch-map .ec-main-fit-ctl .map-fit-btn, html body.light-mode #dispatch-map .ec-points-btn {
+            background: #ffffff !important; box-shadow: 0 4px 12px rgba(15, 31, 58, 0.25) !important; }
+        html body.light-mode #dispatch-map .ec-main-fit-ctl .map-fit-btn svg { stroke: #e11d1d !important; }
+        html body.light-mode #dispatch-map .ec-main-fit-ctl .map-fit-btn { border-color: #e11d1d !important; }
+        html body.light-mode #dispatch-map .ec-points-btn { border-color: #d9a400 !important; }
+        html body.light-mode #dispatch-map .ec-points-btn:not(.is-on) svg { stroke: #c48a00; }
+        html body #dispatch-map .ec-points-btn.is-on { background: #f7c948 !important; border-color: #f7c948 !important; }
 
         .ec-points-panel {
             position: fixed;
@@ -6621,6 +6640,9 @@
         .settings-modal[data-tab="past"] #ecSetPast { display: block; }
         .settings-modal[data-tab="past"] #ecSettingsSave { display: none; }
         .settings-modal[data-tab="past"] .settings-card { max-width: 1120px; }
+        /* Past routes is no longer a Settings tab (Justin, 2026-12-30): hold the Show Routes button in the tool bar to open it.
+           It still opens in this same window, on its own: no Settings tabs above it, titled "Past routes". */
+        .settings-modal[data-tab="past"] #ecSetTabs { display: none; }
         .ecpr { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 18px; align-items: start; }
         .ecpr-side { min-width: 0; }
         .ecpr-seg { display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: var(--card2); border: 1px solid var(--border); margin-bottom: 12px; }
@@ -7358,6 +7380,9 @@
         .ec-tool:hover { background: rgba(255, 255, 255, 0.1); }
         .ec-tool:active { transform: scale(.92); }
         .ec-tool[aria-pressed="true"] { background: #f7c948; color: #111; }
+        @keyframes ecToolHoldFill { from { box-shadow: inset 0 0 0 0 rgba(247, 201, 72, 0.55); } to { box-shadow: inset 0 0 0 20px rgba(247, 201, 72, 0.55); } }
+        .ec-tool.is-holding { animation: ecToolHoldFill .5s linear forwards; }
+        .ec-tool-routes { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
         /* phones: the search box gets narrower so the icons fit beside it (its suggestions still use the full width) */
         body.ec-has-tools .ec-search-box { margin-right: calc(var(--ec-tools-w, 178px) + 6px); }
         .ec-tool-hint { position: absolute; z-index: 28; top: 52px; left: calc(6px + env(safe-area-inset-left, 0px)); right: calc(6px + env(safe-area-inset-right, 0px));
@@ -7424,8 +7449,30 @@
         html body.light-mode .ec-tool[aria-pressed="true"] { background: #f7c948 !important; border-color: #d4a500 !important; color: #111 !important;
             box-shadow: 0 0 0 2px rgba(247, 201, 72, 0.45); }
         body.light-mode .ec-th-btn, body.light-mode .ec-th-chip { background: rgba(15, 31, 58, 0.06); border-color: #d1d5db; }
-        body.light-mode .ec-th-btn.go { background: #f7c948; border-color: #eab308; }
+        html body.light-mode .ec-th-btn.go { background: #f7c948 !important; border-color: #eab308 !important; color: #111 !important; }
         body.light-mode .ec-th-row:hover { background: rgba(15, 31, 58, 0.05); }
+        /* ----- Following a van: its box in the top right corner of the main map, out of the way of the Driver/Vehicle Log's
+           day panel (Justin, 2026-12-30: "Following ... Stop" sat on top of the van's information). It and the Follow button
+           glow slowly, on and off, the whole time a van is followed, so it's clear Follow is on. Phones keep the box full
+           width under the tool bar (no room in a corner), glowing the same. Computers: with Show Routes on too, the routes list keeps the corner and the Follow box sits
+           just left of it, side by side, never on top of each other (ecRmPlace; Justin, 2026-12-30). Tablets: as phones. */
+        @media (min-width: 1200px) and (min-height: 560px) {
+            #mainMapWrapper > #ecFollowBox { top: 12px; left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); width: 340px; max-width: calc(100% - 24px); }
+        }
+        @keyframes ecFollowGlow {
+            0%, 100% { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(247, 201, 72, 0.35), 0 0 6px 0 rgba(247, 201, 72, 0.18); }
+            50% { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(247, 201, 72, 0.85), 0 0 22px 6px rgba(247, 201, 72, 0.5); }
+        }
+        @keyframes ecFollowBtnGlow {
+            0%, 100% { box-shadow: 0 0 0 1px rgba(247, 201, 72, 0.4), 0 0 4px 0 rgba(247, 201, 72, 0.25); }
+            50% { box-shadow: 0 0 0 3px rgba(247, 201, 72, 0.75), 0 0 16px 5px rgba(247, 201, 72, 0.6); }
+        }
+        #ecFollowBox:not([hidden]) { border-color: #f7c948 !important; animation: ecFollowGlow 3.2s ease-in-out infinite; }
+        html body .ec-tool[data-tool="follow"][aria-pressed="true"] { animation: ecFollowBtnGlow 3.2s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+            #ecFollowBox:not([hidden]) { animation: none; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(247, 201, 72, 0.8), 0 0 14px 3px rgba(247, 201, 72, 0.4); }
+            html body .ec-tool[data-tool="follow"][aria-pressed="true"] { animation: none; box-shadow: 0 0 0 3px rgba(247, 201, 72, 0.7), 0 0 12px 3px rgba(247, 201, 72, 0.5); }
+        }
         /* Show Routes is in the tool bar and Past routes is a Settings tab, everywhere: phones and computers, on its own and
            inside Dispatch (Justin, 2026-12-24). The Show Routes list opens below the tool bar and the driver buttons. */
         @media not all and (min-width: 1200px) and (min-height: 560px) {
@@ -8603,7 +8650,7 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19 20l-7-3.5L5 20z"/></svg>
                     </button>
                     <!-- Phones only: Show Routes lives here (Justin, 2026-12-24); computers keep the big button on the map -->
-                    <button type="button" id="ecToolRoutes" class="ec-tool ec-tool-routes" aria-pressed="false" onclick="ecToolRoutesTap()" title="Show Routes: every driver's stops" aria-label="Show Routes">
+                    <button type="button" id="ecToolRoutes" class="ec-tool ec-tool-routes" aria-pressed="false" onclick="ecToolRoutesTap()" title="Show Routes: every driver's stops (hold for Past routes)" aria-label="Show Routes">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>
                     </button>
                 </div>
@@ -8743,11 +8790,10 @@
     <div class="settings-modal" id="settingsModal">
         <div class="settings-card">
             <div class="ec-set-head">
-                <h2>Settings</h2>
+                <h2 id="ecSetTitle">Settings</h2>
                 <div class="ec-set-tabs" id="ecSetTabs" role="tablist">
                     <button type="button" role="tab" class="ec-set-tab" data-tab="view" onclick="ecSetTab('view')">Map &amp; icons</button>
                     <button type="button" role="tab" class="ec-set-tab" data-tab="vehicles" onclick="ecSetTab('vehicles')">Vans &amp; GPS</button>
-                    <button type="button" role="tab" class="ec-set-tab" data-tab="past" onclick="ecSetTab('past')">Past routes</button>
                 </div>
             </div>
 
@@ -11029,12 +11075,18 @@
             let html = holder ? opt(holder.ek, holder.name + ' (driving it now)')
                 : opt('', ecTc.people.length ? 'Pick who\'s driving…' : 'Nobody is on the clock');
             if (holder) html += opt(EC_TC_NONE, 'No driver (unassign ' + holder.name + ')');
+            else {
+                // Nobody on the clock has it, but the van still shows a name or the Time Clock's old claim on it
+                // (Justin, 2026-12-30: Jack was punched out and van 24 still said Jack, Parked): take it off from here too
+                const left = getDriverNickname(gpsId) || (c && (c.nickname || c.name)) || '';
+                if (left) html += opt(EC_TC_NONE, 'No driver (take ' + left + ' off)');
+            }
             html += group('No vehicle yet', none, p => p.name);
             html += group('In the shop', shop, p => p.name + ' · Shop');
             html += group('On another vehicle', other, p => p.name + ' · ' + (p.shift.vehicleName || p.shift.vehicleId));
             sel.innerHTML = html;
             sel.value = holder ? holder.ek : '';
-            sel.disabled = ecTc.busy || (!others.length && !holder);
+            sel.disabled = ecTc.busy || (!others.length && !holder && !sel.querySelector('option[value="' + EC_TC_NONE + '"]'));
             sel.classList.toggle('is-busy', !!ecTc.busy);
             if (!ecTc.busy && !holder && c && (c.nickname || c.name)) ecTcMsg('Time Clock last had ' + (c.nickname || c.name) + ' on it.');
             // Nothing to pick: say why instead of a list that won't open (it opens by itself once someone punches in)
@@ -11098,7 +11150,8 @@
             const gpsId = ecTc.driverId;
             const c = gpsId ? ecTc.claims[gpsId] : null;
             const p = c ? ecTc.people.find(x => x.ek === c.ek && x.shift.id === c.shiftId && x.shift.vehicleId === gpsId) : null;
-            if (!p || ecTc.busy || !drivers[gpsId]) { ecTcRender(); return; }
+            if (!p) return ecTcClearLeftover();
+            if (ecTc.busy || !drivers[gpsId]) { ecTcRender(); return; }
             const gpsName = ecTcGpsName(drivers[gpsId]);
             let q = 'Unassign ' + p.name + ' from GPS ' + gpsName + ' in Time Clock?\n\nNobody will be driving it. '
                 + p.name + ' stays on the clock with no vehicle.';
@@ -11123,6 +11176,42 @@
             if (gpsId !== ecTc.driverId) return; // the window was closed or moved to another driver
             await ecTcShow(gpsId);
             ecTcMsg(p.name + ' is unassigned. Nobody is driving GPS ' + gpsName + '.');
+        }
+
+        // "No driver" on a van nobody on the clock has: the Time Clock's leftover claim on it comes off (only that same
+        // claim) and the name on it here comes off (only if nobody changed it meanwhile). Nothing about any shift changes.
+        async function ecTcClearLeftover() {
+            const gpsId = ecTc.driverId;
+            if (!gpsId || ecTc.busy || !drivers[gpsId]) { ecTcRender(); return; }
+            const c = ecTc.claims[gpsId];
+            const nick = getDriverNickname(gpsId);
+            const who = nick || (c && (c.nickname || c.name)) || '';
+            if (!who && !c) { ecTcRender(); return; }
+            const gpsName = ecTcGpsName(drivers[gpsId]);
+            if (!confirm('Take ' + (who || 'the old driver') + ' off GPS ' + gpsName + '?\n\nNobody on the clock has it. It will show no driver.')) { ecTcRender(); return; }
+            ecTc.busy = true;
+            ecTcRender();
+            ecTcMsg('Saving…');
+            try {
+                await ecTcDropLeftover(gpsId, c, nick);
+            } catch (err) {
+                console.warn('Leftover driver not cleared:', err);
+                ecTc.busy = false;
+                ecTcRender();
+                ecTcMsg('Couldn\'t take it off: ' + String((err && (err.code || err.message)) || err), true);
+                return;
+            }
+            ecTc.busy = false;
+            if (gpsId !== ecTc.driverId) return;
+            await ecTcShow(gpsId, ecTc.host);
+            ecTcMsg('Nobody is driving GPS ' + gpsName + '.');
+        }
+        // c = the claim as read (or null), nick = the name shown here (or ''). Each part only if it is still the same.
+        async function ecTcDropLeftover(gpsId, c, nick) {
+            if (c && typeof c === 'object') {
+                await db.ref(EC_TC + 'vehicle_claims/' + gpsId).transaction(cur => (cur === null || (cur.ek === c.ek && cur.shiftId === c.shiftId)) ? null : undefined);
+            }
+            if (nick) await getNicknamesRef().child(gpsId).transaction(cur => (cur === null || String(cur).trim() === nick) ? null : undefined);
         }
 
         // Takes GPS gpsId off person p's shift in the Time Clock (like picking "No vehicle" there): the shift keeps a
@@ -11214,6 +11303,7 @@
             try {
                 const d = await ecTcLoad(), nowMs = ecServerNow();
                 const nicks = driverNicknames || {};
+                await ecClaimSweep(d, nowMs, did);
                 for (const p of d.people) {
                     const sh = p.shift, age = nowMs - sh.in;
                     if (sh.vehicleId || sh.shop || ecAutoPick.tried[sh.id] || age < EC_AUTO_PICK_WAIT_MS || age > EC_AUTO_PICK_WINDOW_MS) continue;
@@ -11238,6 +11328,36 @@
                 did.push('error:' + String((err && (err.message || err.code)) || err));
             } finally { ecAutoPick.busy = false; }
             return did.join(',');
+        }
+
+        // ===== A CLAIM LEFT BEHIND AFTER THE PUNCH OUT COMES OFF BY ITSELF =====
+        // The Time Clock frees a van (its vehicle_claims entry and the RouteWatcher nickname it gave) when the driver
+        // punches out, but if that step never ran (the phone closed before it sent, the shift had lost its van, an
+        // office punch out...) the van kept saying "Jack" and Parked after Jack was off the clock (Justin, 2026-12-30,
+        // van 24). So each minute, a claim whose shift is not on the clock any more (nobody on the clock with that
+        // shift) is freed the same way the Time Clock does it (ecTcRelease: only that same claim, and the nickname only
+        // if it is still the one the claim gave). It must look left behind twice in a row, a minute apart, and be at
+        // least EC_CLAIM_SWEEP_AGE_MS old, so a punch in still being saved is never touched.
+        const EC_CLAIM_SWEEP_AGE_MS = 5 * 60000;
+        const ecClaimLeft = {}; // gpsId -> shiftId seen left behind on the last run
+        async function ecClaimSweep(d, nowMs, did) {
+            const seen = {};
+            for (const gpsId of Object.keys(d.claims || {})) {
+                const c = d.claims[gpsId];
+                if (!c || typeof c !== 'object' || typeof c.ek !== 'string') continue;
+                if (typeof c.at === 'number' && nowMs - c.at < EC_CLAIM_SWEEP_AGE_MS) continue;
+                if (d.people.some(p => p.ek === c.ek && p.shift.id === c.shiftId)) continue;
+                const key = String(c.shiftId || '');
+                seen[gpsId] = key;
+                if (ecClaimLeft[gpsId] !== key) continue; // first time: look again next minute
+                try {
+                    await ecTcRelease(gpsId, c.shiftId, d.claims);
+                    did.push('freed:' + gpsId);
+                    console.info('Time Clock: GPS ' + gpsId + ' was still claimed by ' + (c.name || c.nickname || c.ek) + ' after their shift ended; freed it.');
+                } catch (err) { console.warn('Left-behind claim not freed:', err); }
+            }
+            Object.keys(ecClaimLeft).forEach(k => delete ecClaimLeft[k]);
+            Object.assign(ecClaimLeft, seen);
         }
 
         // Undoes ecTcAssign for a person who had no vehicle before (the voice "Undo"): the shift goes back to how it
@@ -13633,7 +13753,7 @@
             // Phones: once drivers are picked only their lines stay in the list (more map), plus "More drivers"
             const compact = picked.length > 0 && !ecRmap.more && window.innerWidth < 600;
             panel.classList.toggle('compact', compact);
-            if (!ecRmap.on) return;
+            if (!ecRmap.on) { ecRmPlace(); return; } // (the Follow box takes the corner back)
             if (!list.length) { panel.innerHTML = '<div class="ec-rt-empty">' + (ecRmap.loaded ? 'No routes today yet.' : 'Loading routes…') + '</div>'; return; }
             const count = rt => {
                 const n = rt.stops.length, d = rt.stops.filter(s => s.done).length, nw = rt.stops.filter(s => !s.num && !s.done).length;
@@ -13678,20 +13798,30 @@
         // Below the search box (and the van buttons on phones) when they reach the top right corner
         function ecRmPlace() {
             const box = document.getElementById('ecRtBox'), wrap = document.getElementById('mainMapWrapper');
+            // Computers: the Follow box is in the top right corner of the main map too (see ecFollowGlow's CSS). Alone, each
+            // takes the corner; both on = side by side, the routes list in the corner and the Follow box to its left.
+            const fb = document.getElementById('ecFollowBox');
+            const side = !!(fb && wrap && wrap.contains(fb) && window.matchMedia && window.matchMedia('(min-width: 1200px) and (min-height: 560px)').matches);
+            if (fb) fb.style.right = '';
             if (!box || box.hidden || !wrap) return;
             const wr = wrap.getBoundingClientRect();
+            const panel = document.getElementById('ecRtPanel');
             let top = 12;
             // Phones: below the driver buttons at the top of the map too (mapDriverControl), never under them (Justin, 2026-12-24:
             // the Show Routes list was hidden behind the tool bar and the driver buttons)
             // ...and below the Follow box and a tool's box (phones: they are full width too)
             ['ecSearch', 'ecTools', 'headerGroupToggles', 'mapDriverControl', 'ecFollowBox', 'ecToolHint'].forEach(id => {
+                if (side && id === 'ecFollowBox') return; // (beside it instead, below)
                 const el = document.getElementById(id);
                 if (!el || !el.offsetParent || !wrap.contains(el)) return; // (the tool bar is elsewhere while a driver window is open)
                 const r = el.getBoundingClientRect();
                 if (r.width && r.height && r.right > wr.right - 160 && r.bottom > wr.top && r.top < wr.top + top + 60) top = Math.max(top, Math.round(r.bottom - wr.top + 8));
             });
             box.style.top = top + 'px';
-            const panel = document.getElementById('ecRtPanel');
+            if (side && !fb.hidden && panel && !panel.hidden) {
+                const pr = panel.getBoundingClientRect();
+                if (pr.width) fb.style.right = Math.round(wr.right - pr.left + 8) + 'px';
+            }
             if (panel) panel.style.maxHeight = Math.max(140, Math.round(wr.height - top - 120 - 100)) + 'px';
         }
 
@@ -13848,6 +13978,7 @@
             if (!bar) return;
             bar.hidden = !ok;
             document.body.classList.toggle('ec-has-tools', ok);
+            ecRoutesHoldHook();
             if (!ok) { ecToolStop(); ecToolFollowStop(); return; }
             ecToolMeasureW();
             if (ecTool.hooked || !map) return;
@@ -13962,14 +14093,35 @@
         // The route button: on the main map every driver's routes (Show Routes); in a driver window (and its Show Track map)
         // only that driver's route, like the old Show route button (Justin, 2026-12-30)
         function ecToolRoutesTap() {
+            if (ecRoutesHold.fired) { ecRoutesHold.fired = false; return; } // it was held: Past routes opened instead
             if (ecTool.where === 'main') ecRmToggle(); else ecRouteToggle();
+        }
+        // Hold the route button (half a second, like the driver buttons' ETA hold) = Past routes (Justin, 2026-12-30: it
+        // came out of Settings). A tap still turns Show Routes on and off. The button fills gold while it's held.
+        const ecRoutesHold = { timer: null, x: 0, y: 0, fired: false, hooked: false };
+        function ecRoutesHoldHook() {
+            const b = document.getElementById('ecToolRoutes');
+            if (!b || ecRoutesHold.hooked) return;
+            ecRoutesHold.hooked = true;
+            const end = () => { clearTimeout(ecRoutesHold.timer); ecRoutesHold.timer = null; b.classList.remove('is-holding'); };
+            b.addEventListener('pointerdown', e => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                end();
+                ecRoutesHold.fired = false;
+                ecRoutesHold.x = e.clientX; ecRoutesHold.y = e.clientY;
+                b.classList.add('is-holding');
+                ecRoutesHold.timer = setTimeout(() => { end(); ecRoutesHold.fired = true; ecOpenPastRoutes(); }, EC_ETA_HOLD_MS);
+            });
+            b.addEventListener('pointermove', e => { if (ecRoutesHold.timer && Math.hypot(e.clientX - ecRoutesHold.x, e.clientY - ecRoutesHold.y) > 10) end(); });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, end));
+            b.addEventListener('contextmenu', e => e.preventDefault()); // a long press on a phone: no menu
         }
         function ecToolRoutesLook() {
             const b = document.getElementById('ecToolRoutes');
             if (!b) return;
             const main = ecTool.where === 'main';
             b.setAttribute('aria-pressed', String(main ? !!ecRmap.on : !!ecRoute.on));
-            b.title = main ? "Show Routes: every driver's stops" : "Show route: this driver's route from Route Planner";
+            b.title = (main ? "Show Routes: every driver's stops" : "Show route: this driver's route from Route Planner") + ' (hold for Past routes)';
             b.setAttribute('aria-label', main ? 'Show Routes' : 'Show route');
         }
         function ecToolSync() {
@@ -14004,10 +14156,15 @@
             ecToolHintPlace();
         }
         // While following, the other tools' box sits under the Follow box
+        // (on a computer's main map the Follow box is in the top right corner instead: then the other box stays where it is)
         function ecToolHintPlace() {
             const h = document.getElementById('ecToolHint'), fb = document.getElementById('ecFollowBox');
             if (!h) return;
-            h.style.top = fb && !fb.hidden && fb.offsetHeight ? (fb.offsetTop + fb.offsetHeight + 6) + 'px' : '';
+            h.style.top = '';
+            if (fb && !fb.hidden && fb.offsetHeight && !h.hidden) {
+                const a = fb.getBoundingClientRect(), b = h.getBoundingClientRect();
+                if (a.left < b.right && b.left < a.right) h.style.top = (fb.offsetTop + fb.offsetHeight + 6) + 'px';
+            }
             if (typeof ecRmPlace === 'function') ecRmPlace(); // the Show Routes list goes below them
         }
         function ecToolPick(name) {
@@ -15577,8 +15734,12 @@
                 b.classList.toggle('active', on);
                 b.setAttribute('aria-selected', on ? 'true' : 'false');
             });
+            const title = document.getElementById('ecSetTitle');
+            if (title) title.textContent = tab === 'past' ? 'Past routes' : 'Settings';
             if (tab === 'past') ecPrOpen();
         }
+        // Past routes on its own (hold Show Routes in the tool bar; Dispatch's Settings > Map > Past routes asks for it too)
+        function ecOpenPastRoutes() { ecOpenSettingsAt('past'); }
 
         // ===== SETTINGS > PAST ROUTES (Dec 2026) =====
         // Every route saved in Route Planner, for the dispatcher: developer/route_planner/route_history/<driver>/<save time ms>,
@@ -17107,7 +17268,16 @@
             const pending = ecEtaPending[id] || '';
             if (pending) return { text: pending, pending: true };
             const entry = ecEtaLoad()[id];
-            return ecEtaIsActive(entry) && entry.text ? { text: String(entry.text), pending: false } : null;
+            return ecEtaIsActive(entry) && entry.text ? { text: ecEtaShowText(entry), pending: false } : null;
+        }
+        // The ETA as shown: which point it is to, then the time and distance (Justin, 2026-12-30: "show the ETA to which
+        // point"), e.g. "To Shop · 12 Min · 6.4 KM", "To you · 8 Min · 3.1 KM". "At Shop" already says it.
+        function ecEtaShowText(entry) {
+            const text = String((entry && entry.text) || '');
+            const g = entry && entry.goal;
+            if (!text || !g || /^At /.test(text)) return text;
+            const to = g.kind === 'current' ? 'you' : String(g.name || '').trim();
+            return to ? 'To ' + to + ' · ' + text.replace(' - ', ' · ') : text;
         }
         function ecEtaMapKey(driverId) { const t = ecEtaMapTag(driverId); return t ? (t.pending ? 'p:' : 'e:') + t.text : ''; }
         let ecTextCanvas = null;
@@ -17135,7 +17305,7 @@
                 const entry = all[id];
                 // computers: a small ETA just above the button, exactly as wide as it (Justin, 2026-12-30), as well as
                 // the big one under the van's icon on the map
-                const text = ecOneMapDesk() ? (pendingText || (ecEtaIsActive(entry) ? String(entry.text || '') : '')) : '';
+                const text = ecOneMapDesk() ? (pendingText || (ecEtaIsActive(entry) ? ecEtaShowText(entry) : '')) : '';
                 let label = b.querySelector(':scope > .ec-badge-eta');
                 if (!text) { if (label) label.remove(); b.classList.remove('ec-has-eta'); return; }
                 if (!label) { label = document.createElement('span'); label.className = 'ec-badge-eta'; b.appendChild(label); }
@@ -17153,7 +17323,7 @@
                 if (id === undefined) return;
                 const pendingText = ecEtaPending[id] || '';
                 const entry = all[id];
-                const text = pendingText || (ecEtaIsActive(entry) ? String(entry.text || '') : '');
+                const text = pendingText || (ecEtaIsActive(entry) ? ecEtaShowText(entry) : '');
                 let label = row.querySelector('.driver-eta-label');
                 if (!text) {
                     if (label) label.remove();
@@ -20434,13 +20604,17 @@
                 else ecLogRenderDetail(quiet);
             }
         }
-        // One person on one day: their shifts, time on the clock, and each stretch they had a vehicle (clipped to the day)
+        // One person on one day: their shifts, time on the clock, and each stretch they had a vehicle.
+        // A shift belongs to the day it STARTED, whole, like the Time Clock counts it (Justin, 2026-12-30: Tuesday 6:01 PM
+        // to 12:02 AM is Tuesday's shift; Wednesday showed "12:00 - 12:02 AM"). So a shift that started the day before is
+        // left out here, and one that goes past midnight runs to its punch out (or now).
         function ecLogPersonDay(ek, shifts, day) {
             const nowMs = ecServerNow();
             const out = { ek: ek, shifts: [], clockMs: 0, spans: [], gaps: [], live: false, first: null, last: null, vans: 0 };
             shifts.slice().sort((a, b) => a.in - b.in).forEach(sh => {
+                if (!(sh.in >= day.start && sh.in < day.end)) return; // another day's shift
                 const outAt = ecWhoCountedOut(sh), live = outAt === null;
-                const a = Math.max(sh.in, day.start), b = Math.min(live ? nowMs : outAt, day.end);
+                const a = sh.in, b = live ? nowMs : outAt;
                 if (b <= a) return;
                 out.shifts.push({ from: a, to: b, live: live && b >= nowMs - 60000, inAt: sh.in, outAt: outAt });
                 out.clockMs += b - a;
@@ -20460,10 +20634,10 @@
                 const cleared = endAt === null ? null : Object.values(sh.vans && typeof sh.vans === 'object' ? sh.vans : {})
                     .filter(v => v && v.how === 'admin' && !v.vehicleId && typeof v.at === 'number' && v.at >= endAt).map(v => v.at).sort((x, y) => y - x)[0] || null;
                 ids.forEach(id => ecWhoShiftSpans(sh, id, nowMs).forEach(sp => {
-                    const f = Math.max(sp.from, day.start), t = Math.min(sp.to, day.end);
+                    const f = Math.max(sp.from, sh.in), t = sp.to;
                     if (t <= f || (!sp.live && t - f < 60000)) return; // a tap on the wrong van, fixed straight away
                     const van = ecLogVan(id, names[id]);
-                    out.spans.push({ gpsId: id, from: f, to: t, start: sp.from, end: sp.to, live: sp.live, cutStart: sp.from < day.start, cutEnd: sp.to > day.end, name: van.name, color: van.color, gps: van.gps,
+                    out.spans.push({ gpsId: id, from: f, to: t, start: sp.from, end: sp.to, live: sp.live, cutStart: false, cutEnd: false, name: van.name, color: van.color, gps: van.gps,
                         cleared: cleared && Math.abs(sp.to - endAt) < 1000 ? cleared : null });
                 }));
             });
@@ -20485,7 +20659,7 @@
             const claims = (typeof ecInUse !== 'undefined' && ecInUse.claims) || {};
             const nicks = (typeof driverNicknames !== 'undefined' && driverNicknames) || {};
             const open = {}; // ek -> their shift still on the clock today
-            rows.forEach(r => { const sh = r.shift; if (sh && typeof sh.in === 'number' && typeof sh.out !== 'number' && sh.in <= nowMs && byEk[r.ek] && (!open[r.ek] || sh.in > open[r.ek].in)) open[r.ek] = sh; });
+            rows.forEach(r => { const sh = r.shift; if (sh && typeof sh.in === 'number' && typeof sh.out !== 'number' && sh.in <= nowMs && sh.in >= day.start && byEk[r.ek] && (!open[r.ek] || sh.in > open[r.ek].in)) open[r.ek] = sh; });
             const liveOn = gpsId => Object.keys(byEk).some(ek => byEk[ek].spans.some(sp => sp.live && sp.gpsId === gpsId));
             const hasLive = ek => byEk[ek].spans.some(sp => sp.live);
             const lastEnd = (list, test) => list.reduce((m, sp) => test(sp) ? Math.max(m, sp.to) : m, 0);
@@ -21851,6 +22025,7 @@
 
         function closeSettings() {
             if (typeof ecAddClose === 'function') ecAddClose();
+            if (ecSetTabNow === 'past') ecSetTabNow = 'view'; // the gear opens Settings, not Past routes
             document.getElementById('settingsModal').style.display = 'none';
             settingsOpen = false;
             const gearBtn = document.getElementById('settingsGearBtn');
