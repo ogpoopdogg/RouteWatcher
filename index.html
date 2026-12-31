@@ -8301,11 +8301,15 @@
             html:not(.ec-dispatch-frame) #mapDriverControl { display: none !important; }
             html:not(.ec-dispatch-frame) #driverBadges .driver-badge.ec-eta-holding::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(247, 201, 72, 0.22);
                 transform-origin: left center; transform: scaleX(0); animation: ecEtaHoldFill 0.38s linear 0.12s forwards; pointer-events: none; }
-            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; max-width: calc(100% + 120px);
-                padding: 5px 14px; border-radius: 10px; border: 1.5px solid #000; background: #ffc928; color: #1a1300 !important; font: 800 26px/1.2 'Inter', system-ui, sans-serif;
+            /* small, exactly the button's width, just above it (Justin, 2026-12-30); rows move apart so it never covers
+               the button above, and the Fit / saved points buttons sit a little higher so it fits under them */
+            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta { position: absolute; left: -1px; right: -1px; bottom: calc(100% + 7px); z-index: 3; box-sizing: border-box; height: 18px; text-align: center;
+                padding: 0 6px; border-radius: 6px; border: 1px solid #000; background: #ffc928; color: #1a1300 !important; font: 800 12px/16px 'Inter', system-ui, sans-serif;
                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 10px rgba(255, 201, 40, 0.5), 0 3px 10px rgba(0, 0, 0, 0.35); pointer-events: none;
                 font-variant-numeric: tabular-nums; animation: ecLogIn .3s var(--ec-ease-out, ease-out) both; }
-            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: #000; }
+            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta::after { content: none; }
+            html:not(.ec-dispatch-frame) #driverBadges:has(.ec-has-eta) { row-gap: 30px; }
+            html:not(.ec-dispatch-frame) #dispatch-map .ec-main-fit-ctl { margin-bottom: calc(var(--ec-bottom-bar, 50px) + 42px) !important; }
             html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta.is-pending { background: rgba(13, 20, 36, 0.92); color: #c4cfe2 !important; font-weight: 600; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); }
             html:not(.ec-dispatch-frame) body.light-mode #driverBadges .ec-badge-eta.is-pending { background: #fff; color: #5f6b80 !important; }
             html:not(.ec-dispatch-frame) #driverBadges:has(.ec-has-eta) { overflow: visible; }
@@ -17099,8 +17103,9 @@
                 const id = b.dataset.driverId;
                 const pendingText = ecEtaPending[id] || '';
                 const entry = all[id];
-                // the ETA shows only under the van's icon on the map now (Justin, 2026-12-30), not above the button
-                const text = '';
+                // computers: a small ETA just above the button, exactly as wide as it (Justin, 2026-12-30), as well as
+                // the big one under the van's icon on the map
+                const text = ecOneMapDesk() ? (pendingText || (ecEtaIsActive(entry) ? String(entry.text || '') : '')) : '';
                 let label = b.querySelector(':scope > .ec-badge-eta');
                 if (!text) { if (label) label.remove(); b.classList.remove('ec-has-eta'); return; }
                 if (!label) { label = document.createElement('span'); label.className = 'ec-badge-eta'; b.appendChild(label); }
@@ -17108,6 +17113,10 @@
                 label.title = text;
                 label.classList.toggle('is-pending', !!pendingText);
                 b.classList.add('ec-has-eta');
+                // smaller text rather than wider than the button (12px down to 8.5px, then ...)
+                let fs = 12;
+                label.style.fontSize = fs + 'px';
+                while (fs > 8.5 && label.scrollWidth > label.clientWidth + 1) { fs -= 0.5; label.style.fontSize = fs + 'px'; }
             });
             container.querySelectorAll('.driver-entry').forEach(function(row) {
                 const id = row.dataset.driverId;

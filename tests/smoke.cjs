@@ -383,7 +383,9 @@ async function open(browser, { w, h, framed, data, history }) {
         assert.ok(await rw.evaluate(() => !document.querySelector('.ec-eta-menu') && ecTc.driverId === null), `${name}: hold menu closes`);
         // the ETA: twice as big above the button, and under the van's icon on the map until it runs out (Justin, 2026-12-31)
         await rw.evaluate(() => { const all = ecEtaLoad(); all.g2 = { text: '12 Min - 6.4 KM', at: Date.now() }; ecEtaSave(all); ecEtaSyncLabels(); });
-        assert.ok(await rw.evaluate(() => !document.querySelector('#driverBadges .ec-badge-eta')), `${name}: no ETA above the button (only under the van)`);
+        assert.ok(await rw.evaluate(() => { const b = document.querySelector('#driverBadges .driver-badge[data-driver-id="g2"]'), l = b && b.querySelector('.ec-badge-eta');
+          if (!l) return false; const r = l.getBoundingClientRect(), br = b.getBoundingClientRect();
+          return Math.abs(r.width - br.width) < 1.5 && r.bottom <= br.top + 0.5 && parseFloat(getComputedStyle(l).fontSize) <= 12; }), `${name}: small ETA above the button, exactly its width`);
         assert.ok(await rw.evaluate(() => driverMarkers.g2._etaKey === 'e:12 Min - 6.4 KM' && /font-size="26"[^>]*>12 Min - 6\.4 KM</.test(decodeURIComponent(getDriverIcon('Van 2', '#fff', null, 'online', null, 'g2', true).url))
           && !/12 Min/.test(decodeURIComponent(getDriverIcon('Van 2', '#fff', null, 'online', null, 'g2').url))), `${name}: ETA under the van on the main map only`);
         await rw.evaluate(() => { const all = ecEtaLoad(); delete all.g2; ecEtaSave(all); ecEtaSyncLabels(); });
