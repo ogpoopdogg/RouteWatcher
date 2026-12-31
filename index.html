@@ -8098,6 +8098,31 @@
         #ecLog .ec-log-btn:disabled { opacity: .4; cursor: default; }
         #ecLog .ec-log-btn.ghost { border-color: var(--lg-line2); background: transparent; color: var(--lg-text); }
         #ecLog .ec-log-btn.ghost:hover { border-color: var(--lg-gold); background: transparent; }
+        /* the day's planned route under "Whole day on the map" (Justin, 2026-12-31) */
+        #ecLog .ec-log-plan { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; padding: 8px 11px; border-radius: 10px;
+            border: 1px solid var(--lg-line2); background: var(--lg-tile); font-size: 12px; line-height: 1.4; color: var(--lg-muted); animation: ecLogPlanIn .25s ease-out; }
+        #ecLog .ec-log-plans[hidden] { display: none; }
+        #ecLog .ec-log-plans { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+        #ecLog .ec-log-plans .ec-log-plan { margin-top: 0; }
+        #ecLog .ec-log-plan b { color: var(--lg-text); font-weight: 700; }
+        #ecLog .ec-log-plan > span { flex: 1 1 180px; min-width: 0; }
+        #ecLog .ec-log-plan-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--c, #9ca3af); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+        #ecLog .ec-log-plan.warn { border-color: rgba(251, 146, 60, 0.6); background: rgba(251, 146, 60, 0.08); color: #fdba74; }
+        #ecLog .ec-log-plan.warn b { color: #fb923c; }
+        #ecLog .ec-log-plan.err { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+        #ecLog .ec-log-plan.none { border-style: dashed; }
+        #ecLog .ec-log-plan-go { flex: none; height: 28px; padding: 0 11px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700;
+            border: 1px solid var(--lg-gold); background: transparent; color: var(--lg-gold-t); }
+        #ecLog .ec-log-plan-go:hover { background: rgba(247, 201, 72, 0.14); }
+        @keyframes ecLogPlanIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { #ecLog .ec-log-plan { animation: none; } }
+        html body.light-mode #ecLog .ec-log-plan { color: var(--lg-muted) !important; }
+        html body.light-mode #ecLog .ec-log-plan b { color: var(--lg-text) !important; }
+        html body.light-mode #ecLog .ec-log-plan.warn { background: #fff4ea; }
+        html body.light-mode #ecLog .ec-log-plan.warn, html body.light-mode #ecLog .ec-log-plan.warn * { color: #9a3412 !important; }
+        html body.light-mode #ecLog .ec-log-plan.err { color: #b91c1c !important; }
+        html body.light-mode #ecLog .ec-log-plan-go { color: var(--lg-gold-t) !important; background: transparent !important; }
+        .ec-log-pop b.ec-log-pop-name { font-size: 15px; }
         #ecLog .ec-log-btn[hidden] { display: none; }
         #ecLog .ec-log-sec { display: flex; align-items: center; gap: 10px; margin: 4px 0 -4px; }
         #ecLog .ec-log-sec span { font: 700 10.5px/1 var(--ec-display); letter-spacing: .14em; text-transform: uppercase; color: var(--lg-gold-t); white-space: nowrap; }
@@ -20343,7 +20368,7 @@
         // kind: 'p' = sel is a person (Time Clock key), 'v' = sel is a van (GPS id)
         const EC_LOG_WHO_COLORS = ['#f7c948', '#22d3ee', '#c084fc', '#f472b6', '#4ade80', '#fb923c', '#60a5fa', '#f87171'];
         const ecLog = { on: false, people: [], day: null, sel: null, kind: 'p', byVan: {}, vanSig: '', seq: 0, data: null, byEk: {}, tracks: {}, drawn: null, want: null,
-            layers: { lines: [], marks: [], info: null }, week: {}, timer: null, openStops: {}, bound: false };
+            layers: { lines: [], marks: [], plan: [], info: null }, week: {}, timer: null, openStops: {}, bound: false, plans: {} };
 
         function ecLogAllowed() {
             const u = auth.currentUser;
@@ -21021,9 +21046,11 @@
                     ecLogTile('Stops', withGps ? (allIn ? String(stops) : '<span class="ec-log-skel"></span>') : '—', allIn ? (long ? long + ' over 25 min' : 'none over 25 min') : '', allIn && long ? 'warn' : '') +
                     '</div>';
                 html += ecLogTimeline(pd);
-                html += '<div class="ec-log-acts"><button type="button" class="ec-log-btn' + (ecLog.drawn === 'all' ? ' on' : '') + '" data-act="all"' + (withGps ? '' : ' disabled') + '>' +
+                // (usable with no GPS too: the day's planned route still shows, Justin 2026-12-31)
+                html += '<div class="ec-log-acts"><button type="button" class="ec-log-btn' + (ecLog.drawn === 'all' ? ' on' : '') + '" data-act="all">' +
                     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Whole day on the map</button>' +
                     '<button type="button" class="ec-log-btn ghost" data-act="clear"' + (ecLog.drawn !== null ? '' : ' hidden') + '>Clear map</button></div>';
+                html += ecLogPlanHtml();
                 html += '<div class="ec-log-sec"><span>Vans driven</span><i></i></div>';
                 if (!pd.spans.length) html += '<div class="ec-log-note">On the clock, but not on any vehicle this day.</div>';
                 pd.spans.forEach((sp, i) => { html += ecLogCard(sp, i); });
@@ -21079,6 +21106,7 @@
                 html += '<div class="ec-log-acts"><button type="button" class="ec-log-btn' + (ecLog.drawn === 'all' ? ' on' : '') + '" data-act="all"' + (withGps ? '' : ' disabled') + '>' +
                     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Whole day on the map</button>' +
                     '<button type="button" class="ec-log-btn ghost" data-act="clear"' + (ecLog.drawn !== null ? '' : ' hidden') + '>Clear map</button></div>';
+                html += ecLogPlanHtml();
                 html += '<div class="ec-log-sec"><span>Who drove it</span><i></i></div>';
                 vd.spans.forEach((sp, i) => { html += ecLogCard(sp, i); });
             }
@@ -21294,9 +21322,11 @@
             const L = ecLog.layers;
             L.lines.forEach(l => l.setMap(null));
             L.marks.forEach(m => m.setMap(null));
-            L.lines = []; L.marks = [];
+            L.plan.forEach(m => m.setMap(null));
+            L.lines = []; L.marks = []; L.plan = [];
             if (L.info) L.info.close();
             const was = ecLog.drawn;
+            const planEl = document.getElementById('ecLogPlan'); if (planEl) planEl.hidden = true;
             ecLog.drawn = null; ecLog.want = null;
             if (was !== null) {
                 document.querySelectorAll('#ecLogDay .ec-log-card.on, #ecLogDay .ec-log-tl-seg.on, #ecLogDay .ec-log-btn.on').forEach(el => el.classList.remove('on'));
@@ -21322,7 +21352,11 @@
             if (!pd || !map || !window.google) return;
             const wasSame = ecLog.drawn === which;
             const list = which === 'all' ? pd.spans.map((sp, i) => ({ sp: sp, i: i })).concat((pd.unSpans || []).map((sp, k) => ({ sp: sp, i: 'u' + k }))).filter(x => x.sp.gps) : [{ sp: ecLogSpanAt(pd, which), i: which }];
-            if (!list.length || !list[0].sp) return;
+            // a person's whole day also shows their planned route; a van's, the route of each person who drove it
+            const planFor = which !== 'all' ? [] : ecLog.kind === 'p' ? [{ ek: ecLog.sel, color: null }]
+                : (pd.eks || []).map(ek => ({ ek: ek, color: (pd.spans.find(sp => sp.ek === ek) || {}).color || null }));
+            const withPlan = planFor.length > 0;
+            if ((!list.length && !withPlan) || (list.length && !list[0].sp)) return;
             ecLogClearMap();
             ecLog.drawn = which;
             const L = ecLog.layers;
@@ -21356,6 +21390,7 @@
                     L.marks.push(mk);
                 });
             });
+            planFor.forEach(x => { n += ecLogPlanDraw(x.ek, x.color, bounds); });
             // the panel shows what is drawn
             document.querySelectorAll('#ecLogDay .ec-log-card').forEach(c => {
                 const on = which !== 'all' && ecLogIdx(c.dataset.i) === which;
@@ -21365,6 +21400,7 @@
             document.querySelectorAll('#ecLogDay .ec-log-tl-seg').forEach(s => s.classList.toggle('on', which === 'all' || Number(s.dataset.i) === which));
             const allBtn = document.querySelector('#ecLogDay [data-act="all"]'); if (allBtn) allBtn.classList.toggle('on', which === 'all');
             const clr = document.querySelector('#ecLogDay [data-act="clear"]'); if (clr) clr.hidden = false;
+            if (withPlan) ecLogPlanNote();
             ecLog.want = waiting ? which : null;
             if (n && !(quiet && wasSame && !waiting && ecLog.fitted === which)) {
                 const dock = document.getElementById('driverBadges');
@@ -21373,6 +21409,170 @@
                 map.fitBounds(bounds, { top: 80, left: ecLogWidth() + 52, right: 60, bottom: bottom });
                 ecLog.fitted = which;
             }
+        }
+        // ---- The day's planned route on "Whole day on the map" (Justin, 2026-12-31) ----
+        // A person's whole day also shows the route made for them in Route Planner for that day, the way the tool bar's
+        // Show Routes shows it: a pin per stop in the colour of the van they drove, "number. customer name" on a dark tag
+        // with a border in that colour, no route line. Stops checked off in Route Helper turn grey (today only: Route
+        // Helper keeps just the current list). A van's whole day shows the route of each person who drove it that day,
+        // each in that driver's colour on the van's day (the same as their part of the timeline and track).
+        // Which save: the same rule as the driver window's Show route (ecRouteList + ecRouteDefaultIndex): routes are made
+        // the night before (9 PM to just after midnight), so the newest save before their first punch in that day, then
+        // any later save before their last punch out that keeps one of its stops (the same route edited during the day).
+        // Past days work the same, from Route Planner's dated copies (route_history). If that save is older than 3 PM the
+        // day before (the tool bar's own cut-off) and wasn't made during the shift, no route was made for that day: it's
+        // not drawn, the panel says so and offers "Show it anyway".
+        // Reads: one Route Planner read per person and day (kept; today read again after 5 min), plus Route Helper's
+        // checked stops for today. No Google calls, nothing written.
+        const EC_LOG_PLAN_TTL = 5 * 60000;
+        function ecLogPlanEntry(ek) { return ek ? ecLog.plans[ek + '|' + ecLog.day] || null : null; }
+        // whose routes the open day shows: the person, or everyone who drove the van
+        function ecLogPlanEks() { const pd = ecLogCurDay(); return !pd ? [] : ecLog.kind === 'p' ? [ecLog.sel] : (pd.eks || []); }
+        // Route Planner names to try: their sign-in (matt@ec.com saves as "matt"; the Time Clock key keeps it), then first name
+        function ecLogPlanKeys(ek) {
+            const keys = [];
+            const add = k => { k = String(k || '').trim().toLowerCase().replace(/[.#$[\]/]/g, ','); if (k && !keys.includes(k)) keys.push(k); };
+            add(String(ek || '').split('@')[0]);
+            add(String(ecLogName(ek) || '').split(/\s+/)[0]);
+            return keys;
+        }
+        // The colour of the van they drove longest that day (a spare colour when none), like Show Routes
+        function ecLogPlanColor(pd, key) {
+            const ms = {};
+            let best = null;
+            (pd.spans || []).forEach(sp => {
+                if (!sp.color || sp.color === EC_RT_NO_VAN) return;
+                ms[sp.color] = (ms[sp.color] || 0) + Math.max(0, sp.to - sp.from);
+                if (best === null || ms[sp.color] > ms[best]) best = sp.color;
+            });
+            return best || ecRmSpare(key);
+        }
+        async function ecLogPlanLoad(ek, day, pd) {
+            const ck = ek + '|' + day;
+            const today = day === ecLogToday();
+            const have = ecLog.plans[ck];
+            if (have && (have.state === 'loading' || (have.state !== 'error' && (!today || ecServerNow() - have.at < EC_LOG_PLAN_TTL)))) return;
+            const entry = { state: 'loading', at: ecServerNow(), force: !!(have && have.force) };
+            if (have && have.plan) Object.assign(entry, { state: have.state, plan: have.plan, keys: have.keys, color: have.color, edited: have.edited, done: have.done, reloading: true });
+            ecLog.plans[ck] = entry;
+            const keys = ecLogPlanKeys(ek);
+            const startMs = pd.first, endMs = pd.live ? ecServerNow() : pd.last;
+            let next;
+            try {
+                const list = keys.length && isFinite(startMs) && isFinite(endMs) ? await ecRouteList(keys, endMs) : [];
+                if (!list.length) next = { state: 'none', keys: keys };
+                else {
+                    const idx = ecRouteDefaultIndex(list, startMs), plan = list[idx];
+                    const edited = list.slice(0, idx).some(p => p.savedAt <= startMs) && plan.savedAt > startMs;
+                    const stale = plan.savedAt <= startMs && plan.savedAt < day - 9 * 3600000; // before 3 PM the day before
+                    let done = null;
+                    if (today) {
+                        try {
+                            const snap = await db.ref('developer/route_planner/checked_stops/' + plan.key).once('value');
+                            const raw = snap.val();
+                            done = new Set((Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? Object.values(raw) : [])).map(String));
+                        } catch (e) { done = null; }
+                    }
+                    next = { state: stale ? 'stale' : 'ok', plan: plan, keys: keys, edited: edited, done: done, color: ecLogPlanColor(pd, plan.key) };
+                }
+            } catch (e) {
+                console.warn('Driver Log: planned route could not be read:', e);
+                next = have && have.plan && have.state !== 'error' ? Object.assign({}, have) : { state: 'error', msg: e && e.message ? e.message : 'unknown error' };
+            }
+            next.at = ecServerNow();
+            next.force = entry.force || (ecLog.plans[ck] && ecLog.plans[ck].force) || false;
+            ecLog.plans[ck] = next;
+            if (ecLog.day !== day || !ecLogPlanEks().includes(ek)) return;
+            if (ecLog.drawn === 'all') {
+                // zoom out to take the stops in when some are off the screen
+                const b = map && map.getBounds && map.getBounds();
+                if (next.plan && (next.state === 'ok' || next.force) && (!b || next.plan.stops.some(s => s.lat !== null && !b.contains({ lat: s.lat, lng: s.lng })))) ecLog.fitted = null;
+                ecLogDraw('all', true);
+            } else ecLogPlanNote();
+        }
+        // Puts one person's pins on the map (when the route is in) and adds them to bounds; returns how many. Starts the
+        // read if needed. color: their colour on a van's day (null = the van they drove, kept with the route)
+        function ecLogPlanDraw(ek, color, bounds) {
+            const day = ecLog.day, pd = ecLog.byEk[ek];
+            if (!pd || !pd.shifts.length) return 0;
+            const e0 = ecLog.plans[ek + '|' + day];
+            if (!e0 || e0.state === 'error' || (day === ecLogToday() && ecServerNow() - e0.at >= EC_LOG_PLAN_TTL && e0.state !== 'loading')) ecLogPlanLoad(ek, day, pd);
+            const e = e0 && e0.plan && (e0.state === 'ok' || e0.force) ? Object.assign({}, e0, color ? { color: color } : {}) : null;
+            if (!e) return 0;
+            const L = ecLog.layers, plan = e.plan;
+            const who = plan.label || ecLogName(ek);
+            let n = 0;
+            plan.stops.forEach((s, i) => {
+                if (s.lat === null) return;
+                const done = !!(e.done && plan.ids && e.done.has(String(plan.ids[i])));
+                const pos = { lat: s.lat, lng: s.lng };
+                bounds.extend(pos);
+                n++;
+                const m = new google.maps.Marker({
+                    position: pos, map: map, zIndex: done ? 300 : 600, // under the track's own stops (1500+)
+                    icon: { path: google.maps.SymbolPath.CIRCLE, scale: 10, fillColor: done ? EC_RT_DONE : e.color, fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2,
+                        labelOrigin: new google.maps.Point(0, -2.4) },
+                    label: { text: s.planNum + '. ' + ecShortLabel(s.name, 22), color: done ? '#9ca3af' : '#ffffff', fontSize: '12px', fontWeight: '800',
+                        className: done ? 'ec-rt-label ec-rt-done' : 'ec-rt-label ' + ecRmColorClass(e.color) },
+                    title: who + ': ' + s.planNum + '. ' + s.name + (done ? ' (done)' : '')
+                });
+                m.addListener('click', () => {
+                    if (!L.info) L.info = new google.maps.InfoWindow();
+                    L.info.setContent('<div class="ec-log-pop"><div class="ec-log-pop-h" style="--van:' + ecEsc(e.color) + '"><i></i>' + ecEsc(who) + '\'s route · stop ' + s.planNum + '</div>' +
+                        '<b class="ec-log-pop-name">' + ecEsc(s.name) + '</b>' + (s.city ? '<span>' + ecEsc(s.city) + '</span>' : '') +
+                        (done ? '<span>Done (checked off in Route Helper)</span>' : '') + '</div>');
+                    L.info.open(map, m);
+                });
+                L.plan.push(m);
+            });
+            return n;
+        }
+        function ecLogPlanWhen(ms) { return ecFormat(ms, { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + formatTimestampTo12h(ms); }
+        // The line under "Whole day on the map" saying which route is drawn (only while the whole day is on the map); on a
+        // van's day one line per driver, starting with their name
+        function ecLogPlanRow(ek, color, named) {
+            const e = ecLogPlanEntry(ek);
+            if (!e) return '';
+            const first = String(ecLogName(ek) || '').split(/\s+/)[0] || 'this driver';
+            const who = named ? '<b class="ec-log-plan-who">' + ecEsc(first) + ':</b> ' : '';
+            const dot = '<i class="ec-log-plan-dot" style="--c:' + ecEsc(color || e.color || '#9ca3af') + '"></i>';
+            let cls = '', body = '';
+            if (e.state === 'loading') body = '<span class="ec-log-skel"></span><span>' + who + 'Reading the route from Route Planner…</span>';
+            else if (e.state === 'error') { cls = ' err'; body = '<span>' + who + 'The planned route couldn\'t be read (' + ecEsc(e.msg || '') + ').</span><button type="button" class="ec-log-plan-go" data-act="planretry" data-ek="' + ecEsc(ek) + '">Try again</button>'; }
+            else if (e.state === 'none') { cls = ' none'; body = (named ? dot : '') + '<span>' + who + 'No route saved in Route Planner for ' + ecEsc(first) + ' before this day' + (e.keys && e.keys.length ? ' (looked for ' + e.keys.map(k => '"' + ecEsc(k) + '"').join(' and ') + ')' : '') + '.</span>'; }
+            else {
+                const p = e.plan, stops = p.stops.length;
+                const count = stops + (stops === 1 ? ' stop' : ' stops');
+                if (e.state === 'stale' && !e.force) {
+                    cls = ' warn';
+                    body = '<span>' + who + '<b>No route made for this day.</b> The newest one before it was saved ' + ecEsc(ecLogPlanWhen(p.savedAt)) + ' (' + count + ').</span>' +
+                        '<button type="button" class="ec-log-plan-go" data-act="planshow" data-ek="' + ecEsc(ek) + '">Show it anyway</button>';
+                } else {
+                    const extra = [];
+                    if (e.state === 'stale') extra.push('not made the night before');
+                    else if (e.edited) extra.push('edited during the day');
+                    const doneN = e.done ? p.ids.filter(id => e.done.has(String(id))).length : 0;
+                    if (doneN) extra.push(doneN + ' done');
+                    const noLoc = p.stops.filter(s => s.lat === null).length;
+                    if (noLoc) extra.push(noLoc + (noLoc === 1 ? ' stop has' : ' stops have') + ' no map location');
+                    body = dot + '<span>' + who + '<b>Planned route</b> · ' + count + ' · saved ' + ecEsc(ecLogPlanWhen(p.savedAt)) +
+                        (extra.length ? ' · ' + ecEsc(extra.join(' · ')) : '') + '</span>';
+                }
+            }
+            return '<div class="ec-log-plan' + cls + '" data-ek="' + ecEsc(ek) + '">' + body + '</div>';
+        }
+        function ecLogPlanHtml() {
+            const pd = ecLogCurDay();
+            let rows = '';
+            if (ecLog.drawn === 'all' && pd) {
+                if (ecLog.kind === 'p') rows = ecLogPlanRow(ecLog.sel, null, false);
+                else (pd.eks || []).forEach(ek => { rows += ecLogPlanRow(ek, (pd.spans.find(sp => sp.ek === ek) || {}).color, true); });
+            }
+            return '<div id="ecLogPlan" class="ec-log-plans" role="status"' + (rows ? '' : ' hidden') + '>' + rows + '</div>';
+        }
+        function ecLogPlanNote() {
+            const el = document.getElementById('ecLogPlan');
+            if (el) el.outerHTML = ecLogPlanHtml();
         }
         // A stop: from the list = the map goes there and its bubble opens; from the map = its line in the list lights up
         function ecLogStopPick(i, k, fromList) {
@@ -21475,6 +21675,8 @@
                     else if (a === 'retry') ecLogLoadDay();
                     else if (a === 'all') { if (ecLog.drawn === 'all') ecLogClearMap(); else ecLogDraw('all'); }
                     else if (a === 'clear') ecLogClearMap();
+                    else if (a === 'planshow') { const e = ecLogPlanEntry(act.dataset.ek); if (e) { e.force = true; ecLog.fitted = null; ecLogDraw('all', true); } }
+                    else if (a === 'planretry') { if (act.dataset.ek) delete ecLog.plans[act.dataset.ek + '|' + ecLog.day]; ecLogDraw('all', true); }
                     else if (a === 'stops') { const i = ecLogIdx(act.dataset.i); ecLog.openStops[i] = !ecLog.openStops[i]; ecLogRenderDetail(true); }
                     else if (a === 'retrack') { const pd = ecLogCurDay(); const sp = ecLogSpanAt(pd, ecLogIdx(act.dataset.i)); if (sp) { delete ecLog.tracks[ecLogTrackKey(sp)]; ecLogRenderDetail(true); } }
                     else if (a === 'jump') ecLogOpen(act.dataset.key, act.dataset.kind, true);
@@ -21516,7 +21718,7 @@
             if (!ecLog.on) return;
             ecLogClose();
             clearInterval(ecLog.timer);
-            ecLog.on = false; ecLog.tracks = {}; ecLog.week = {}; ecLog.byEk = {}; ecLog.byVan = {}; ecLog.data = null;
+            ecLog.on = false; ecLog.tracks = {}; ecLog.week = {}; ecLog.plans = {}; ecLog.byEk = {}; ecLog.byVan = {}; ecLog.data = null;
             const box = document.getElementById('ecLog'); if (box) box.hidden = true;
             document.body.classList.remove('ec-log-on');
         }
