@@ -345,6 +345,9 @@ async function open(browser, { w, h, framed, data, history }) {
         assert.ok(await rw.evaluate(() => ecLog.sel === null && document.getElementById('ecLogDay').hidden), `${name}: Escape closes the day`);
         // Driver/Vehicle Log (Justin, 2026-12-30): the vans in a column to the right of the names, each in its own colour
         assert.strictEqual(await rw.textContent('#ecLogToggle span'), 'Driver/Vehicle Log', `${name}: title`);
+        // each column scrolls inside the panel (a long list must not run off the bottom; Justin, 2026-12-31)
+        assert.ok(await rw.evaluate(() => { const box = document.getElementById('ecLog').getBoundingClientRect();
+          return [...document.querySelectorAll('#ecLogCols .ec-log-list')].every((l) => getComputedStyle(l).overflowY === 'auto' && l.getBoundingClientRect().bottom <= box.bottom + 1); }), `${name}: columns scroll inside the panel`);
         assert.deepStrictEqual(await rw.$$eval('#ecLogVans .ec-log-v b', (bs) => bs.map((b) => b.textContent)), ['Van 1', 'Van 2'], `${name}: every van`);
         assert.ok(await rw.evaluate(() => { const p = document.querySelector('#ecLogList .ec-log-p').getBoundingClientRect(), v = document.querySelector('#ecLogVans .ec-log-v').getBoundingClientRect();
           return v.left >= p.right && Math.abs(v.top - p.top) < 2; }), `${name}: vans to the right of the names`);
@@ -378,6 +381,60 @@ async function open(browser, { w, h, framed, data, history }) {
         assert.ok(await rw.evaluate((top) => { const m = document.querySelector('.ec-eta-menu').getBoundingClientRect(); return m.bottom <= top && /ETA to/i.test(document.querySelector('.ec-eta-menu').textContent); }, bb.top), `${name}: hold menu above the button, with ETA to`);
         await page.keyboard.press('Escape');
         assert.ok(await rw.evaluate(() => !document.querySelector('.ec-eta-menu') && ecTc.driverId === null), `${name}: hold menu closes`);
+        // the ETA: twice as big above the button, and under the van's icon on the map until it runs out (Justin, 2026-12-31)
+        await rw.evaluate(() => { const all = ecEtaLoad(); all.g2 = { text: '12 Min - 6.4 KM', at: Date.now() }; ecEtaSave(all); ecEtaSyncLabels(); });
+        assert.strictEqual(await rw.$eval('#driverBadges .driver-badge[data-driver-id="g2"] .ec-badge-eta', (e) => getComputedStyle(e).fontSize), '26px', `${name}: big ETA above the button`);
+        assert.ok(await rw.evaluate(() => driverMarkers.g2._etaKey === 'e:12 Min - 6.4 KM' && /font-size="26"[^>]*>12 Min - 6\.4 KM</.test(decodeURIComponent(getDriverIcon('Van 2', '#fff', null, 'online', null, 'g2', true).url))
+          && !/12 Min/.test(decodeURIComponent(getDriverIcon('Van 2', '#fff', null, 'online', null, 'g2').url))), `${name}: ETA under the van on the main map only`);
+        await rw.evaluate(() => { const all = ecEtaLoad(); delete all.g2; ecEtaSave(all); ecEtaSyncLabels(); });
+        assert.ok(await rw.evaluate(() => driverMarkers.g2._etaKey === '' && !document.querySelector('.ec-badge-eta')), `${name}: ETA goes away`);
+        // a van given outside the shift's van history still shows on the driver's and the van's buttons (today):
+        // by its RouteWatcher nickname, or by the Time Clock's claim (Justin, 2026-12-31: "regardless of how it was picked")
+        const extra = await rw.evaluate(() => {
+          const now = ecServerNow(), day = ecLogDayOf(ecLogToday());
+          const rows = (ecLog.data || []).concat([{ ek: 'matt@ec,com', shift: { id: 'm1', in: now - 2 * 3600000 } }]);
+          const build = () => { const byEk = {}; ecLog.people.forEach(p => { byEk[p.ek] = ecLogPersonDay(p.ek, rows.filter(r => r.ek === p.ek).map(r => r.shift), day); }); ecLogAddUnrecorded(byEk, rows, day); return byEk; };
+          const nick = driverNicknames.g1, claims = ecInUse.claims;
+          driverNicknames.g1 = 'Matt';
+          const a = build(), m = a['matt@ec,com'], sp = m.spans[0] || {};
+          const kevynG1End = Math.max(...a['kevyn@ec,com'].spans.filter(x => x.gpsId === 'g1').map(x => x.to));
+          const byNick = { vans: m.vans, gps: sp.gpsId, src: sp.src, live: sp.live, fromOk: Math.abs(sp.from - kevynG1End) < 1000, vanDrivers: ecLogVanDays(a).g1.drivers };
+          driverNicknames.g1 = nick;
+          ecInUse.claims = Object.assign({}, claims, { g1: { ek: 'matt@ec,com', shiftId: 'm1', at: now - 1800000 } });
+          const b = build(), sp2 = b['matt@ec,com'].spans[0] || {};
+          ecInUse.claims = claims;
+          return { byNick, claim: { gps: sp2.gpsId, src: sp2.src, fromOk: Math.abs(sp2.from - (now - 1800000)) < 1000 } };
+        });
+        assert.deepStrictEqual(extra.byNick, { vans: 1, gps: 'g1', src: 'nick', live: true, fromOk: true, vanDrivers: 2 }, `${name}: van given by nickname counts for the driver and the van`);
+        assert.deepStrictEqual(extra.claim, { gps: 'g1', src: 'claim', fromOk: true }, `${name}: van held by a Time Clock claim counts`);
+        // while following a van, its ETA keeps up with each GPS point, measured along the road (no new Google call)
+        // and only asks Google again when the van leaves that road, at most once every 5 minutes (Justin, 2026-12-31)
+        const live = await rw.evaluate(() => {
+          const calls = []; const real = ecEtaComputeRoute;
+          window.ecEtaComputeRoute = (o, d) => { calls.push(o); return new Promise(() => {}); };
+          const goal = { lat: 49.9, lng: -99.95, kind: 'point', name: 'Shop', radius: 200 };
+          const all = ecEtaLoad(); all.g2 = { at: Date.now(), text: '12 Min - 11 KM', goal }; ecEtaSave(all);
+          ecEtaKeepRoute('g2', goal, { ms: 12 * 60000, m: 11120, path: [{ lat: 49.8, lng: -99.95 }, { lat: 49.9, lng: -99.95 }] }, 49.8, -99.95);
+          const keep = drivers.g2.lastLocation;
+          drivers.g2.lastLocation = Object.assign({}, keep, { lat: 49.85, lng: -99.95 });
+          ecEtaFollowTick('g2');
+          const half = ecEtaLoad().g2.text, tag = driverMarkers.g2._etaKey;
+          drivers.g2.lastLocation = Object.assign({}, keep, { lat: 49.85, lng: -99.9 }); ecEtaFollowTick('g2');
+          drivers.g2.lastLocation = Object.assign({}, keep, { lat: 49.86, lng: -99.9 }); ecEtaFollowTick('g2');
+          drivers.g2.lastLocation = keep;
+          window.ecEtaComputeRoute = real;
+          const a2 = ecEtaLoad(); delete a2.g2; ecEtaSave(a2); delete ecEtaRoutes.g2; ecEtaSyncLabels();
+          return { half, tag, calls: calls.length };
+        });
+        assert.strictEqual(live.half, '6 Min - 5.6 KM', `${name}: live ETA along the road while following`);
+        assert.strictEqual(live.tag, 'e:6 Min - 5.6 KM', `${name}: live ETA under the van`);
+        assert.strictEqual(live.calls, 1, `${name}: off the road = one new route, not one per GPS point`);
+        // a map click folds the log only when no driver or van day is open in it (Justin, 2026-12-31)
+        await rw.evaluate(() => { if (ecLog.collapsed) ecLogSetCollapsed(false, false); });
+        await rw.click('#ecLogVans .ec-log-v[data-van="g2"]');
+        assert.ok(await rw.evaluate(() => !ecLogMapTap() && !ecLog.collapsed && ecLog.sel === 'g2'), `${name}: map click keeps an open day`);
+        await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+        assert.ok(await rw.evaluate(() => ecLog.sel === null && !ecLog.collapsed && ecLogMapTap() && ecLog.collapsed), `${name}: map click folds the log`);
         assert.deepStrictEqual(errors, [], `${name}: no page errors`);
         console.log(`  ok: ${name}`);
         await ctx.close();
