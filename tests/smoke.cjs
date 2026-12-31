@@ -638,17 +638,26 @@ async function open(browser, { w, h, framed, data, history, shift }) {
       // Kevyn, 3 days ago: the night-before save, edited during the day
       await openDay(days.D, 'kevyn@ec,com');
       await rw.click('#ecLogDay [data-act="all"]');
-      await rw.waitForSelector('#ecLogPlan:not([hidden]):has-text("Planned route")');
+      await rw.waitForSelector('#ecLogPlan:not([hidden]) .ec-log-plan:has-text("Planned route")');
       assert.match(await rw.textContent('#ecLogPlan'), /Planned route · 4 stops · saved .*edited during the day/, `${name}: the day's route, edited during the day`);
       const pins = await rw.evaluate(() => ecLog.layers.plan.map(m => { const o = m.__args[0]; return { t: o.label.text, c: o.icon.fillColor, cls: /ec-rt-label/.test(o.label.className) }; }));
       assert.deepStrictEqual(pins.map(p => p.t), ['1. Customer a1', '2. Customer a2', '3. Customer a4', '4. Customer a5'], `${name}: its stops, numbered`);
       assert.ok(pins.every(p => p.c === '#e8590c' && p.cls), `${name}: Show Routes look, in the colour of the van driven`);
       await rw.click('#ecLogDay [data-act="clear"]');
       assert.ok(await rw.evaluate(() => ecLog.layers.plan.length === 0 && document.getElementById('ecLogPlan').hidden), `${name}: Clear map takes the route off`);
+      // a van's whole day: the route of each person who drove it, in that driver's colour on the van's day
+      await rw.evaluate(() => ecLogOpen('g1', 'v', true));
+      await rw.waitForSelector('#ecLogDay [data-act="all"]:not([disabled])');
+      await rw.click('#ecLogDay [data-act="all"]');
+      await rw.waitForSelector('#ecLogPlan .ec-log-plan[data-ek="kevyn@ec,com"]:has-text("Planned route")');
+      assert.match(await rw.textContent('#ecLogPlan .ec-log-plan[data-ek="kevyn@ec,com"]'), /^Kevyn: Planned route · 4 stops/, `${name}: van's day names whose route`);
+      const vanPins = await rw.evaluate(() => ecLog.layers.plan.map(m => m.__args[0].icon.fillColor));
+      assert.deepStrictEqual(vanPins, Array(4).fill(await rw.evaluate(() => ecLog.byVan.g1.spans[0].color)), `${name}: van's day pins in the driver's colour`);
+      await rw.click('#ecLogDay [data-act="clear"]');
       // a day with no route made for it: says so, draws nothing until "Show it anyway"
       await openDay(days.D3, 'kevyn@ec,com');
       await rw.click('#ecLogDay [data-act="all"]');
-      await rw.waitForSelector('#ecLogPlan.warn');
+      await rw.waitForSelector('#ecLogPlan .ec-log-plan.warn');
       assert.match(await rw.textContent('#ecLogPlan'), /No route made for this day/, `${name}: an older route isn't passed off as the day's`);
       assert.strictEqual(await rw.evaluate(() => ecLog.layers.plan.length), 0, `${name}: nothing drawn for it`);
       await rw.click('#ecLogPlan [data-act="planshow"]');
@@ -657,7 +666,7 @@ async function open(browser, { w, h, framed, data, history, shift }) {
       // no route at all in Route Planner
       await openDay(days.D, 'matt@ec,com');
       await rw.click('#ecLogDay [data-act="all"]');
-      await rw.waitForSelector('#ecLogPlan.none');
+      await rw.waitForSelector('#ecLogPlan .ec-log-plan.none');
       assert.match(await rw.textContent('#ecLogPlan'), /No route saved in Route Planner for Matt/, `${name}: says when there's no route`);
       assert.deepStrictEqual(errors, [], `${name}: no page errors`);
       console.log(`  ok: ${name}`);
