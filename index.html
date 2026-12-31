@@ -8227,11 +8227,11 @@
         @keyframes ecLogUnroll { 0% { opacity: 0; transform: perspective(520px) rotateX(-82deg) translateY(-10px); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
         @keyframes ecLogRollUp { from { opacity: 1; transform: none; } to { opacity: 0; transform: perspective(520px) rotateX(-82deg) translateY(-10px); } }
         @keyframes ecLogHeadOpen { from { opacity: 0; transform: translateY(-6px) scaleY(.7); } to { opacity: 1; transform: none; } }
-        #ecLog.is-unrolling .ec-log-daybar, #ecLog.is-unrolling .ec-log-sub { transform-origin: top center; animation: ecLogHeadOpen .3s var(--ec-ease-out, ease-out) both; }
-        #ecLog.is-unrolling .ec-log-sub { animation-delay: .05s; }
-        #ecLog.is-unrolling .ec-log-list > * { transform-origin: top center; animation: ecLogUnroll .42s cubic-bezier(.2, .9, .3, 1.15) both !important; animation-delay: calc(120ms + min(var(--i, 0), 16) * 45ms) !important; }
-        #ecLog.is-rolling-up .ec-log-list > * { transform-origin: top center; animation: ecLogRollUp .2s ease-in both !important; animation-delay: calc(var(--r, 0) * 22ms) !important; }
-        #ecLog.is-rolling-up .ec-log-daybar, #ecLog.is-rolling-up .ec-log-sub { animation: ecLogRollUp .2s ease-in both; animation-delay: calc(min(var(--n, 8), 14) * 22ms); }
+        #ecLog.is-unrolling .ec-log-daybar, #ecLog.is-unrolling .ec-log-sub { transform-origin: top center; animation: ecLogHeadOpen .18s var(--ec-ease-out, ease-out) both; }
+        #ecLog.is-unrolling .ec-log-sub { animation-delay: .03s; }
+        #ecLog.is-unrolling .ec-log-list > * { transform-origin: top center; animation: ecLogUnroll .26s cubic-bezier(.2, .9, .3, 1.15) both !important; animation-delay: calc(40ms + min(var(--i, 0), 16) * 18ms) !important; } /* twice as quick (Justin, 2026-12-30) */
+        #ecLog.is-rolling-up .ec-log-list > * { transform-origin: top center; animation: ecLogRollUp .13s ease-in both !important; animation-delay: calc(var(--r, 0) * 10ms) !important; }
+        #ecLog.is-rolling-up .ec-log-daybar, #ecLog.is-rolling-up .ec-log-sub { animation: ecLogRollUp .13s ease-in both; animation-delay: calc(min(var(--n, 8), 14) * 10ms); }
         /* ----- Driver/Vehicle Log: vans in a second column to the right of the names (Justin, 2026-12-30) -----
            Same rounded buttons with 1px black borders, each filled with the van's own colour (text black or white,
            whichever reads). The head box spans both columns. */
@@ -8301,11 +8301,15 @@
             html:not(.ec-dispatch-frame) #mapDriverControl { display: none !important; }
             html:not(.ec-dispatch-frame) #driverBadges .driver-badge.ec-eta-holding::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(247, 201, 72, 0.22);
                 transform-origin: left center; transform: scaleX(0); animation: ecEtaHoldFill 0.38s linear 0.12s forwards; pointer-events: none; }
-            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; max-width: calc(100% + 120px);
-                padding: 5px 14px; border-radius: 10px; border: 1.5px solid #000; background: #ffc928; color: #1a1300 !important; font: 800 26px/1.2 'Inter', system-ui, sans-serif;
+            /* small, exactly the button's width, just above it (Justin, 2026-12-30); rows move apart so it never covers
+               the button above, and the Fit / saved points buttons sit a little higher so it fits under them */
+            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta { position: absolute; left: -1px; right: -1px; bottom: calc(100% + 7px); z-index: 3; box-sizing: border-box; height: 18px; text-align: center;
+                padding: 0 6px; border-radius: 6px; border: 1px solid #000; background: #ffc928; color: #1a1300 !important; font: 800 12px/16px 'Inter', system-ui, sans-serif;
                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 10px rgba(255, 201, 40, 0.5), 0 3px 10px rgba(0, 0, 0, 0.35); pointer-events: none;
                 font-variant-numeric: tabular-nums; animation: ecLogIn .3s var(--ec-ease-out, ease-out) both; }
-            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: #000; }
+            html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta::after { content: none; }
+            html:not(.ec-dispatch-frame) #driverBadges:has(.ec-has-eta) { row-gap: 30px; }
+            html:not(.ec-dispatch-frame) #dispatch-map .ec-main-fit-ctl { margin-bottom: calc(var(--ec-bottom-bar, 50px) + 42px) !important; }
             html:not(.ec-dispatch-frame) #driverBadges .ec-badge-eta.is-pending { background: rgba(13, 20, 36, 0.92); color: #c4cfe2 !important; font-weight: 600; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); }
             html:not(.ec-dispatch-frame) body.light-mode #driverBadges .ec-badge-eta.is-pending { background: #fff; color: #5f6b80 !important; }
             html:not(.ec-dispatch-frame) #driverBadges:has(.ec-has-eta) { overflow: visible; }
@@ -11111,6 +11115,9 @@
             const by = String((auth.currentUser && auth.currentUser.email) || '').toLowerCase();
             const TS = firebase.database.ServerValue.TIMESTAMP;
             const base = EC_TC + 'shifts/' + ek + '/' + shift.id;
+            // The Who's driving list can be minutes old: if they punched out since, their shift keeps its van (writing
+            // "No vehicle" after a punch out would wipe the van from their whole shift); only the GPS is freed
+            if (await ecTcGet('shifts/' + ek + '/' + shift.id + '/out', true) !== null) { await ecTcRelease(gpsId, shift.id, claims); return; }
             const u = {};
             u[base + '/vehicleId'] = null;
             u[base + '/vehicleName'] = null;
@@ -11128,7 +11135,8 @@
         // Gives GPS gpsId to person p (from ecTcLoad) in the Time Clock, with nickname nick on the shift, the claim and
         // here. The Time Clock frees the GPS and takes that nickname off when they punch out or pick another vehicle.
         // Throws if the shift couldn't be saved; returns false if only the nickname here couldn't be.
-        async function ecTcAssign(gpsId, p, nick, claims) {
+        async function ecTcAssign(gpsId, p, nick, claims, note) {
+            note = note || 'Vehicle set in RouteWatcher';
             const shift = p.shift, ek = p.ek;
             const gpsName = ecTcGpsName(drivers[gpsId]);
             const by = String((auth.currentUser && auth.currentUser.email) || '').toLowerCase();
@@ -11143,7 +11151,7 @@
                 u[base + '/vans/' + db.ref(base + '/vans').push().key] = { at: TS, how: 'admin', by: by.slice(0, 60), vehicleId: gpsId, vehicleName: gpsName };
                 u[base + '/swapHint'] = null; // no vehicle swap needed any more (nothing happens if there was none)
             }
-            u[base + '/edited'] = { by: by, at: TS, note: 'Vehicle set in RouteWatcher' };
+            u[base + '/edited'] = { by: by, at: TS, note: note };
             await db.ref().update(u);
             if (shift.vehicleId && shift.vehicleId !== gpsId) {
                 await ecTcRelease(shift.vehicleId, shift.id, claims).catch(err => console.warn('Old vehicle not freed:', err));
@@ -11155,10 +11163,64 @@
             if (shift.vehicleId !== gpsId) {
                 const after = Object.assign({}, shift, { vehicleId: gpsId, vehicleName: gpsName, shop: null });
                 db.ref(EC_TC + 'audit').push({ at: TS, by: by, ek: ek, shiftId: shift.id, action: 'edit',
-                    before: ecTcStrip(shift), after: ecTcStrip(after), note: 'Vehicle set in RouteWatcher' })
+                    before: ecTcStrip(shift), after: ecTcStrip(after), note: note })
                     .catch(err => console.warn('Change log not saved:', err));
             }
             return nickOk;
+        }
+
+        // ===== A VAN GIVEN BY NICKNAME GOES INTO THE TIME CLOCK BY ITSELF (Justin, 2026-12-30: "nothing manual") =====
+        // A van's RouteWatcher nickname can be typed before its driver punches in, or without linking, so the Time
+        // Clock never hears of it and the Driver/Vehicle Log shows "No van" once they punch out. So: when someone punches
+        // in and still has no van (and isn't in the shop) EC_AUTO_PICK_WAIT_MS later, which leaves time to pick their
+        // own, and exactly one van's nickname names them (same match as the Nickname box: ecTcMatchNickname, nobody else
+        // has that van in the Time Clock), that van is given to them the same way Who's driving does (ecTcAssign: their
+        // shift, its van history, the claim, the change log "Vehicle set automatically from its nickname").
+        // Any signed-in RouteWatcher page that can read the Time Clock does it; when several are open, a transaction on
+        // the shift's vehicleId lets only the first one through. Each shift is tried once per page.
+        const EC_AUTO_PICK_WAIT_MS = 3 * 60000;
+        const EC_AUTO_PICK_WINDOW_MS = 30 * 60000; // only right after the punch in, never hours later
+        const ecAutoPick = { on: false, timer: null, soon: null, busy: false, tried: {} };
+        function ecAutoPickStart() {
+            if (ecAutoPick.on || !db) return;
+            ecAutoPick.on = true;
+            db.ref(EC_TC + 'open').on('value', () => {
+                clearTimeout(ecAutoPick.soon);
+                ecAutoPick.soon = setTimeout(ecAutoPickRun, EC_AUTO_PICK_WAIT_MS + 5000);
+            }, () => { ecAutoPick.on = false; });
+            ecAutoPick.timer = setInterval(ecAutoPickRun, 60000);
+        }
+        async function ecAutoPickRun() {
+            if (ecAutoPick.busy || !currentUserId || !ecInUse.readable || ecTc.busy) return 'skip';
+            ecAutoPick.busy = true;
+            const did = [];
+            try {
+                const d = await ecTcLoad(), nowMs = ecServerNow();
+                const nicks = driverNicknames || {};
+                for (const p of d.people) {
+                    const sh = p.shift, age = nowMs - sh.in;
+                    if (sh.vehicleId || sh.shop || ecAutoPick.tried[sh.id] || age < EC_AUTO_PICK_WAIT_MS || age > EC_AUTO_PICK_WINDOW_MS) continue;
+                    ecAutoPick.tried[sh.id] = true;
+                    const hits = Object.keys(nicks).filter(gpsId => {
+                        if (!drivers[gpsId]) return false;
+                        const m = ecTcMatchNickname(gpsId, nicks[gpsId], d.people, d.claims);
+                        return !!(m && m.person && !m.already && m.person.ek === p.ek);
+                    });
+                    if (hits.length !== 1) continue;
+                    const gpsId = hits[0], nick = String(nicks[gpsId]).trim().slice(0, EC_TC_NICK_MAX);
+                    // first page wins: the shift gets the van only if it still has none
+                    const tx = await db.ref(EC_TC + 'shifts/' + p.ek + '/' + sh.id + '/vehicleId').transaction(cur => cur ? undefined : gpsId);
+                    if (!tx.committed) continue;
+                    await ecTcAssign(gpsId, p, nick, d.claims, 'Vehicle set automatically from its RouteWatcher nickname');
+                    did.push(p.ek + ':' + gpsId);
+                    console.info('Time Clock: ' + p.name + ' was given ' + ecTcGpsName(drivers[gpsId]) + ' from its nickname ' + nick);
+                    if (ecTc.driverId === gpsId) ecTcShow(gpsId, ecTc.host);
+                }
+            } catch (err) {
+                if (!(err && /permission/i.test(String(err.code || err.message)))) console.warn('Automatic van from nickname failed:', err);
+                did.push('error:' + String((err && (err.message || err.code)) || err));
+            } finally { ecAutoPick.busy = false; }
+            return did.join(',');
         }
 
         // Undoes ecTcAssign for a person who had no vehicle before (the voice "Undo"): the shift goes back to how it
@@ -16647,6 +16709,7 @@
                 if (dashboardLoaded) queueRender({ badges: true, markers: true, control: true });
                 ecRmChanged(); // a driver's van (and colour) on the Routes map
                 if (typeof ecLogSigCheck === 'function') ecLogSigCheck(); // Driver/Vehicle Log: who has which van now
+                if (typeof ecAutoPickStart === 'function') ecAutoPickStart(); // a nicknamed van goes into the Time Clock at punch in
             }, err => {
                 ecInUse.claims = null;
                 ecInUse.readable = false; // not a Time Clock admin or Gil: the time fallback is used
@@ -17040,6 +17103,8 @@
                 const id = b.dataset.driverId;
                 const pendingText = ecEtaPending[id] || '';
                 const entry = all[id];
+                // computers: a small ETA just above the button, exactly as wide as it (Justin, 2026-12-30), as well as
+                // the big one under the van's icon on the map
                 const text = ecOneMapDesk() ? (pendingText || (ecEtaIsActive(entry) ? String(entry.text || '') : '')) : '';
                 let label = b.querySelector(':scope > .ec-badge-eta');
                 if (!text) { if (label) label.remove(); b.classList.remove('ec-has-eta'); return; }
@@ -17048,6 +17113,10 @@
                 label.title = text;
                 label.classList.toggle('is-pending', !!pendingText);
                 b.classList.add('ec-has-eta');
+                // smaller text rather than wider than the button (12px down to 8.5px, then ...)
+                let fs = 12;
+                label.style.fontSize = fs + 'px';
+                while (fs > 8.5 && label.scrollWidth > label.clientWidth + 1) { fs -= 0.5; label.style.fontSize = fs + 'px'; }
             });
             container.querySelectorAll('.driver-entry').forEach(function(row) {
                 const id = row.dataset.driverId;
@@ -19648,7 +19717,11 @@
             const list = Object.values(shift.vans && typeof shift.vans === 'object' ? shift.vans : {})
                 .filter(v => v && typeof v.at === 'number').sort((a, b) => a.at - b.at);
             const whole = id => (id === gpsId && end > shift.in) ? [{ from: shift.in, to: end, live: live }] : [];
-            const fix = list.filter(v => v.how === 'admin' && v.at >= end).pop();
+            // An admin setting a van after the punch out corrects the whole shift to that van (as the Time Clock counts
+            // it). An admin setting "No vehicle" after the punch out does NOT erase the van that was picked here: who
+            // drove a van should still show (Justin, 2026-12-30: van 10 picked at 7:40, "No vehicle" set at 2:48 after a
+            // 2:00 punch out, and the log said he had no van). The picks then count up to the punch out.
+            const fix = list.filter(v => v.how === 'admin' && v.at >= end && v.vehicleId).pop();
             if (fix) return whole(fix.vehicleId);
             if (!list.length) return whole(shift.vehicleId);
             const out = [];
@@ -20290,6 +20363,7 @@
             const day = ecLogDayOf(ecLog.day), byEk = {};
             ecLog.people.forEach(p => { byEk[p.ek] = ecLogPersonDay(p.ek, (ecLog.data || []).filter(r => r.ek === p.ek).map(r => r.shift), day); });
             if (day.start === ecLogToday()) ecLogAddUnrecorded(byEk, ecLog.data || [], day);
+            ecLogAddGpsMatches(byEk, day);
             ecLog.byEk = byEk;
             ecLog.byVan = ecLogVanDays(byEk);
             ecLogRenderList(false, quiet);
@@ -20319,11 +20393,16 @@
                     if (v && v.vehicleId) { ids.add(v.vehicleId); if (v.vehicleName) names[v.vehicleId] = v.vehicleName; }
                 });
                 if (sh.vehicleId && sh.vehicleName) names[sh.vehicleId] = sh.vehicleName;
+                // "No vehicle" set by an admin after the punch out (it no longer hides the van picked; say so on its card)
+                const endAt = live ? null : outAt;
+                const cleared = endAt === null ? null : Object.values(sh.vans && typeof sh.vans === 'object' ? sh.vans : {})
+                    .filter(v => v && v.how === 'admin' && !v.vehicleId && typeof v.at === 'number' && v.at >= endAt).map(v => v.at).sort((x, y) => y - x)[0] || null;
                 ids.forEach(id => ecWhoShiftSpans(sh, id, nowMs).forEach(sp => {
                     const f = Math.max(sp.from, day.start), t = Math.min(sp.to, day.end);
                     if (t <= f || (!sp.live && t - f < 60000)) return; // a tap on the wrong van, fixed straight away
                     const van = ecLogVan(id, names[id]);
-                    out.spans.push({ gpsId: id, from: f, to: t, start: sp.from, end: sp.to, live: sp.live, cutStart: sp.from < day.start, cutEnd: sp.to > day.end, name: van.name, color: van.color, gps: van.gps });
+                    out.spans.push({ gpsId: id, from: f, to: t, start: sp.from, end: sp.to, live: sp.live, cutStart: sp.from < day.start, cutEnd: sp.to > day.end, name: van.name, color: van.color, gps: van.gps,
+                        cleared: cleared && Math.abs(sp.to - endAt) < 1000 ? cleared : null });
                 }));
             });
             out.spans.sort((a, b) => a.from - b.from);
@@ -20376,6 +20455,75 @@
                 if (list.length !== 1) return;
                 add(list[0], gpsId, open[list[0]].in, 'nick', String(nicks[gpsId]).trim());
             });
+        }
+
+        // A driver who worked with no van saved at all: find the van from the GPS, by itself, with nothing to tap
+        // (Justin, 2026-12-30: "nothing manual"). Each GPS van's whole-day track (the same one the van's day shows) is
+        // read once; the van that drove the most during this person's time on the clock while nobody was clocked in
+        // on it is theirs, when it drove at least EC_LOG_MATCH_KM and clearly more than any other van (twice as far).
+        // It counts on their button and the van's, and its card says it was matched by GPS. Nothing is written.
+        const EC_LOG_MATCH_KM = 2;
+        const EC_LOG_MATCH_REFRESH_MS = 5 * 60000; // today's tracks for matching are read again at most this often
+        function ecLogAddGpsMatches(byEk, day) {
+            const need = Object.keys(byEk).filter(ek => byEk[ek].shifts.length && !byEk[ek].spans.length);
+            if (!need.length) return;
+            const nowMs = ecServerNow(), isToday = day.start === ecLogToday();
+            const gpsVans = Object.keys(drivers || {}).filter(id => drivers[id] && String(drivers[id].deviceId || '').trim());
+            const spansOn = id => [].concat.apply([], Object.keys(byEk).map(ek => byEk[ek].spans.filter(sp => sp.gpsId === id)));
+            const daySpan = id => ({ gpsId: id, from: day.start, to: isToday ? nowMs : day.end, live: isToday, gps: true });
+            let missing = false;
+            const tracks = {};
+            gpsVans.forEach(id => {
+                const t = ecLog.tracks[ecLogTrackKey(daySpan(id))];
+                if (t && t.raw) tracks[id] = t;
+                if (!t || (!t.raw && !t.loading && !t.error) || (isToday && t.raw && !t.loading && nowMs - t.at > EC_LOG_MATCH_REFRESH_MS)) missing = true;
+            });
+            if (missing) ecLogMatchLoad(gpsVans.map(daySpan), day.start);
+            need.forEach(ek => {
+                const pd = byEk[ek];
+                const inShift = ms => pd.shifts.some(w => ms >= w.from && ms <= (w.live ? nowMs : w.to));
+                const scores = gpsVans.filter(id => tracks[id]).map(id => {
+                    const others = spansOn(id);
+                    const pts = decimatePoints(tracks[id].raw, TRACK_FILTER_DISTANCE);
+                    let m = 0, first = null, last = null;
+                    for (let i = 1; i < pts.length; i++) {
+                        const a = pts[i - 1], b = pts[i], mid = (a.timestamp + b.timestamp) / 2;
+                        if (!inShift(mid) || others.some(sp => mid >= sp.from && mid <= (sp.live ? nowMs : sp.to))) continue;
+                        const d = haversineDistance(a.lat, a.lng, b.lat, b.lng);
+                        if (d <= 0) continue;
+                        m += d;
+                        if (first === null) first = a.timestamp;
+                        last = b.timestamp;
+                    }
+                    return { id: id, km: m / 1000, first: first, last: last };
+                }).sort((a, b) => b.km - a.km);
+                const best = scores[0], next = scores[1];
+                if (!best || best.km < EC_LOG_MATCH_KM || (next && next.km * 2 > best.km)) return;
+                const live = pd.live && isToday && nowMs - best.last < 20 * 60000;
+                const van = ecLogVan(best.id, '');
+                pd.spans.push({ gpsId: best.id, from: best.first, to: live ? nowMs : best.last, start: best.first, end: live ? nowMs : best.last, live: live, cutStart: false, cutEnd: false,
+                    name: van.name, color: van.color, gps: van.gps, src: 'gps', km: best.km });
+                pd.vans = 1;
+            });
+        }
+        // Reads the whole-day tracks matching needs, one van after another, then rebuilds the log once
+        async function ecLogMatchLoad(spans, dayStart) {
+            if (ecLog.matchLoading) return;
+            ecLog.matchLoading = true;
+            let got = false;
+            try {
+                for (const sp of spans) {
+                    if (ecLog.day !== dayStart) break;
+                    const key = ecLogTrackKey(sp), have = ecLog.tracks[key];
+                    if (have && (have.loading || have.error || (have.raw && (!sp.live || ecServerNow() - have.at <= EC_LOG_MATCH_REFRESH_MS)))) continue;
+                    ecLog.tracks[key] = Object.assign({}, have && have.raw ? have : {}, { loading: !(have && have.raw), at: have ? have.at : 0 });
+                    let t;
+                    try { t = await ecLogFetchTrack(sp); t.at = ecServerNow(); } catch (e) { t = have && have.raw ? Object.assign({}, have, { loading: false }) : { error: true, at: ecServerNow() }; }
+                    ecLog.tracks[key] = t;
+                    got = true;
+                }
+            } finally { ecLog.matchLoading = false; }
+            if (got && ecLog.on && ecLog.day === dayStart) ecLogRebuild(true);
         }
 
         // "6:10 PM", or "Yesterday 6:10 PM" / "Mon 6:10 PM" when it is before the day shown
@@ -20632,6 +20780,8 @@
                 (sp.live ? '<span class="ec-log-tag live"><i class="ec-log-live" aria-hidden="true"></i>Driving now</span>' : '') + '</div>' +
                 '<div class="ec-log-ct"><span>' + ecEsc(time) + '</span><b>' + ecLogDur(sp.to - sp.from) + '</b></div>';
             if (sp.src === 'nick') html += '<div class="ec-log-note">Not in the Time Clock. Counted from ' + ecEsc(formatTimestampTo12h(sp.from)) + ' because the van\'s nickname is ' + ecEsc(sp.nick) + '.</div>';
+            else if (sp.cleared) html += '<div class="ec-log-note warn">Set to "No vehicle" in the Time Clock at ' + ecEsc(formatTimestampTo12h(sp.cleared)) + ', after the punch out. This is the van that was picked.</div>';
+            else if (sp.src === 'gps') html += '<div class="ec-log-note">Not in the Time Clock. Matched by GPS: it drove ' + (sp.km || 0).toFixed(1) + ' km while ' + ecEsc(String(ecLogName(sp.ek || ecLog.sel) || 'they').split(/\s+/)[0]) + ' was on the clock and nobody was clocked in on it.</div>';
             else if (sp.src === 'claim') html += '<div class="ec-log-note">From the Time Clock\'s vehicle claim (the shift itself has no van).</div>';
             if (!sp.gps) html += '<div class="ec-log-note">No GPS on this vehicle, so there is no track.</div>';
             else if (!t || (t.loading && !t.raw)) html += '<div class="ec-log-grid">' + ['Distance', 'Driving', 'Stopped', 'Stops', 'Longest stop', 'Top speed'].map(l => ecLogTile(l, '<span class="ec-log-skel"></span>', '')).join('') + '</div>';
@@ -20649,7 +20799,7 @@
                     ecLogTile('Top speed', s.top ? Math.round(s.top.speed) + ' km/h' : '—', s.top ? 'at ' + ecEsc(formatTimestampTo12h(s.top.timestamp)) : 'no speed', s.top && s.top.speed >= 100 ? 'fast' : '') +
                     '</div>';
                 if (sp.whole) {
-                    const vd = ecLogCurDay(), u = ecLogUnclocked(t, (vd && vd.spans) || []);
+                    const vd = ecLogCurDay(), u = ecLogUnclocked(t, ((vd && vd.spans) || []).filter(x => x.src !== 'gps')); // a GPS match isn't a clock in
                     html += u.km >= 0.5
                         ? '<div class="ec-log-note warn"><b>' + u.km.toFixed(1) + ' km</b> driven with nobody clocked in on it (' + ecEsc(formatTimestampTo12h(u.first)) + ' – ' + ecEsc(formatTimestampTo12h(u.last)) + ').</div>'
                         : (s.km >= 0.5 ? '<div class="ec-log-note ok">All its driving was while someone was clocked in on it.</div>' : '');
@@ -20906,10 +21056,10 @@
                 box.style.setProperty('--n', String(Math.min(kids.length, 14)));
                 void box.offsetWidth;
                 box.classList.add('is-rolling-up');
-                ecLog.foldTimer = setTimeout(() => { box.classList.remove('is-rolling-up'); box.classList.add('is-folded'); ecLogLayoutChanged(); }, 200 + Math.min(kids.length, 15) * 22);
+                ecLog.foldTimer = setTimeout(() => { box.classList.remove('is-rolling-up'); box.classList.add('is-folded'); ecLogLayoutChanged(); }, 130 + Math.min(kids.length, 15) * 10);
             } else {
                 box.classList.remove('is-folded');
-                if (animate && !reduce) { void box.offsetWidth; box.classList.add('is-unrolling'); ecLog.foldTimer = setTimeout(() => box.classList.remove('is-unrolling'), 1400); }
+                if (animate && !reduce) { void box.offsetWidth; box.classList.add('is-unrolling'); ecLog.foldTimer = setTimeout(() => box.classList.remove('is-unrolling'), 700); }
                 ecLogListFade();
                 ecLogLayoutChanged();
             }
