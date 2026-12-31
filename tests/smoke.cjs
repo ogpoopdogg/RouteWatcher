@@ -345,6 +345,9 @@ async function open(browser, { w, h, framed, data, history }) {
         assert.ok(await rw.evaluate(() => ecLog.sel === null && document.getElementById('ecLogDay').hidden), `${name}: Escape closes the day`);
         // Driver/Vehicle Log (Justin, 2026-12-30): the vans in a column to the right of the names, each in its own colour
         assert.strictEqual(await rw.textContent('#ecLogToggle span'), 'Driver/Vehicle Log', `${name}: title`);
+        // each column scrolls inside the panel (a long list must not run off the bottom; Justin, 2026-12-31)
+        assert.ok(await rw.evaluate(() => { const box = document.getElementById('ecLog').getBoundingClientRect();
+          return [...document.querySelectorAll('#ecLogCols .ec-log-list')].every((l) => getComputedStyle(l).overflowY === 'auto' && l.getBoundingClientRect().bottom <= box.bottom + 1); }), `${name}: columns scroll inside the panel`);
         assert.deepStrictEqual(await rw.$$eval('#ecLogVans .ec-log-v b', (bs) => bs.map((b) => b.textContent)), ['Van 1', 'Van 2'], `${name}: every van`);
         assert.ok(await rw.evaluate(() => { const p = document.querySelector('#ecLogList .ec-log-p').getBoundingClientRect(), v = document.querySelector('#ecLogVans .ec-log-v').getBoundingClientRect();
           return v.left >= p.right && Math.abs(v.top - p.top) < 2; }), `${name}: vans to the right of the names`);

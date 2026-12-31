@@ -8237,8 +8237,10 @@
            whichever reads). The head box spans both columns. */
         #ecLog .ec-log-rail { max-width: none; align-items: stretch; }
         #ecLog .ec-log-head { width: auto; }
-        #ecLog .ec-log-cols { flex: 0 1 auto; min-height: 0; display: flex; align-items: flex-start; gap: 6px; pointer-events: none; }
-        #ecLog .ec-log-cols .ec-log-list { max-height: 100%; max-width: 230px; }
+        /* each column scrolls on its own: the columns stretch to the room left under the head box (a percentage
+           max-height didn't resolve there, so a long list ran off the bottom and couldn't scroll) */
+        #ecLog .ec-log-cols { flex: 0 1 auto; min-height: 0; display: flex; align-items: stretch; gap: 6px; pointer-events: none; }
+        #ecLog .ec-log-cols .ec-log-list { align-self: stretch; min-height: 0; max-height: none; max-width: 230px; overflow-y: auto; }
         #ecLog.is-folded .ec-log-cols { display: none !important; }
         #ecLog .ec-log-p.ec-log-v { border: 1px solid #000; color: var(--ink, #fff);
             background: linear-gradient(180deg, color-mix(in srgb, var(--van) 92%, #fff), color-mix(in srgb, var(--van) 84%, #000)); }
