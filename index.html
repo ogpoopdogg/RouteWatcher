@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <!-- Phones and tablets, on its own and in Dispatch's Map tab (Justin, 2027-01-01): name buttons along the bottom, no big driver
+         buttons, the Driver/Vehicle Log from one button. Set before anything draws so the old buttons never flash. -->
+    <script>try { if (!matchMedia('(min-width: 1200px) and (min-height: 560px)').matches) document.documentElement.classList.add('ec-phone-map'); } catch (e) {}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>E&amp;C GPS</title>
     <meta name="application-name" content="E&amp;C GPS">
@@ -7910,7 +7913,7 @@
                 animation: ecLogRailIn .45s var(--ec-ease-out, ease-out) both;
             }
         }
-        html.ec-dispatch-frame #ecLog { display: none !important; }
+        html.ec-dispatch-frame:not(.ec-phone-map) #ecLog { display: none !important; } /* (phones in Dispatch get the log button: Justin, 2027-01-01) */
         @media (min-width: 1200px) and (min-height: 560px) {
             /* the Fit and saved-points buttons (bottom left, just above the cards) and a place's info panel go beside the log */
             html:not(.ec-dispatch-frame) body.ec-log-on .ec-place.lay-side,
@@ -8415,6 +8418,106 @@
         @media (prefers-reduced-motion: reduce) {
             #app > header .ec-wm-a, #app > header .ec-wm-b, #app > header .header-title.ec-wm::after, #app > header .ec-logo .header-logo { animation: none !important; }
         }
+
+        /* ===== PHONE HEADER (Justin, 2027-01-01): no green LIVE dot; "E&C GPS" a little bigger; the red map pin in the
+           middle of the crown pulses like a heartbeat instead (two beats, then rings out, like the LIVE dot did). It goes
+           still and grey when the app is offline, and pauses while the app sleeps, as the LIVE dot did. ===== */
+        .ec-logo-pulse { display: none; }
+        html.ec-phone-map #app > header .badge { display: none !important; }
+        html.ec-phone-map #app > header .header-title.ec-wm { font-size: 17.5px !important; }
+        html.ec-phone-map #app > header .ec-logo-pulse {
+            display: block; position: absolute; left: 49.6%; top: 45.2%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%;
+            pointer-events: none; background: radial-gradient(circle at 40% 35%, #ffd0d0 0, #ff3b3b 45%, #c81414 100%);
+            box-shadow: 0 0 6px 1px rgba(255, 45, 45, 0.85); animation: ecPinBeat 1.6s ease-in-out infinite;
+        }
+        html.ec-phone-map #app > header .ec-logo-pulse::before,
+        html.ec-phone-map #app > header .ec-logo-pulse::after {
+            content: ''; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%;
+            background: rgba(255, 45, 45, 0.55); opacity: 0; pointer-events: none; animation: ecPinRing 1.6s ease-out infinite;
+        }
+        html.ec-phone-map #app > header .ec-logo-pulse::after { width: 34px; height: 34px; margin: -17px 0 0 -17px; background: rgba(255, 45, 45, 0.3); animation-delay: .18s; }
+        @keyframes ecPinBeat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.45); } 24% { transform: scale(1); } 36% { transform: scale(1.3); } 50% { transform: scale(1); } }
+        @keyframes ecPinRing { 0% { transform: scale(0.25); opacity: 0.95; } 60%, 100% { transform: scale(1); opacity: 0; } }
+        body:has(#ecOfflineBanner.visible) #app > header .ec-logo-pulse { background: #6b7080 !important; box-shadow: none !important; animation: none !important; }
+        body:has(#ecOfflineBanner.visible) #app > header .ec-logo-pulse::before,
+        body:has(#ecOfflineBanner.visible) #app > header .ec-logo-pulse::after { display: none; }
+        body:has(#ecIdleBanner.visible) #app > header .ec-logo-pulse,
+        body:has(#ecIdleBanner.visible) #app > header .ec-logo-pulse::before,
+        body:has(#ecIdleBanner.visible) #app > header .ec-logo-pulse::after { animation-play-state: paused; }
+        @media (prefers-reduced-motion: reduce) { #app > header .ec-logo-pulse, #app > header .ec-logo-pulse::before, #app > header .ec-logo-pulse::after { animation: none !important; } }
+        /* ===== PHONES AND TABLETS: NAME BUTTONS ALONG THE BOTTOM, THE LOG FROM ONE BUTTON (Justin, 2027-01-01) =====
+           html.ec-phone-map = smaller than the computer layout (set in <head>), on its own and in Dispatch's Map tab.
+           The big driver buttons along the bottom are gone; the small name buttons that were at the top of the map sit
+           along the bottom, a little up from the edge (Justin: "a little bit of space" under them). Tap = go to the van,
+           hold = Who's driving + ETA to. The Driver/Vehicle Log (Justin, Desirae, Celeste, Gil) is one navy-and-gold
+           button beside the search bar; tapped, it slides up over the bottom of the map with the same two columns
+           (drivers, vans) as the computer, and a name or van opens that day in the same sheet. */
+        html.ec-phone-map #driverBadges { display: none !important; }
+        html.ec-phone-map .map-wrapper > #mapDriverControl,
+        html.ec-phone-map body:not(.light-mode) .map-wrapper > #mapDriverControl,
+        html.ec-phone-map body.light-mode .map-wrapper > #mapDriverControl {
+            top: auto !important; bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+            left: 0 !important; right: 0 !important; padding: 0 8px !important; align-content: flex-end; max-height: 45%;
+        }
+        /* (the search's van card is at the top: the names along the bottom no longer need to step aside for it) */
+        html.ec-phone-map body.ec-search-card-open:not(.ec-search-folded) .map-wrapper > #mapDriverControl { visibility: visible; }
+        /* the search bar leaves room on its right for the log button */
+        html.ec-phone-map body.ec-log-on .ec-search { right: calc(58px + env(safe-area-inset-right, 0px)); }
+        html.ec-phone-map body.ec-log-on #ecLog:not([hidden]) {
+            display: flex; flex-direction: column; position: fixed; z-index: 45; pointer-events: auto;
+            --ec-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+            --lg-bg: #0d1424; --lg-bg2: #0b111f; --lg-line: rgba(255, 255, 255, 0.085); --lg-line2: rgba(255, 255, 255, 0.14);
+            --lg-tile: rgba(255, 255, 255, 0.028); --lg-text: #eef1f7; --lg-muted: #8f98ad; --lg-gold: #f7c948; --lg-gold-t: #f7c948; --lg-go: #34d27b;
+            font-family: 'Inter', system-ui, sans-serif; color: var(--lg-text);
+        }
+        html.ec-phone-map body.ec-log-on.light-mode #ecLog:not([hidden]) {
+            --lg-bg: #e5eaf1; --lg-bg2: #dce1e8; --lg-line: #ced4de; --lg-line2: #b9c1ce; --lg-tile: #d6dde8; --lg-text: #0f1a2e; --lg-muted: #4b5563; --lg-gold-t: #8a6200;
+        }
+        html.ec-phone-map body.modal-open #ecLog { display: none !important; }
+        /* folded: a square button beside the search bar, as tall as the bar */
+        html.ec-phone-map body.ec-log-on #ecLog.is-folded { top: calc(var(--ec-map-top, 56px) + 6px); right: calc(6px + env(safe-area-inset-right, 0px)); left: auto; bottom: auto; width: 46px; }
+        html.ec-phone-map #ecLog.is-folded .ec-log-rail { width: 46px; max-width: none; }
+        html.ec-phone-map #ecLog.is-folded .ec-log-head { width: 46px !important; height: 40px; padding: 0 !important; display: grid; place-items: center; border-radius: 12px; }
+        html.ec-phone-map #ecLog.is-folded .ec-log-title { justify-content: center; width: 100%; height: 100%; }
+        html.ec-phone-map #ecLog.is-folded .ec-log-title span, html.ec-phone-map #ecLog.is-folded .ec-log-title .ec-log-chev { display: none; }
+        html.ec-phone-map #ecLog.is-folded .ec-log-title svg:first-child { width: 22px; height: 22px; }
+        /* open: a sheet over the bottom of the map (the map above stays live) */
+        html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded) {
+            left: 0; right: 0; bottom: 0; top: auto; width: auto;
+            height: min(64vh, calc(100vh - var(--ec-map-top, 56px) - 90px)); height: min(64dvh, calc(100dvh - var(--ec-map-top, 56px) - 90px));
+            padding: 18px 10px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 8px; border-radius: 18px 18px 0 0;
+            background: linear-gradient(180deg, #101b33 0%, var(--lg-bg) 30%, var(--lg-bg2) 100%); border-top: 1px solid rgba(247, 201, 72, 0.5);
+            box-shadow: 0 -12px 34px rgba(0, 0, 0, 0.45); animation: ecLogSheetUp .28s var(--ec-ease-out, ease-out) both;
+        }
+        html.ec-phone-map body.ec-log-on.light-mode #ecLog:not(.is-folded) { background: var(--lg-bg) !important; border-top-color: #c9a227; box-shadow: 0 -10px 30px rgba(15, 26, 46, 0.25); }
+        html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded)::before { content: ''; position: absolute; top: 7px; left: 50%; width: 42px; height: 5px; margin-left: -21px; border-radius: 3px; background: var(--lg-line2); }
+        @keyframes ecLogSheetUp { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+        html.ec-phone-map #ecLog:not(.is-folded) .ec-log-rail { width: auto; max-width: none; flex: 1 1 auto; min-height: 0; align-items: stretch; pointer-events: auto; }
+        html.ec-phone-map #ecLog:not(.is-folded) .ec-log-head { width: auto; max-width: none; padding: 0 2px 4px !important; border: 0 !important; box-shadow: none !important; background: none !important; }
+        html.ec-phone-map #ecLog:not(.is-folded) .ec-log-head .ec-log-daybar { grid-template-columns: 40px minmax(0, 1fr) 40px; }
+        html.ec-phone-map #ecLog:not(.is-folded) .ec-log-head .ec-log-sub { white-space: normal; }
+        html.ec-phone-map #ecLog:not(.is-folded) .ec-log-cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 6px; }
+        html.ec-phone-map #ecLog:not(.is-folded) .ec-log-cols .ec-log-list { max-width: none; width: auto; padding-right: 0; align-self: stretch; }
+        html.ec-phone-map #ecLog .ec-log-cols .ec-log-list:not(:last-child) > *::before { right: 0; }
+        html.ec-phone-map #ecLog .ec-log-p { width: 100%; min-height: 44px; }
+        html.ec-phone-map #ecLog .ec-log-p .ec-log-pt b { font-size: 14px; }
+        html.ec-phone-map #ecLog .ec-log-p .ec-log-pt small { font-size: 11.5px; }
+        html.ec-phone-map #ecLog .ec-log-div { justify-content: center; }
+        /* a driver's or van's day: it takes the sheet (its close button goes back to the two columns) */
+        html.ec-phone-map body.ec-log-open #ecLog:not(.is-folded) { height: min(70vh, calc(100vh - var(--ec-map-top, 56px) - 70px)); height: min(70dvh, calc(100dvh - var(--ec-map-top, 56px) - 70px)); }
+        html.ec-phone-map body.ec-log-open #ecLog .ec-log-cols { display: none !important; }
+        html.ec-phone-map body.ec-log-open #ecLog .ec-log-rail { flex: none; }
+        html.ec-phone-map body.ec-log-open #ecLog .ec-log-head .ec-log-sub { display: none; } /* (the day says it) */
+        html.ec-phone-map #ecLog .ec-log-day:not([hidden]) { width: auto; flex: 1 1 auto; min-height: 0; max-height: none; border-radius: 12px; box-shadow: none !important; }
+        /* the track is on the map: the sheet steps down to a strip with the day's name (tap it = back up) */
+        html.ec-phone-map body.ec-log-on.ec-log-peek #ecLog:not(.is-folded) { height: calc(96px + env(safe-area-inset-bottom, 0px)); padding-top: 16px; cursor: pointer; animation: none; transition: height .22s var(--ec-ease-out, ease-out); }
+        html.ec-phone-map body.ec-log-peek #ecLog .ec-log-rail { display: none; }
+        html.ec-phone-map body.ec-log-peek #ecLog .ec-log-day:not([hidden]) { overflow: hidden; border: 0 !important; background: none !important; }
+        html.ec-phone-map body.ec-log-peek #ecLog .ec-log-day .ec-log-dh { padding: 4px 6px 8px; background: none; border-bottom: 0; }
+        html.ec-phone-map body.ec-log-peek #ecLog .ec-log-day .ec-log-dh::after { display: none; }
+        /* the mic steps aside while the sheet is up */
+        html.ec-phone-map body.ec-log-unfolded .ec-voice-btn, html.ec-phone-map body.ec-log-unfolded .ec-voice-caption { display: none !important; }
+        @media (prefers-reduced-motion: reduce) { html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded) { animation: none; } }
     </style>
 </head>
 <body>
@@ -8540,7 +8643,7 @@
         <!-- Header -->
         <header>
             <div style="display: flex; align-items: center; gap: 10px; flex-shrink:0;">
-                <span class="ec-logo"><img src="icon3.png" onerror="this.onerror=null;this.src='icon2.png'" onclick="toggleTheme()" class="header-logo" style="height:32px; width:auto; cursor:pointer;" alt="Logo" title="Switch between light and dark mode" /></span>
+                <span class="ec-logo"><img src="icon3.png" onerror="this.onerror=null;this.src='icon2.png'" onclick="toggleTheme()" class="header-logo" style="height:32px; width:auto; cursor:pointer;" alt="Logo" title="Switch between light and dark mode" /><i class="ec-logo-pulse" aria-hidden="true"></i></span>
                 <span class="header-title ec-wm"><span class="ec-wm-a">E&amp;C</span> <span class="ec-wm-b">GPS</span></span>
                 <span class="badge"><i class="ec-live-sheen" aria-hidden="true"></i><i class="ec-live-dot" aria-hidden="true"></i>LIVE</span>
             </div>
@@ -14869,7 +14972,12 @@
             if (!wrap) return pad;
             const w = wrap.getBoundingClientRect();
             // + the name tag over a van; on the map the chips sit under the address search bar, so measure to their bottom
-            if (chips) pad.top = Math.round(wrap.contains(chips) ? chips.getBoundingClientRect().bottom - w.top : chips.getBoundingClientRect().height) + 50;
+            if (chips && ecPhoneMap()) {
+                // phones: the name buttons are along the bottom now, the search bar is at the top (Justin, 2027-01-01)
+                const sb = document.getElementById('ecSearch');
+                pad.top = Math.round(sb && sb.offsetParent ? sb.getBoundingClientRect().bottom - w.top : 50) + 50;
+                if (chips.offsetParent) pad.bottom = Math.round(w.bottom - chips.getBoundingClientRect().top) + 30;
+            } else if (chips) pad.top = Math.round(wrap.contains(chips) ? chips.getBoundingClientRect().bottom - w.top : chips.getBoundingClientRect().height) + 50;
             if (dock && getComputedStyle(dock).position === 'absolute') {
                 const d = dock.getBoundingClientRect();
                 const above = Object.assign({}, pad, { bottom: Math.round(w.bottom - d.top) + 24 });
@@ -16942,6 +17050,38 @@
             return !!(window.matchMedia && window.matchMedia('(min-width: 1200px) and (min-height: 560px)').matches) && !ecInDispatchFrame();
         }
 
+        // PHONES AND TABLETS (Justin, 2027-01-01): everything smaller than the computer layout, RouteWatcher on its own and
+        // inside Dispatch's Map tab ("push this to the dispatch version as well"). The big driver buttons along the bottom are gone; the small name buttons that were at
+        // the top of the map sit along the bottom instead (one way to find a van): tap = the map goes to the van, hold =
+        // Who's driving + ETA to, like the computer's bottom cards. The Driver/Vehicle Log is one button beside the search
+        // bar and slides up from the bottom. html.ec-phone-map (set in <head> before anything draws) drives the CSS.
+        function ecPhoneMap() {
+            return !(window.matchMedia && window.matchMedia('(min-width: 1200px) and (min-height: 560px)').matches);
+        }
+        // what the CSS needs measured: where the map starts (the log button sits beside the search bar) and how tall the
+        // name buttons along the bottom are (--ec-bottom-bar: the mic and other floating things stay just above them)
+        function ecPhonePlace() {
+            const on = ecPhoneMap();
+            document.documentElement.classList.toggle('ec-phone-map', on);
+            if (!on) return;
+            const wrap = document.getElementById('mainMapWrapper'), chips = document.getElementById('mapDriverControl');
+            if (wrap) document.documentElement.style.setProperty('--ec-map-top', Math.round(wrap.getBoundingClientRect().top) + 'px');
+            // from the map's bottom edge to the top of the name buttons (they sit a little up from the bottom)
+            const h = chips && chips.offsetParent && wrap ? Math.ceil(wrap.getBoundingClientRect().bottom - chips.getBoundingClientRect().top) : 0;
+            document.documentElement.style.setProperty('--ec-bottom-bar', Math.max(0, h) + 'px');
+        }
+        (function ecPhoneWatch() {
+            const run = () => { try { ecPhonePlace(); } catch (e) {} };
+            window.addEventListener('resize', run);
+            const mq = window.matchMedia && window.matchMedia('(min-width: 1200px) and (min-height: 560px)');
+            if (mq && mq.addEventListener) mq.addEventListener('change', run);
+            const chips = document.getElementById('mapDriverControl');
+            if (chips && window.ResizeObserver) { try { new ResizeObserver(run).observe(chips); } catch (e) {} }
+            const hdr = document.querySelector('#app > header');
+            if (hdr && window.ResizeObserver) { try { new ResizeObserver(run).observe(hdr); } catch (e) {} }
+            run();
+        })();
+
         // ===== DRIVER ETA (long-press a driver in the map driver list) =====
         // Hold a driver row for 0.5 s -> pick a saved point or your current location ->
         // the road ETA from the driver's last GPS position shows beside the status dot for 2 minutes (Justin, 2026-12-30:
@@ -17232,8 +17372,8 @@
             const pad = 8;
             let left;
             let top;
-            if (row && row.isConnected && row.closest('#driverBadges')) {
-                // a bottom driver button (computers): just above it
+            if (row && row.isConnected && (row.closest('#driverBadges') || (row.closest('#mapDriverControl') && ecPhoneMap()))) {
+                // a bottom driver button (computers) or a name button along the bottom (phones): just above it
                 const r = row.getBoundingClientRect();
                 left = r.left + (r.width - w) / 2;
                 top = r.top - gap - h;
@@ -17721,8 +17861,10 @@
             const w = wrap.getBoundingClientRect(), r = root.getBoundingClientRect();
             if (r.width > w.width * 0.6) {                                            // phone: bar spans the top
                 const chips = document.getElementById('mapDriverControl');
-                const cv = chips && wrap.contains(chips) && getComputedStyle(chips).visibility !== 'hidden' ? chips.getBoundingClientRect().bottom : 0;
+                const low = ecPhoneMap(); // phones: the name buttons are along the bottom (Justin, 2027-01-01)
+                const cv = !low && chips && wrap.contains(chips) && getComputedStyle(chips).visibility !== 'hidden' ? chips.getBoundingClientRect().bottom : 0;
                 pad.top = Math.round(Math.max(r.bottom, cv) - w.top) + 40;
+                if (low && chips && chips.offsetParent) pad.bottom = Math.round(w.bottom - chips.getBoundingClientRect().top) + 30;
             }
             else pad.left = Math.round(r.right - w.left) + 40;                         // computer: bar in the corner
             const dock = document.getElementById('driverBadges');
@@ -18259,8 +18401,8 @@
             const id = hold.driverId;
             if (ecEtaPending[id]) return;
             const menu = ecEtaBuildMenu(id);
-            // computers, a bottom button: "Who's driving" on top of the ETA list (Justin, 2026-12-30)
-            const who = hold.row.closest && hold.row.closest('#driverBadges') && ecOneMapDesk() && ecEtaAddWho(menu, id);
+            // computers, a bottom button: "Who's driving" on top of the ETA list (Justin, 2026-12-30); phones, a name button along the bottom (2027-01-01)
+            const who = hold.row.closest && ((hold.row.closest('#driverBadges') && ecOneMapDesk()) || (hold.row.closest('#mapDriverControl') && ecPhoneMap())) && ecEtaAddWho(menu, id);
             ecEtaOpenPopup(hold.row, menu);
             if (who) ecTcShow(id, 'menu').then(() => { if (ecEtaPopupEl === menu) ecEtaPlacePopup(hold.row, menu); });
         }
@@ -18654,7 +18796,8 @@
             let ecBadgeBarW = 0;
             if (ecBadgeBarEl) new ResizeObserver(function() {
                 const r = ecBadgeBarEl.getBoundingClientRect();
-                document.documentElement.style.setProperty('--ec-bottom-bar', Math.ceil(r.height) + 'px');
+                if (typeof ecPhoneMap === 'function' && ecPhoneMap()) ecPhonePlace(); // phones: the name buttons along the bottom instead
+                else document.documentElement.style.setProperty('--ec-bottom-bar', Math.ceil(r.height) + 'px');
                 // the buttons got wider or narrower (phone turned, window resized): fit the text again
                 if (Math.round(r.width) !== ecBadgeBarW) {
                     ecBadgeBarW = Math.round(r.width);
@@ -20143,7 +20286,8 @@
         function ecLogAllowed() {
             const u = auth.currentUser;
             const email = String((u && u.email) || '').trim().toLowerCase();
-            return EC_LOG_EMAILS.includes(email) && !ecInDispatchFrame();
+            // inside Dispatch's Map tab only on phones (Justin, 2027-01-01: the phone log button there too)
+            return EC_LOG_EMAILS.includes(email) && (!ecInDispatchFrame() || ecPhoneMap());
         }
         function ecLogToday() { return ecDayBounds(ecServerNow()).start; }
         function ecLogDayOf(start) { return { start: start, end: ecDayBounds(start + 12 * 3600000).end }; }
@@ -20760,6 +20904,7 @@
             ecLogLayoutChanged();
         }
         function ecLogClose() {
+            document.body.classList.remove('ec-log-peek');
             ecLogClearMap();
             ecLogWhoSync(null, false);
             ecLog.sel = null;
@@ -21116,7 +21261,7 @@
             return { path: google.maps.SymbolPath.CIRCLE, scale: 8, fillColor: start ? '#ffffff' : color, fillOpacity: 1, strokeColor: start ? color : '#ffffff', strokeWeight: 3 };
         }
         // which = a stretch's index (its speed-coloured track + numbered stops) or 'all' (every stretch in its van's colour,
-        // stops of 5 min or more as dots). quiet = redraw after a track came in (no new zoom when it was already drawn).
+        // with the same numbered stop signs). quiet = redraw after a track came in (no new zoom when it was already drawn).
         function ecLogDraw(which, quiet) {
             const pd = ecLogCurDay();
             if (!pd || !map || !window.google) return;
@@ -21147,12 +21292,13 @@
                 const a = t.raw[0], b = t.raw[t.raw.length - 1];
                 L.marks.push(new google.maps.Marker({ position: a, map: map, icon: ecLogEndIcon(sp.color, true), zIndex: 1500, title: 'Start ' + formatTimestampTo12h(a.timestamp) }));
                 if (!sp.live) L.marks.push(new google.maps.Marker({ position: b, map: map, icon: ecLogEndIcon(sp.color, false), zIndex: 1500, title: 'End ' + formatTimestampTo12h(b.timestamp) }));
+                // every stop is the numbered stop sign Show Track uses, on the whole day too (Justin, 2027-01-01: the same
+                // stops everywhere in the app, not little dots; they were dots of 5 min or more before)
                 t.stops.forEach((e, k) => {
-                    if (which === 'all' && e.duration < 300) return;
                     const mk = new google.maps.Marker({
                         position: { lat: e.lat, lng: e.lng }, map: map, zIndex: 1600 + k,
-                        icon: ecLogStopIcon(k + 1, which === 'all' ? sp.color : '#e74c3c', which === 'all'),
-                        label: which === 'all' ? null : { text: String(k + 1), color: '#ffffff', fontSize: k + 1 >= 100 ? '10px' : '12px', fontWeight: '700' },
+                        icon: ecLogStopIcon(k + 1, '#e74c3c', false),
+                        label: { text: String(k + 1), color: '#ffffff', fontSize: k + 1 >= 100 ? '10px' : '12px', fontWeight: '700' },
                         title: 'Stop ' + (k + 1) + ' · ' + ecLogStopDur(e.duration)
                     });
                     mk._ecLog = { i: i, k: k };
@@ -21172,10 +21318,22 @@
             const clr = document.querySelector('#ecLogDay [data-act="clear"]'); if (clr) clr.hidden = false;
             if (withPlan) ecLogPlanNote();
             ecLog.want = waiting ? which : null;
+            if (!quiet) ecLogPeek(true); // phones: the sheet steps down so the track shows on the map
             if (n && !(quiet && wasSame && !waiting && ecLog.fitted === which)) {
                 const dock = document.getElementById('driverBadges');
                 const bottom = dock && getComputedStyle(dock).position === 'absolute' ? Math.round(dock.getBoundingClientRect().height) + 36 : 40;
                 // the log floats over the left of the map now: keep the track clear of it
+                const box = document.getElementById('ecLog');
+                if (ecPhoneMap() && box && !box.hidden) {
+                    // phones: the log is a sheet over the bottom of the map: the track goes in the map above it
+                    const sb = document.getElementById('ecSearch'), wrap = document.getElementById('mainMapWrapper');
+                    const w = wrap ? wrap.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+                    const top = Math.max(30, Math.round((sb && sb.offsetParent ? sb.getBoundingClientRect().bottom : w.top + 50) - w.top) + 24);
+                    // (stepped down to its strip: its height now, not the height it is sliding down from)
+                    const bot = document.body.classList.contains('ec-log-peek') ? 96 + 30
+                        : Math.max(30, Math.round(w.bottom - box.getBoundingClientRect().top) + 24);
+                    map.fitBounds(bounds, top + bot < w.bottom - w.top - 80 ? { top: top, left: 30, right: 30, bottom: bot } : 30);
+                } else
                 map.fitBounds(bounds, { top: 80, left: ecLogWidth() + 52, right: 60, bottom: bottom });
                 ecLog.fitted = which;
             }
@@ -21345,6 +21503,17 @@
             if (el) el.outerHTML = ecLogPlanHtml();
         }
         // A stop: from the list = the map goes there and its bubble opens; from the map = its line in the list lights up
+        // Phones (Justin, 2027-01-01: "will the list be in the way?"): once the log puts a track or a stop on the map, its
+        // sheet steps down to a short strip with the day's name, so the one map shows it; a tap on the strip brings the
+        // sheet back up. Closing the day or folding the log ends it.
+        function ecLogPeek(on) {
+            const was = document.body.classList.contains('ec-log-peek');
+            const now = !!on && typeof ecPhoneMap === 'function' && ecPhoneMap() && ecLog.on && !ecLog.collapsed && ecLog.sel !== null;
+            if (was === now) return;
+            document.body.classList.toggle('ec-log-peek', now);
+            const det = document.getElementById('ecLogDay');
+            if (det && now) det.scrollTop = 0;
+        }
         function ecLogStopPick(i, k, fromList) {
             const pd = ecLogCurDay();
             const sp = ecLogSpanAt(pd, i), t = sp && ecLogTrack(sp), e = t && t.stops && t.stops[k];
@@ -21366,7 +21535,7 @@
                 (pt ? '<span class="ec-log-pop-pt">at ' + ecEsc(pt.name) + '</span>' : '') + '</div>');
             const mk = L.marks.find(m => m._ecLog && m._ecLog.i === i && m._ecLog.k === k);
             if (mk) L.info.open(map, mk); else { L.info.setPosition({ lat: e.lat, lng: e.lng }); L.info.open(map); }
-            if (fromList) { map.panTo({ lat: e.lat, lng: e.lng }); if ((map.getZoom() || 0) < 16) map.setZoom(16); }
+            if (fromList) { ecLogPeek(true); map.panTo({ lat: e.lat, lng: e.lng }); if ((map.getZoom() || 0) < 16) map.setZoom(16); }
         }
 
         // more names below the bottom edge: the last button fades out instead of being cut off flat
@@ -21378,6 +21547,8 @@
             const box = document.getElementById('ecLog'), list = document.getElementById('ecLogList'), btn = document.getElementById('ecLogToggle');
             if (!box) return;
             ecLog.collapsed = !!fold;
+            document.body.classList.toggle('ec-log-unfolded', !fold); // phones: the log sheet is up (the mic steps aside)
+            if (fold) document.body.classList.remove('ec-log-peek');
             if (btn) btn.setAttribute('aria-expanded', String(!fold));
             clearTimeout(ecLog.foldTimer);
             box.classList.remove('is-unrolling', 'is-rolling-up');
@@ -21407,7 +21578,9 @@
         // A click on the map folds the Driver/Vehicle Log, but only while no driver or van day is open in it:
         // with a day open, the person closes it with its close button (Justin, 2026-12-30)
         function ecLogMapTap() {
-            if (!ecLog.on || ecLog.collapsed || ecLog.sel !== null || !EC_LOG_MQ.matches) return false;
+            // phones: a tap on the map above the sheet, with the day's track on the map, steps the sheet down to show it
+            if (ecLog.on && !ecLog.collapsed && ecLog.sel !== null && ecLog.drawn !== null && ecPhoneMap() && !document.body.classList.contains('ec-log-peek')) { ecLogPeek(true); return true; }
+            if (!ecLog.on || ecLog.collapsed || ecLog.sel !== null || !(EC_LOG_MQ.matches || ecPhoneMap())) return false;
             ecLogSetCollapsed(true, true);
             return true;
         }
@@ -21437,6 +21610,8 @@
                 if (!t) return;
                 // folded: the whole little box is the button
                 if (ecLog.collapsed && t.closest('.ec-log-head')) { ecLogSetCollapsed(false, true); return; }
+                // phones, the sheet stepped down to its strip: a tap brings it back up (its close button still closes)
+                if (document.body.classList.contains('ec-log-peek') && !t.closest('[data-act="close"]')) { ev.preventDefault(); ecLogPeek(false); return; }
                 const act = t.closest('[data-act]');
                 if (act) {
                     const a = act.dataset.act;
@@ -21475,7 +21650,7 @@
             if (inp) inp.addEventListener('change', () => ecLogPickDate(inp.value));
             // Escape: the drawn track first, then the person's day (not while a window or Settings is open)
             document.addEventListener('keydown', ev => {
-                if (ev.key !== 'Escape' || !ecLog.on || !EC_LOG_MQ.matches) return;
+                if (ev.key !== 'Escape' || !ecLog.on || !(EC_LOG_MQ.matches || ecPhoneMap())) return;
                 if (activeModalDriverId || settingsOpen || document.body.classList.contains('modal-open')) return;
                 if (ev.target instanceof Element && ev.target.closest('input, textarea, [contenteditable]')) return;
                 if (ecLog.drawn !== null) ecLogClearMap(); else if (ecLog.sel !== null) ecLogClose();
@@ -21602,7 +21777,8 @@
             const wrap = document.getElementById('mainMapWrapper');
             if (!wrap) return;
             const r = wrap.getBoundingClientRect();
-            const chips = document.getElementById('mapDriverControl');
+            // (phones: the name buttons are along the bottom now, so under the search bar instead; Justin, 2027-01-01)
+            const chips = document.getElementById(ecPhoneMap() ? 'ecSearch' : 'mapDriverControl');
             const cr = chips ? chips.getBoundingClientRect() : null;
             const top = Math.round(Math.max(r.top + 12, cr && cr.height ? cr.bottom + 10 : 0));
             document.documentElement.style.setProperty('--ec-points-top', top + 'px');

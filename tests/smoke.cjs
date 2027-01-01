@@ -102,9 +102,18 @@ async function open(browser, { w, h, framed, data, history, shift }) {
       for (const framed of [false, true]) {
         const name = `${label}${framed ? ', inside Dispatch' : ', on its own'}`;
         const { ctx, page, rw, errors } = await open(browser, { w, h, framed });
-        // Inside Dispatch on a phone: no driver buttons at the bottom, only the name buttons at the top (Justin, 2026-12-30)
+        // Phones, on their own and inside Dispatch (Justin, 2027-01-01): no big driver buttons at the bottom; the name buttons
+        // sit along the bottom of the map instead, a little up from the edge
         const bottomShown = await rw.evaluate(() => getComputedStyle(document.getElementById('driverBadges')).display !== 'none');
-        assert.strictEqual(bottomShown, !(framed && label === 'phone'), `${name}: bottom driver buttons ${framed && label === 'phone' ? 'hidden' : 'shown'}`);
+        assert.strictEqual(bottomShown, label !== 'phone', `${name}: bottom driver buttons ${label === 'phone' ? 'hidden' : 'shown'}`);
+        if (label === 'phone') {
+          const low = await rw.evaluate(() => {
+            const c = document.getElementById('mapDriverControl').getBoundingClientRect(), w = document.getElementById('mainMapWrapper').getBoundingClientRect();
+            const s = document.getElementById('ecSearch').getBoundingClientRect();
+            return { gap: Math.round(w.bottom - c.bottom), belowSearch: c.top > s.bottom + 100, phone: document.documentElement.classList.contains('ec-phone-map') };
+          });
+          assert.ok(low.phone && low.belowSearch && low.gap >= 16 && low.gap <= 40, `${name}: name buttons along the bottom ${JSON.stringify(low)}`);
+        }
         // One map on computers (Justin, 2026-12-30): no top name buttons on a computer on its own (bottom buttons find vans)
         const topShown = !(label === 'computer' && !framed);
         assert.strictEqual(await rw.isVisible('#mapDriverControl'), topShown, `${name}: top name buttons ${topShown ? 'shown' : 'gone'}`);
@@ -346,9 +355,41 @@ async function open(browser, { w, h, framed, data, history, shift }) {
         }
         return pts;
       } };
-      for (const [label, w, h, framed] of [['computer', 1400, 800, false], ['computer, inside Dispatch', 1400, 800, true], ['phone', 390, 800, false]]) {
-        const name = `Driver Log, ${label}`;
+      for (const [label, w, h, framed] of [['computer', 1400, 800, false], ['computer, inside Dispatch', 1400, 800, true], ['phone', 390, 800, false], ['phone, inside Dispatch', 390, 800, true]]) {
+        const name = `Driver/Vehicle Log, ${label}`;
         const { ctx, page, rw, errors } = await open(browser, { w, h, framed, data, history, shift: SHIFT });
+        if (label.startsWith('phone')) {
+          // Phones, on their own and inside Dispatch (Justin, 2027-01-01): one log button beside the search bar; it slides up
+          // from the bottom; a day takes the sheet; once its track is on the map the sheet steps down to a strip
+          await rw.waitForSelector('#ecLog.is-folded .ec-log-head', { state: 'visible' });
+          assert.ok(await rw.evaluate(() => { const l = document.querySelector('#ecLog .ec-log-head').getBoundingClientRect(), s = document.querySelector('#ecSearch .ec-search-box').getBoundingClientRect();
+            return l.left >= s.right && Math.abs(l.top - s.top) < 3 && l.width < 60; }), `${name}: one button beside the search bar`);
+          await rw.click('#ecLogToggle');
+          await rw.waitForSelector('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"]', { state: 'visible' });
+          await rw.waitForTimeout(900); // the slide up and the roll-out
+          const sheet = await rw.evaluate(() => { const l = document.getElementById('ecLog').getBoundingClientRect(); return [l.top, l.bottom, l.left, l.height, innerHeight]; });
+          assert.ok(await rw.evaluate(() => { const l = document.getElementById('ecLog').getBoundingClientRect();
+            const p = document.querySelector('#ecLogList .ec-log-p').getBoundingClientRect(), v = document.querySelector('#ecLogVans .ec-log-v').getBoundingClientRect();
+            return Math.abs(l.bottom - innerHeight) < 2 && l.left <= 1 && l.height > 250 && l.height < innerHeight * 0.75 && v.left >= p.right && Math.abs(v.top - p.top) < 2; }), `${name}: a sheet from the bottom, names and vans side by side ${JSON.stringify(sheet)}`);
+          await rw.click('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"]');
+          await rw.waitForSelector('#ecLogDay .ec-log-card[data-i="1"] .ec-log-stop.sev-5');
+          assert.ok(!(await rw.isVisible('#ecLogCols')), `${name}: the day takes the sheet`);
+          await rw.click('#ecLogDay [data-act="all"]');
+          await rw.waitForFunction(() => ecLog.drawn === 'all' && ecLog.layers.marks.length > 2);
+          await rw.waitForTimeout(500); // the sheet's step down
+          assert.ok(await rw.evaluate(() => document.body.classList.contains('ec-log-peek') && document.getElementById('ecLog').getBoundingClientRect().height < 140), `${name}: the sheet steps down while the track shows`);
+          // the whole day's stops are the same numbered stop signs as Show Track, not dots (Justin, 2027-01-01)
+          const signs = await rw.evaluate(() => ecLog.layers.marks.map((m) => { const o = (m.__args && m.__args[0]) || {}; return { stop: /^Stop /.test(String(o.title || '')), label: !!(o.label && o.label.text), sign: !!(o.icon && typeof o.icon.path === 'string') }; }));
+          assert.ok(signs.some((x) => x.stop) && signs.filter((x) => x.stop).every((x) => x.label && x.sign), `${name}: whole day stops are numbered stop signs ${JSON.stringify(signs)}`);
+          await rw.click('#ecLog .ec-log-dh b, #ecLog .ec-log-dh');
+          assert.ok(await rw.evaluate(() => !document.body.classList.contains('ec-log-peek')), `${name}: a tap on the strip brings the sheet back`);
+          await rw.click('#ecLogDay [data-act="close"]');
+          assert.ok(await rw.isVisible('#ecLogCols'), `${name}: close = back to the names and vans`);
+          assert.deepStrictEqual(errors, [], `${name}: no page errors`);
+          console.log(`  ok: ${name}`);
+          await ctx.close();
+          continue;
+        }
         if (label !== 'computer') {
           await rw.waitForTimeout(800);
           assert.ok(!(await rw.isVisible('#ecLog')), `${name}: not shown`);
