@@ -152,6 +152,13 @@ async function open(browser, { w, h, framed, data, history, shift }) {
         await rw.click('#ecToolRoutes');
         // Sign out: only on its own; inside Dispatch, Dispatch has its own sign out
         assert.strictEqual(await rw.locator('#signOutBtn').count(), framed ? 0 : 1, `${name}: Sign out button ${framed ? 'gone inside Dispatch' : 'there on its own'}`);
+        // Phones (Justin, 2027-01-01): one button on the right of the header, a real gear; Sign out is inside Settings.
+        // The crown's pin is green. Computers keep their header as it was.
+        if (!framed) assert.strictEqual(await rw.isVisible('#signOutBtn'), label !== 'phone', `${name}: Sign out in the header ${label === 'phone' ? 'moved into Settings' : 'stays'}`);
+        assert.ok(await rw.evaluate((ph) => { const real = document.querySelector('#settingsGearBtn .ec-gear-real'), old = document.querySelector('#settingsGearBtn .ec-gear-old');
+          return ph ? !!real.getBoundingClientRect().width && !old.getBoundingClientRect().width : !real.getBoundingClientRect().width && !!old.getBoundingClientRect().width; }, label === 'phone'), `${name}: ${label === 'phone' ? 'a real gear' : 'the gear as it was'}`);
+        if (label === 'phone') assert.ok(await rw.evaluate(() => /icon3-green/.test(getComputedStyle(document.querySelector('#app > header .header-logo')).content) &&
+          /52, 210, 123/.test(getComputedStyle(document.querySelector('#app > header .ec-logo-pulse')).boxShadow)), `${name}: green pin in the crown`);
         // Settings: the gear on its own; Dispatch's Settings > Map tab opens it inside Dispatch (no gear there)
         if (framed) {
           assert.ok(await rw.isVisible('#settingsGearBtn'), `${name}: the gear stays until Dispatch says it has the Map settings buttons`);
@@ -177,6 +184,7 @@ async function open(browser, { w, h, framed, data, history, shift }) {
           await rw.click('#settingsGearBtn');
         }
         await rw.waitForFunction(() => document.getElementById('settingsModal').style.display === 'flex');
+        assert.strictEqual(await rw.isVisible('#ecSetSignOut'), label === 'phone' && !framed, `${name}: Sign out in Settings only on a phone on its own`);
         const tabs = await rw.$$eval('#ecSetTabs .ec-set-tab', (bs) => bs.filter((b) => b.offsetParent).map((b) => b.textContent.trim()));
         assert.deepStrictEqual(tabs, ['Map & icons', 'Vans & GPS'], `${name}: Settings tabs (Past routes is out of Settings)`);
         await rw.click('#ecSetTabs .ec-set-tab[data-tab="view"]');
@@ -381,10 +389,44 @@ async function open(browser, { w, h, framed, data, history, shift }) {
           // the whole day's stops are the same numbered stop signs as Show Track, not dots (Justin, 2027-01-01)
           const signs = await rw.evaluate(() => ecLog.layers.marks.map((m) => { const o = (m.__args && m.__args[0]) || {}; return { stop: /^Stop /.test(String(o.title || '')), label: !!(o.label && o.label.text), sign: !!(o.icon && typeof o.icon.path === 'string') }; }));
           assert.ok(signs.some((x) => x.stop) && signs.filter((x) => x.stop).every((x) => x.label && x.sign), `${name}: whole day stops are numbered stop signs ${JSON.stringify(signs)}`);
+          // the strip says what is on the map (Justin, 2027-01-01)
+          assert.match(await rw.textContent('#ecLogDoing'), /Whole day on the map/, `${name}: the strip says what is on the map`);
           await rw.click('#ecLog .ec-log-dh b, #ecLog .ec-log-dh');
           assert.ok(await rw.evaluate(() => !document.body.classList.contains('ec-log-peek')), `${name}: a tap on the strip brings the sheet back`);
+          // a stop from the list: the sheet steps down, the strip names the stop; back up, the list is where it was
+          await rw.waitForTimeout(400); // (the sheet's way back up)
+          await rw.evaluate(() => { const r = document.querySelector('#ecLogDay .ec-log-card[data-i="1"] .ec-log-stop'); r.scrollIntoView({ block: 'center' }); });
+          await rw.waitForTimeout(200);
+          const before = await rw.evaluate(() => document.getElementById('ecLogDay').scrollTop);
+          await rw.click('#ecLogDay .ec-log-card[data-i="1"] .ec-log-stop');
+          await rw.waitForFunction(() => document.body.classList.contains('ec-log-peek'));
+          assert.match(await rw.textContent('#ecLogDoing'), /Stop 1 of \d+ · 6 min/, `${name}: the strip names the stop`);
+          await rw.click('#ecLog .ec-log-dh h3');
+          await rw.waitForTimeout(400);
+          assert.ok(await rw.evaluate((b) => { const d = document.getElementById('ecLogDay'), r = document.querySelector('#ecLogDay .ec-log-card[data-i="1"] .ec-log-stop').getBoundingClientRect(), dr = d.getBoundingClientRect();
+            return Math.abs(d.scrollTop - b) < 40 && r.top >= dr.top && r.bottom <= dr.bottom; }, before), `${name}: back up where it was, the stop in view`);
+          // a tap on the map with the sheet up: the day steps down to its strip; with just the lists, the log closes
+          assert.ok(await rw.evaluate(() => ecLogMapTap() && document.body.classList.contains('ec-log-peek')), `${name}: map tap steps the day down`);
+          await rw.click('#ecLog .ec-log-dh h3');
+          await rw.waitForTimeout(400); // (the sheet's way back up)
+          // the little arrow is an X now; a day has a back arrow (to the lists) instead of a second X
+          assert.ok(await rw.isVisible('#ecLogToggle .ec-log-xb') && !(await rw.isVisible('#ecLogToggle .ec-log-chev')) && !(await rw.isVisible('#ecLogDay .ec-log-x')), `${name}: an X, not the arrow`);
+          // the handle drags the sheet: let go where you want it
+          const grab = await rw.$eval('#ecLogGrab', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 10, h: document.getElementById('ecLog').getBoundingClientRect().height }; });
+          const off = framed ? await (await page.$('#rw')).boundingBox() : { x: 0, y: 0 };
+          await page.mouse.move(off.x + grab.x, off.y + grab.y); await page.mouse.down();
+          for (let i = 1; i <= 6; i++) await page.mouse.move(off.x + grab.x, off.y + grab.y + i * 20);
+          await page.mouse.up();
+          await rw.waitForTimeout(300);
+          const dragged = await rw.evaluate(() => document.getElementById('ecLog').getBoundingClientRect().height);
+          assert.ok(Math.abs(dragged - (grab.h - 120)) < 12 && await rw.evaluate(() => document.body.classList.contains('ec-log-sized')), `${name}: dragged to ${dragged} (was ${grab.h})`);
           await rw.click('#ecLogDay [data-act="close"]');
-          assert.ok(await rw.isVisible('#ecLogCols'), `${name}: close = back to the names and vans`);
+          assert.ok(await rw.isVisible('#ecLogCols'), `${name}: back arrow = back to the names and vans`);
+          assert.ok(await rw.evaluate(() => ecLogMapTap() && ecLog.collapsed), `${name}: map tap closes the lists`);
+          await rw.click('#ecLogToggle');
+          await rw.waitForSelector('#ecLogCols', { state: 'visible' });
+          await rw.click('#ecLogToggle .ec-log-xb');
+          await rw.waitForFunction(() => ecLog.collapsed);
           assert.deepStrictEqual(errors, [], `${name}: no page errors`);
           console.log(`  ok: ${name}`);
           await ctx.close();
