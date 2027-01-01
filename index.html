@@ -8518,6 +8518,80 @@
         /* the mic steps aside while the sheet is up */
         html.ec-phone-map body.ec-log-unfolded .ec-voice-btn, html.ec-phone-map body.ec-log-unfolded .ec-voice-caption { display: none !important; }
         @media (prefers-reduced-motion: reduce) { html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded) { animation: none; } }
+        /* ===== PHONES: HEADER + LOG SHEET POLISH (Justin, 2027-01-01) =====
+           Header: one button on the right, a real gear (Sign out is in Settings now); the pin in the crown pulses green.
+           Log sheet: an X to close it (not the little arrow); its handle (and title row, a day's name, the stepped-down
+           strip) can be dragged to any height; the strip says what is on the map; back from the map it opens where the
+           person left it. Computers are unchanged. */
+        #settingsGearBtn .ec-gear-real, .ec-set-signout { display: none !important; }
+        html.ec-phone-map #settingsGearBtn .ec-gear-old { display: none !important; }
+        html.ec-phone-map #settingsGearBtn .ec-gear-real { display: block !important; width: 21px; height: 21px; transition: transform .45s var(--ec-ease-out, ease-out); }
+        html.ec-phone-map #settingsGearBtn:active .ec-gear-real, html.ec-phone-map #settingsGearBtn.active .ec-gear-real { transform: rotate(60deg); }
+        html.ec-phone-map #signOutBtn { display: none !important; }
+        html.ec-phone-map:not(.ec-dispatch-frame) .settings-modal .settings-actions .ec-set-signout {
+            display: inline-flex !important; align-items: center; justify-content: center; gap: 7px; order: -1;
+            background: transparent !important; border: 1px solid rgba(239, 68, 68, 0.65) !important; color: #fca5a5 !important;
+        }
+        html.ec-phone-map:not(.ec-dispatch-frame) body.light-mode .settings-modal .settings-actions .ec-set-signout { background: #e5eaf1 !important; border-color: #ef4444 !important; color: #b91c1c !important; }
+        .ec-set-signout svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        /* the crown's pin: green, like the LIVE dot it replaced (still grey when offline, rules above) */
+        html.ec-phone-map #app > header .ec-logo-pulse { background: radial-gradient(circle at 40% 35%, #dcffe9 0, #34d27b 45%, #12924c 100%); box-shadow: 0 0 6px 1px rgba(52, 210, 123, 0.9); }
+        html.ec-phone-map #app > header .ec-logo-pulse::before { background: rgba(52, 210, 123, 0.55); }
+        html.ec-phone-map #app > header .ec-logo-pulse::after { background: rgba(52, 210, 123, 0.3); }
+        /* (and the pin drawn in the crown picture itself: the same picture with a green pin, phones only) */
+        html.ec-phone-map #app > header .ec-logo .header-logo { content: url('icon3-green.png'); }
+        /* the handle */
+        .ec-log-grab, #ecLog .ec-log-back, #ecLog .ec-log-doing, #ecLog .ec-log-title .ec-log-xb { display: none; }
+        html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded)::before { display: none; }
+        html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded) > .ec-log-grab { display: block; position: absolute; top: 0; left: 0; right: 0; height: 24px; z-index: 6; touch-action: none; cursor: grab; }
+        html.ec-phone-map #ecLog > .ec-log-grab::before { content: ''; position: absolute; top: 7px; left: 50%; width: 42px; height: 5px; margin-left: -21px; border-radius: 3px; background: var(--lg-line2); transition: width .18s, margin .18s, background .18s; }
+        html.ec-phone-map body.ec-log-dragging #ecLog > .ec-log-grab::before { width: 56px; margin-left: -28px; background: var(--lg-gold); }
+        html.ec-phone-map body.ec-log-dragging #ecLog > .ec-log-grab { cursor: grabbing; }
+        html.ec-phone-map #ecLog:not(.is-folded) .ec-log-head, html.ec-phone-map #ecLog .ec-log-day .ec-log-dh,
+        html.ec-phone-map body.ec-log-peek #ecLog, html.ec-phone-map body.ec-log-peek #ecLog * { touch-action: none; -webkit-user-select: none; user-select: none; }
+        html.ec-phone-map #ecLog:not(.is-folded) .ec-log-head, html.ec-phone-map #ecLog .ec-log-day .ec-log-dh, html.ec-phone-map body.ec-log-dragging #ecLog * { -webkit-user-select: none; user-select: none; }
+        /* the height it was dragged to; while dragging it follows the finger */
+        html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded):not(.is-unrolling) { animation: none; transition: height .22s var(--ec-ease-out, ease-out); }
+        html.ec-phone-map body.ec-log-on.ec-log-sized:not(.ec-log-peek) #ecLog:not(.is-folded) { height: var(--ec-sheet-h) !important; }
+        html.ec-phone-map body.ec-log-on.ec-log-dragging #ecLog:not(.is-folded) { height: var(--ec-drag-h) !important; transition: none !important; animation: none !important; }
+        /* the little arrow is an X */
+        html.ec-phone-map #ecLog:not(.is-folded) .ec-log-title .ec-log-chev { display: none; }
+        html.ec-phone-map #ecLog:not(.is-folded) .ec-log-title .ec-log-xb {
+            display: grid; place-items: center; flex: none; margin-left: auto; width: 34px; height: 34px; border-radius: 10px;
+            border: 1px solid var(--lg-line2); background: rgba(255, 255, 255, 0.05); color: var(--lg-text); transition: border-color .18s, background .18s, transform .15s;
+        }
+        html.ec-phone-map #ecLog .ec-log-title .ec-log-xb svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+        html.ec-phone-map #ecLog .ec-log-title:active .ec-log-xb { transform: scale(.92); border-color: var(--lg-gold); }
+        html.ec-phone-map body.light-mode #ecLog .ec-log-title .ec-log-xb, html.ec-phone-map body.light-mode #ecLog .ec-log-title .ec-log-xb * { color: #1f2937 !important; }
+        html.ec-phone-map body.light-mode #ecLog .ec-log-title .ec-log-xb { background: #dce1e8; border-color: var(--lg-line2); }
+        /* a day: back arrow on the left (to the names and vans); the log's X above closes it all */
+        html.ec-phone-map #ecLog .ec-log-day .ec-log-back {
+            display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; margin-right: -4px; border-radius: 10px;
+            border: 1px solid var(--lg-line2); background: rgba(255, 255, 255, 0.04); color: var(--lg-text); cursor: pointer;
+        }
+        html.ec-phone-map #ecLog .ec-log-back svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+        html.ec-phone-map #ecLog .ec-log-back:active { transform: scale(.92); }
+        html body.light-mode #ecLog .ec-log-back { background: #e5eaf1 !important; border: 1px solid var(--lg-line2) !important; }
+        html.ec-phone-map body:not(.ec-log-peek) #ecLog .ec-log-day .ec-log-x { display: none; }
+        html.ec-phone-map body.ec-log-peek #ecLog .ec-log-day .ec-log-back { display: none; }
+        /* the stepped-down strip: name, then what is on the map */
+        html.ec-phone-map body.ec-log-peek #ecLog .ec-log-day .ec-log-dh { gap: 10px; }
+        html.ec-phone-map body.ec-log-peek #ecLog .ec-log-day .ec-log-av.big { width: 40px; height: 40px; font-size: 14px; }
+        html.ec-phone-map body.ec-log-peek #ecLog .ec-log-day .ec-log-dn h3 { font-size: 16.5px; }
+        html.ec-phone-map body.ec-log-peek #ecLog .ec-log-day .ec-log-dd { display: none; }
+        html.ec-phone-map body.ec-log-peek #ecLog .ec-log-doing { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-top: 3px; }
+        #ecLog .ec-log-doing b { display: flex; align-items: center; gap: 6px; min-width: 0; font: 700 13.5px/1.2 var(--ec-display); color: var(--lg-gold-t); white-space: nowrap; }
+        #ecLog .ec-log-doing b span { overflow: hidden; text-overflow: ellipsis; }
+        #ecLog .ec-log-doing i { display: grid; place-items: center; flex: none; }
+        #ecLog .ec-log-doing i svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        #ecLog .ec-log-doing i.ic-stop svg { fill: #e74c3c; stroke: #ffffff; stroke-width: 1.6; }
+        #ecLog .ec-log-doing small { font-size: 11.5px; line-height: 1.25; color: var(--lg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        html body.light-mode #ecLog .ec-log-doing b, html body.light-mode #ecLog .ec-log-doing b * { color: var(--lg-gold-t) !important; }
+        html body.light-mode #ecLog .ec-log-doing small { color: var(--lg-muted) !important; }
+        /* back from the map: the last thing used lights up for a moment */
+        @keyframes ecLogHi { 0%, 55% { box-shadow: 0 0 0 2px var(--lg-gold), 0 0 18px rgba(247, 201, 72, 0.45); } 100% { box-shadow: 0 0 0 0 rgba(247, 201, 72, 0); } }
+        #ecLog .ec-log-hi { animation: ecLogHi 1.4s ease-out; }
+        @media (prefers-reduced-motion: reduce) { #ecLog .ec-log-hi { animation: none; outline: 2px solid var(--lg-gold); } html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded) { transition: none; } }
     </style>
 </head>
 <body>
@@ -8668,7 +8742,9 @@
             <div class="header-controls">
                 <div class="header-controls-left">
                 <button class="gear-btn" id="settingsGearBtn" onclick="toggleSettings()" title="Settings">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+                    <svg class="ec-gear-old" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+                    <!-- phones: a real gear, the one settings button everyone knows (Justin, 2027-01-01) -->
+                    <svg class="ec-gear-real" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M9.60 3.95L10.03 1.18L13.97 1.18L14.40 3.95A8.4 8.4 0 0 1 15.99 4.61L18.26 2.95L21.05 5.74L19.39 8.01A8.4 8.4 0 0 1 20.05 9.60L22.82 10.03L22.82 13.97L20.05 14.40A8.4 8.4 0 0 1 19.39 15.99L21.05 18.26L18.26 21.05L15.99 19.39A8.4 8.4 0 0 1 14.40 20.05L13.97 22.82L10.03 22.82L9.60 20.05A8.4 8.4 0 0 1 8.01 19.39L5.74 21.05L2.95 18.26L4.61 15.99A8.4 8.4 0 0 1 3.95 14.40L1.18 13.97L1.18 10.03L3.95 9.60A8.4 8.4 0 0 1 4.61 8.01L2.95 5.74L5.74 2.95L8.01 4.61A8.4 8.4 0 0 1 9.60 3.95Z M12 8.2a3.8 3.8 0 1 0 0 7.6a3.8 3.8 0 1 0 0-7.6z"/></svg>
                 </button>
                 <button type="button" class="gear-btn" id="signOutBtn" onclick="ecSignOut()" title="Sign out">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -8736,9 +8812,11 @@
         <div class="app-grid">
             <!-- Driver/Vehicle Log: computers only, Justin / Desirae / Celeste / Gil (see DRIVER LOG in the script) -->
             <aside id="ecLog" class="ec-log" aria-label="Driver/Vehicle Log" hidden>
+                <!-- phones: the handle at the top of the sheet; drag it up or down (Justin, 2027-01-01) -->
+                <div class="ec-log-grab" id="ecLogGrab" aria-hidden="true"></div>
                 <div class="ec-log-rail">
                     <div class="ec-log-head">
-                        <button type="button" class="ec-log-title" id="ecLogToggle" data-act="toggle" aria-expanded="true" aria-controls="ecLogCols" title="Hide or show the Driver/Vehicle Log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Driver/Vehicle Log</span><svg class="ec-log-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+                        <button type="button" class="ec-log-title" id="ecLogToggle" data-act="toggle" aria-expanded="true" aria-controls="ecLogCols" title="Hide or show the Driver/Vehicle Log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Driver/Vehicle Log</span><svg class="ec-log-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg><i class="ec-log-xb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></i></button>
                         <div class="ec-log-daybar">
                             <button type="button" class="ec-log-arrow" data-act="prev" aria-label="Day before" title="Day before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
                             <button type="button" class="ec-log-date" data-act="date" title="Pick a day"><span id="ecLogDateMain">Today</span><small id="ecLogDateSub"></small></button>
@@ -9013,6 +9091,8 @@
             <div class="settings-actions">
                 <button class="save-btn" id="ecSettingsSave" onclick="saveSettings()">Save</button>
                 <button class="close-btn" onclick="closeSettings()">✕ Close</button>
+                <!-- phones: Sign out lives in Settings, so the header has just the gear on its right (Justin, 2027-01-01) -->
+                <button type="button" class="ec-set-signout" id="ecSetSignOut" onclick="ecSignOut()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sign out</button>
             </div>
         </div>
     </div>
@@ -20894,6 +20974,7 @@
             ecLog.sel = ek;
             ecLog.kind = kind;
             ecLog.openStops = {};
+            ecLog.lastStop = null; ecLog.lastUse = null; ecLog.peekScroll = 0;
             document.body.classList.add('ec-log-open');
             const det = document.getElementById('ecLogDay');
             if (det) { det.hidden = false; det.classList.remove('in'); void det.offsetWidth; det.classList.add('in'); det.scrollTop = 0; }
@@ -20906,6 +20987,7 @@
         function ecLogClose() {
             document.body.classList.remove('ec-log-peek');
             ecLogClearMap();
+            ecLog.lastUse = null; ecLog.peekScroll = 0;
             ecLogWhoSync(null, false);
             ecLog.sel = null;
             document.body.classList.remove('ec-log-open');
@@ -20941,8 +21023,8 @@
             const dayText = ecFormat(ecLog.day + 43200000, { weekday: 'long', month: 'short', day: 'numeric' });
             const tag = diff === 0 ? '<span class="ec-log-tag today">Today</span>' : '<span class="ec-log-tag past">' + (diff === -1 ? 'Yesterday' : (-diff) + ' days ago') + '</span>';
             const color = pd.spans.length ? pd.spans[pd.spans.length - 1].color : '';
-            let html = '<div class="ec-log-dh"><span class="ec-log-av big"' + (color ? ' style="--van:' + ecEsc(color) + '"' : '') + '>' + ecEsc(ecLogInitials(name)) + '</span>' +
-                '<div class="ec-log-dn"><h3>' + ecEsc(name) + '</h3><div class="ec-log-dd">' + tag + '<span>' + ecEsc(dayText) + '</span></div></div>' +
+            let html = '<div class="ec-log-dh">' + ecLogBackHtml() + '<span class="ec-log-av big"' + (color ? ' style="--van:' + ecEsc(color) + '"' : '') + '>' + ecEsc(ecLogInitials(name)) + '</span>' +
+                '<div class="ec-log-dn"><h3>' + ecEsc(name) + '</h3><div class="ec-log-dd">' + tag + '<span>' + ecEsc(dayText) + '</span></div>' + ecLogDoingHtml() + '</div>' +
                 '<button type="button" class="ec-x-btn ec-log-x" data-act="close" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
             html += '<div class="ec-log-body">';
             if (!pd.shifts.length) {
@@ -20990,9 +21072,9 @@
             const wantWho = diff === 0 && ecTcHasDevice(drivers[id]);
             const dayText = ecFormat(ecLog.day + 43200000, { weekday: 'long', month: 'short', day: 'numeric' });
             const tag = diff === 0 ? '<span class="ec-log-tag today">Today</span>' : '<span class="ec-log-tag past">' + (diff === -1 ? 'Yesterday' : (-diff) + ' days ago') + '</span>';
-            let html = '<div class="ec-log-dh"><span class="ec-log-av big van" style="--van:' + ecEsc(vd.color) + ';--ink:' + ecLogInk(vd.color) + '">' +
+            let html = '<div class="ec-log-dh">' + ecLogBackHtml() + '<span class="ec-log-av big van" style="--van:' + ecEsc(vd.color) + ';--ink:' + ecLogInk(vd.color) + '">' +
                 '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v9.5h-11z"/><path d="M13.5 9.5h4.2l3.3 3.4V16h-7.5z"/><circle cx="6.5" cy="17" r="1.9"/><circle cx="17" cy="17" r="1.9"/></svg></span>' +
-                '<div class="ec-log-dn"><h3>' + ecEsc(vd.name) + '</h3><div class="ec-log-dd">' + tag + '<span>' + ecEsc(dayText) + '</span>' + (vd.nick ? '<span class="ec-log-nick">' + ecEsc(vd.nick) + '</span>' : '') + '</div></div>' +
+                '<div class="ec-log-dn"><h3>' + ecEsc(vd.name) + '</h3><div class="ec-log-dd">' + tag + '<span>' + ecEsc(dayText) + '</span>' + (vd.nick ? '<span class="ec-log-nick">' + ecEsc(vd.nick) + '</span>' : '') + '</div>' + ecLogDoingHtml() + '</div>' +
                 '<button type="button" class="ec-x-btn ec-log-x" data-act="close" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
             html += '<div class="ec-log-body">';
             if (wantWho) html += '<div class="ec-log-who-slot" id="ecLogWhoSlot"></div>';
@@ -21242,7 +21324,8 @@
             if (L.info) L.info.close();
             const was = ecLog.drawn;
             const planEl = document.getElementById('ecLogPlan'); if (planEl) planEl.hidden = true;
-            ecLog.drawn = null; ecLog.want = null;
+            ecLog.drawn = null; ecLog.want = null; ecLog.lastStop = null;
+            ecLogDoingSync();
             if (was !== null) {
                 document.querySelectorAll('#ecLogDay .ec-log-card.on, #ecLogDay .ec-log-tl-seg.on, #ecLogDay .ec-log-btn.on').forEach(el => el.classList.remove('on'));
                 document.querySelectorAll('#ecLogDay .ec-log-card').forEach(el => el.setAttribute('aria-pressed', 'false'));
@@ -21272,8 +21355,12 @@
                 : (pd.eks || []).map(ek => ({ ek: ek, color: (pd.spans.find(sp => sp.ek === ek) || {}).color || null }));
             const withPlan = planFor.length > 0;
             if ((!list.length && !withPlan) || (list.length && !list[0].sp)) return;
+            const keepStop = wasSame ? ecLog.lastStop : null;
             ecLogClearMap();
             ecLog.drawn = which;
+            ecLog.lastStop = keepStop;
+            // phones: what to come back to when the sheet comes up again (Justin, 2027-01-01)
+            if (!quiet) ecLog.lastUse = which === 'all' ? '.ec-log-acts [data-act="all"]' : '.ec-log-card[data-i="' + which + '"]';
             const L = ecLog.layers;
             if (!L.info) L.info = new google.maps.InfoWindow();
             const bounds = new google.maps.LatLngBounds();
@@ -21318,6 +21405,7 @@
             const clr = document.querySelector('#ecLogDay [data-act="clear"]'); if (clr) clr.hidden = false;
             if (withPlan) ecLogPlanNote();
             ecLog.want = waiting ? which : null;
+            ecLogDoingSync();
             if (!quiet) ecLogPeek(true); // phones: the sheet steps down so the track shows on the map
             if (n && !(quiet && wasSame && !waiting && ecLog.fitted === which)) {
                 const dock = document.getElementById('driverBadges');
@@ -21510,9 +21598,140 @@
             const was = document.body.classList.contains('ec-log-peek');
             const now = !!on && typeof ecPhoneMap === 'function' && ecPhoneMap() && ecLog.on && !ecLog.collapsed && ecLog.sel !== null;
             if (was === now) return;
-            document.body.classList.toggle('ec-log-peek', now);
             const det = document.getElementById('ecLogDay');
+            if (det && now) ecLog.peekScroll = det.scrollTop;
+            document.body.classList.toggle('ec-log-peek', now);
             if (det && now) det.scrollTop = 0;
+            ecLogDoingSync();
+            if (det && !now) ecLogBackToSpot(det);
+        }
+        // Phones (Justin, 2027-01-01): back from the map, the day opens where the person left it: the same scroll, and the
+        // stop / van / button they last tapped in view and lit for a moment, so they carry on from there
+        function ecLogBackToSpot(det) {
+            const go = () => {
+                if (ecLog.sel === null || document.body.classList.contains('ec-log-peek')) return;
+                det.scrollTop = ecLog.peekScroll || 0;
+                const el = ecLog.lastUse && det.querySelector(ecLog.lastUse);
+                if (!el) return;
+                const r = el.getBoundingClientRect(), d = det.getBoundingClientRect();
+                const head = det.querySelector('.ec-log-dh');
+                const top = d.top + (head ? head.getBoundingClientRect().height : 0);
+                if (r.top < top || r.bottom > d.bottom) det.scrollTop += (r.top + r.bottom) / 2 - (top + d.bottom) / 2;
+            };
+            go();
+            requestAnimationFrame(go);
+            clearTimeout(ecLog.backTimer);
+            ecLog.backTimer = setTimeout(() => { // again once the sheet has finished growing
+                go();
+                const el = ecLog.lastUse && det.querySelector(ecLog.lastUse);
+                if (el && !document.body.classList.contains('ec-log-peek')) { el.classList.remove('ec-log-hi'); void el.offsetWidth; el.classList.add('ec-log-hi'); setTimeout(() => el.classList.remove('ec-log-hi'), 1400); }
+            }, 260);
+        }
+        // The stepped-down strip says what is on the map (Justin, 2027-01-01: "label what we're doing"), e.g.
+        // "Stop 3 of 10 · 6 min" over "Van 1 · 10:42 – 10:48 AM · Today"
+        function ecLogDoingParts() {
+            const pd = ecLogCurDay();
+            if (!pd) return null;
+            const diff = Math.round((ecLog.day - ecLogToday()) / 86400000);
+            const day = diff === 0 ? 'Today' : diff === -1 ? 'Yesterday' : ecFormat(ecLog.day + 43200000, { weekday: 'short', month: 'short', day: 'numeric' });
+            const d = ecLog.drawn, st = ecLog.lastStop;
+            const range = sp => (sp.whole && sp.noPunch ? 'Midnight' : formatTimestampTo12h(typeof sp.start === 'number' ? sp.start : sp.from)) + ' – ' + (sp.live ? 'now' : sp.cutEnd ? 'midnight' : formatTimestampTo12h(sp.to));
+            if (st && (d === 'all' || d === st.i)) {
+                const sp = ecLogSpanAt(pd, st.i), t = sp && ecLogTrack(sp), e = t && t.stops && t.stops[st.k];
+                if (e) {
+                    const pt = ecPointAt(e.lat, e.lng);
+                    return { icon: 'stop', what: 'Stop ' + (st.k + 1) + ' of ' + t.stops.length + ' · ' + ecLogStopDur(e.duration),
+                        sub: [sp.name, formatTimestampTo12h(e.startTime) + ' – ' + formatTimestampTo12h(e.endTime), pt ? 'at ' + pt.name : '', day].filter(Boolean).join(' · ') };
+                }
+            }
+            if (d === 'all') {
+                let stops = 0;
+                pd.spans.concat(pd.unSpans || []).forEach(sp => { const t = sp && sp.gps && ecLogTrack(sp); if (t && t.stops) stops += t.stops.length; });
+                return { icon: 'map', what: 'Whole day on the map', sub: [stops ? stops + (stops === 1 ? ' stop' : ' stops') : '', day].filter(Boolean).join(' · ') };
+            }
+            if (d !== null && d !== undefined) {
+                const sp = ecLogSpanAt(pd, d);
+                if (sp) {
+                    const t = ecLogTrack(sp), n = t && t.stops ? t.stops.length : 0;
+                    const what = d === 'g' ? sp.name + ' · GPS track' : sp.un ? sp.name + ' · nobody clocked in' : sp.name + ' track';
+                    return { icon: 'track', what: what, sub: [range(sp), n ? n + (n === 1 ? ' stop' : ' stops') : '', day].filter(Boolean).join(' · ') };
+                }
+            }
+            return { icon: 'day', what: (ecLog.kind === 'v' ? 'Van' : 'Driver') + '\'s day', sub: day + ' · tap or drag up to open' };
+        }
+        const EC_LOG_DOING_ICONS = {
+            stop: '<svg viewBox="0 0 24 24"><path d="M8.2 2.5h7.6l5.7 5.7v7.6l-5.7 5.7H8.2l-5.7-5.7V8.2z"/></svg>',
+            map: '<svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>',
+            track: '<svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17c5-1 2-8 8-10"/></svg>',
+            day: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>'
+        };
+        function ecLogDoingInner() {
+            const x = ecLogDoingParts();
+            if (!x) return '';
+            return '<b><i class="ic-' + x.icon + '" aria-hidden="true">' + (EC_LOG_DOING_ICONS[x.icon] || '') + '</i><span>' + ecEsc(x.what) + '</span></b><small>' + ecEsc(x.sub) + '</small>';
+        }
+        function ecLogDoingHtml() { return '<div class="ec-log-doing" id="ecLogDoing" role="status">' + ecLogDoingInner() + '</div>'; }
+        function ecLogDoingSync() { const el = document.getElementById('ecLogDoing'); if (el) el.innerHTML = ecLogDoingInner(); }
+        // Phones: a back arrow at the left of a day (back to the names and vans); the X then closes the whole log
+        function ecLogBackHtml() {
+            return '<button type="button" class="ec-log-back" data-act="close" aria-label="Back to the list" title="Back to the list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>';
+        }
+        // Phones (Justin, 2027-01-01): the sheet's handle (and its title row, a day's name, or the whole stepped-down strip)
+        // can be dragged: let go where you want it and it stays that tall; let go low = step down to the strip (a day is
+        // open) or fold away (the lists). The height is kept until the log is folded.
+        function ecLogDragBind(box) {
+            const B = document.body;
+            let st = null;
+            const maxH = () => {
+                const sb = document.getElementById('ecSearch');
+                const top = sb && sb.offsetParent ? sb.getBoundingClientRect().bottom : 110;
+                return Math.max(220, Math.round(window.innerHeight - top - 6));
+            };
+            const LOW = 150;
+            box.addEventListener('pointerdown', ev => {
+                st = null;
+                if (!ecPhoneMap() || !ecLog.on || ecLog.collapsed || (ev.button !== undefined && ev.button > 0)) return;
+                const t = ev.target instanceof Element ? ev.target : null;
+                if (!t) return;
+                const peek = B.classList.contains('ec-log-peek');
+                if (!peek && !t.closest('.ec-log-grab, .ec-log-head, .ec-log-day .ec-log-dh')) return;
+                if (!peek && t.closest('.ec-log-daybar, select, input')) return;
+                st = { y: ev.clientY, h: box.getBoundingClientRect().height, id: ev.pointerId, moved: false, h2: 0 };
+            });
+            // (on the window: a mouse that leaves the sheet while dragging still moves it; a finger is held to it anyway)
+            window.addEventListener('pointermove', ev => {
+                if (!st || ev.pointerId !== st.id) return;
+                const dy = ev.clientY - st.y;
+                if (!st.moved) {
+                    if (Math.abs(dy) < 8) return;
+                    st.moved = true;
+                    try { box.setPointerCapture(st.id); } catch (e) {}
+                    B.classList.add('ec-log-dragging');
+                }
+                const h = Math.max(70, Math.min(maxH(), st.h - dy));
+                st.h2 = h;
+                B.style.setProperty('--ec-drag-h', Math.round(h) + 'px');
+                if (h > LOW && B.classList.contains('ec-log-peek')) ecLogPeek(false);
+                if (ev.cancelable) ev.preventDefault();
+            });
+            const end = ev => {
+                if (!st || (ev && ev.pointerId !== st.id)) return;
+                const s = st; st = null;
+                if (!s.moved) return;
+                ecLog.dragEnd = Date.now(); // (the click that follows a drag isn't a tap)
+                B.classList.remove('ec-log-dragging');
+                const h = s.h2 || s.h;
+                if (h < LOW) {
+                    B.classList.remove('ec-log-sized');
+                    if (ecLog.sel !== null) ecLogPeek(true); else ecLogSetCollapsed(true, true);
+                } else {
+                    B.classList.add('ec-log-sized');
+                    B.style.setProperty('--ec-sheet-h', Math.round(h) + 'px');
+                }
+                ecLogLayoutChanged();
+            };
+            window.addEventListener('pointerup', end);
+            window.addEventListener('pointercancel', end);
         }
         function ecLogStopPick(i, k, fromList) {
             const pd = ecLogCurDay();
@@ -21521,10 +21740,14 @@
             if (ecLog.drawn !== i && ecLog.drawn !== 'all') ecLogDraw(i);
             if (k >= EC_LOG_STOPS_SHOWN && !ecLog.openStops[i]) { ecLog.openStops[i] = true; ecLogRenderDetail(true); }
             document.querySelectorAll('#ecLogDay .ec-log-stop.active').forEach(b => b.classList.remove('active'));
-            const row = document.querySelector('#ecLogDay .ec-log-stop[data-i="' + i + '"][data-k="' + k + '"]');
+            const rowSel = '.ec-log-stop[data-i="' + i + '"][data-k="' + k + '"]';
+            const row = document.querySelector('#ecLogDay ' + rowSel);
+            ecLog.lastStop = { i: i, k: k }; ecLog.lastUse = rowSel;
+            ecLogDoingSync();
             if (row) {
                 row.classList.add('active');
-                if (!fromList) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+                // (phones, sheet stepped down: it scrolls to the stop when it comes back up, not now under the strip)
+                if (!fromList) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); if (!document.body.classList.contains('ec-log-peek')) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
             }
             const pt = ecPointAt(e.lat, e.lng);
             const L = ecLog.layers;
@@ -21548,7 +21771,7 @@
             if (!box) return;
             ecLog.collapsed = !!fold;
             document.body.classList.toggle('ec-log-unfolded', !fold); // phones: the log sheet is up (the mic steps aside)
-            if (fold) document.body.classList.remove('ec-log-peek');
+            if (fold) document.body.classList.remove('ec-log-peek', 'ec-log-sized');
             if (btn) btn.setAttribute('aria-expanded', String(!fold));
             clearTimeout(ecLog.foldTimer);
             box.classList.remove('is-unrolling', 'is-rolling-up');
@@ -21578,8 +21801,14 @@
         // A click on the map folds the Driver/Vehicle Log, but only while no driver or van day is open in it:
         // with a day open, the person closes it with its close button (Justin, 2026-12-30)
         function ecLogMapTap() {
-            // phones: a tap on the map above the sheet, with the day's track on the map, steps the sheet down to show it
-            if (ecLog.on && !ecLog.collapsed && ecLog.sel !== null && ecLog.drawn !== null && ecPhoneMap() && !document.body.classList.contains('ec-log-peek')) { ecLogPeek(true); return true; }
+            // phones (Justin, 2027-01-01: a tap on the map is another way to close the log): with the sheet up, a tap on the
+            // map above it closes it. With a day open it steps down to its labelled strip instead, so the day and what is
+            // on the map stay (tap or drag the strip to carry on; its X closes the whole log). The strip itself stays put.
+            if (ecLog.on && !ecLog.collapsed && ecPhoneMap()) {
+                if (ecLog.sel === null) { ecLogSetCollapsed(true, true); return true; }
+                if (!document.body.classList.contains('ec-log-peek')) { ecLogPeek(true); return true; }
+                return false;
+            }
             if (!ecLog.on || ecLog.collapsed || ecLog.sel !== null || !(EC_LOG_MQ.matches || ecPhoneMap())) return false;
             ecLogSetCollapsed(true, true);
             return true;
@@ -21598,6 +21827,10 @@
             window.addEventListener('resize', ecLogListFade);
             // a click in the little gap above a button (its see-through strip, there so scrolling there doesn't zoom the
             // map) does nothing: it isn't that button
+            ecLogDragBind(box);
+            box.addEventListener('click', ev => {
+                if (Date.now() - (ecLog.dragEnd || 0) < 250) { ev.stopImmediatePropagation(); ev.preventDefault(); }
+            }, true);
             box.addEventListener('click', ev => {
                 const t = ev.target instanceof Element ? ev.target : null;
                 const item = t && t.closest('.ec-log-cols .ec-log-list > *');
@@ -21616,7 +21849,7 @@
                 if (act) {
                     const a = act.dataset.act;
                     if (a === 'toggle') ecLogSetCollapsed(!ecLog.collapsed, true);
-                    else if (a === 'close') ecLogClose();
+                    else if (a === 'close') { if (ecPhoneMap() && !act.classList.contains('ec-log-back')) ecLogSetCollapsed(true, true); else ecLogClose(); }
                     else if (a === 'retry') ecLogLoadDay();
                     else if (a === 'all') { if (ecLog.drawn === 'all') ecLogClearMap(); else ecLogDraw('all'); }
                     else if (a === 'clear') ecLogClearMap();
