@@ -105,7 +105,7 @@ async function open(browser, { w, h, framed, data, history, shift, bg, calls }) 
         const name = `${label}${framed ? ', inside Dispatch' : ', on its own'}`;
         const { ctx, page, rw, errors } = await open(browser, { w, h, framed });
         // Phones, on their own and inside Dispatch (Justin, 2027-01-02): the bottom cards as small square cards, 4 on a line,
-        // on a strip along the bottom of the map (they replace the name buttons); the mic just above them on the right
+        // on a strip along the bottom of the map (they replace the name buttons)
         const bottomShown = await rw.evaluate(() => getComputedStyle(document.getElementById('driverBadges')).display !== 'none');
         assert.strictEqual(bottomShown, true, `${name}: bottom driver cards shown`);
         if (label === 'phone') {
@@ -119,9 +119,8 @@ async function open(browser, { w, h, framed, data, history, shift, bg, calls }) 
           });
           assert.ok(sq.inMap && sq.phone && sq.n === 2 && sq.square && sq.oneRow && sq.size >= 85 && sq.size <= 100 && sq.bottom === 0 && sq.below && sq.full && sq.foot && sq.dot,
             `${name}: square cards, 4 on a line, along the bottom of the map ${JSON.stringify(sq)}`);
-          const mic = await rw.evaluate(() => { const m = document.getElementById('ecVoiceBtn').getBoundingClientRect(), c = document.getElementById('driverBadges').getBoundingClientRect();
-            return { above: m.bottom <= c.top, gap: Math.round(c.top - m.bottom), right: Math.round(innerWidth - m.right) }; });
-          assert.ok(mic.above && mic.gap <= 14 && mic.right <= 14, `${name}: mic just above the cards, on the right ${JSON.stringify(mic)}`);
+          // no mic and no voice questions any more (Justin, 2027-01-02: "no more voice commands, remove it all")
+          assert.ok(await rw.evaluate(() => !document.getElementById('ecVoiceBtn') && !document.getElementById('ecVoiceCaption') && typeof window.ecVoiceToggle === 'undefined'), `${name}: no mic`);
           // tap a card = the map goes to the van (no driver window); hold = Who's driving + ETA to
           await rw.evaluate(() => { window.__found = null; const real = showDriverLocation; window.showDriverLocation = (id) => { window.__found = id; real(id); }; });
           await rw.click('#driverBadges .driver-badge[data-driver-id="g2"]');
@@ -832,10 +831,6 @@ async function open(browser, { w, h, framed, data, history, shift, bg, calls }) 
         open: {}, vehicle_claims: {}
       };
       const { ctx, rw, errors } = await open(browser, { w: 1400, h: 800, framed: false, data, shift: SHIFT });
-      // Voice "show Van 1's track yesterday": the punch in lookup used a list made inside an if, so it stopped with an error
-      const said = await rw.evaluate(async (d) => (await ecVoiceShowTrack('g1', '', null, { day: ecServerNow() - d })).text, day);
-      assert.match(said, /Kevyn's .* punch in yesterday|Showing .*track/, `${name}: voice track for yesterday answers (${said})`);
-      assert.ok(await rw.evaluate(() => ecShift.ek === 'kevyn@ec,com'), `${name}: yesterday's driver picked`);
       // "Updated 25 min ago" uses the server's clock, not this computer's (a computer an hour fast showed "1 h ago")
       const ago = await rw.evaluate(() => { const was = ecServerTimeOffsetMs; ecServerTimeOffsetMs = -3600000; const t = ecAgoText(ecServerNow() - 25 * 60000); ecServerTimeOffsetMs = was; return t; });
       assert.strictEqual(ago, '25 min ago', `${name}: GPS age by the server's clock`);

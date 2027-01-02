@@ -68,7 +68,6 @@ Indonesia, Singapore and Thailand, and is to be expanded to all countries in 202
 
 ## Known limits
 
-- The voice mic uses the phone's own speech recognition (plugin `@capacitor-community/speech-recognition`), because Android's in-app browser can't use Chrome's. Android asks for the microphone the first time the mic is tapped; if it was refused, turn it on in Android Settings > Apps > E&C GPS > Permissions > Microphone.
 - Alerts can be up to about a minute late (the check runs once a minute; drive time every 5 minutes).
 - Km alerts are straight-line distance, not road distance.
 

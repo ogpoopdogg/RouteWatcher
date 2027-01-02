@@ -58,7 +58,7 @@ self.addEventListener('fetch', function(event) {
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) return;
     const isPage = request.mode === 'navigate';
-    // "/", "/index.html" and "/index.html?voice=1" (the app icon's "Ask" shortcut) are the same page: one saved copy
+    // "/" and "/index.html" (with or without a ?query) are the same page: one saved copy
     const key = isPage ? new URL(url.pathname.endsWith('/') ? url.pathname + PAGE : url.pathname, url.origin).href : request;
     event.respondWith((async function() {
         const cache = await caches.open(CACHE_NAME);
