@@ -4667,142 +4667,6 @@
             }
             .driver-modal .modal-stops-container { max-height: 50vh !important; }
         }
-        /* ===== Voice questions: mic button + caption of the spoken answer (bottom left; bottom right on phones) ===== */
-        .ec-voice-btn {
-            position: fixed;
-            left: 20px;
-            bottom: 20px;
-            z-index: 9500;
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            border: none;
-            background: var(--accent);
-            color: #0b0b14;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-            -webkit-tap-highlight-color: transparent;
-        }
-        /* States: tap = splash; listening = red glow + sonar rings; thinking = spinning gold arc; speaking = gold glow + voice bars */
-        .ec-voice-btn { isolation: isolate; transition: transform 0.15s ease, box-shadow 0.3s ease, background 0.3s ease, color 0.3s ease; }
-        .ec-voice-btn:active { transform: scale(0.92); }
-        .ec-voice-btn svg { width: 26px; height: 26px; transition: opacity 0.2s ease, transform 0.25s ease; }
-        .ec-voice-btn:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
-        .ec-voice-btn::before, .ec-voice-btn::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: 50%;
-            border: 2px solid rgba(231, 76, 60, 0.75);
-            opacity: 0;
-            pointer-events: none;
-            z-index: -1;
-        }
-        .ec-voice-btn.is-listening {
-            background: radial-gradient(circle at 35% 30%, #ff7a6b 0%, #e74c3c 55%, #b83227 100%);
-            color: #fff;
-            box-shadow: 0 0 0 4px rgba(231, 76, 60, 0.22), 0 0 26px 8px rgba(231, 76, 60, 0.55);
-            animation: ecVoiceBreath 1.6s ease-in-out infinite;
-        }
-        .ec-voice-btn.is-listening::before { animation: ecVoiceSonar 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
-        .ec-voice-btn.is-listening::after { animation: ecVoiceSonar 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) 0.9s infinite; }
-        .ec-voice-btn.is-thinking { box-shadow: 0 0 22px 4px rgba(247, 201, 72, 0.45); }
-        .ec-voice-btn.is-thinking::before {
-            inset: -6px;
-            opacity: 1;
-            border: 3px solid transparent;
-            border-top-color: var(--accent);
-            border-right-color: rgba(247, 201, 72, 0.35);
-            animation: ecVoiceSpin 0.8s linear infinite;
-        }
-        .ec-voice-btn.is-speaking {
-            box-shadow: 0 0 0 4px rgba(247, 201, 72, 0.22), 0 0 26px 8px rgba(247, 201, 72, 0.55);
-            animation: ecVoiceBreath 2.2s ease-in-out infinite;
-        }
-        .ec-voice-btn.is-speaking svg { opacity: 0; transform: scale(0.5); }
-        .ec-voice-bars {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 3px;
-            opacity: 0;
-            transform: scale(0.5);
-            transition: opacity 0.2s ease, transform 0.25s ease;
-            pointer-events: none;
-        }
-        .ec-voice-bars i { display: block; width: 4px; height: 6px; border-radius: 2px; background: currentColor; }
-        .ec-voice-btn.is-speaking .ec-voice-bars { opacity: 1; transform: none; }
-        .ec-voice-btn.is-speaking .ec-voice-bars i { animation: ecVoiceBar 0.9s ease-in-out infinite; }
-        .ec-voice-btn.is-speaking .ec-voice-bars i:nth-child(2) { animation-delay: -0.3s; }
-        .ec-voice-btn.is-speaking .ec-voice-bars i:nth-child(3) { animation-delay: -0.6s; }
-        .ec-voice-btn.is-speaking .ec-voice-bars i:nth-child(4) { animation-delay: -0.15s; }
-        .ec-voice-splash {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            width: 56px;
-            height: 56px;
-            margin: -28px 0 0 -28px;
-            border-radius: 50%;
-            pointer-events: none;
-            z-index: -1;
-            background: radial-gradient(circle, rgba(247, 201, 72, 0.6) 0%, rgba(247, 201, 72, 0.25) 45%, rgba(247, 201, 72, 0) 70%);
-            animation: ecVoiceSplash 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
-        }
-        .ec-voice-splash.ring { background: none; border: 2px solid rgba(247, 201, 72, 0.85); animation-duration: 0.9s; }
-        @keyframes ecVoiceSplash { from { transform: scale(0.6); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
-        @keyframes ecVoiceSonar { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(2.3); opacity: 0; } }
-        @keyframes ecVoiceBreath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-        @keyframes ecVoiceSpin { to { transform: rotate(360deg); } }
-        @keyframes ecVoiceBar { 0%, 100% { height: 6px; } 50% { height: 22px; } }
-        @media (prefers-reduced-motion: reduce) {
-            .ec-voice-btn, .ec-voice-btn::before, .ec-voice-btn::after, .ec-voice-bars i { animation: none !important; }
-            .ec-voice-bars i { height: 14px; }
-            .ec-voice-splash { display: none; }
-        }
-        body.modal-open .ec-voice-btn, body.modal-open .ec-voice-caption { display: none; }
-        .ec-voice-caption {
-            position: fixed;
-            left: 16px;
-            bottom: 88px;
-            z-index: 9600;
-            width: min(380px, calc(100vw - 32px));
-            box-sizing: border-box;
-            background: rgba(11, 11, 20, 0.92);
-            color: #fff;
-            border-radius: 12px;
-            padding: 12px 14px;
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
-            font-size: 17px;
-            line-height: 1.45;
-            overflow-wrap: anywhere;
-            cursor: pointer;
-        }
-        .ec-voice-caption[hidden] { display: none; }
-        .ec-voice-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-        .ec-voice-choices:empty { display: none; }
-        .ec-voice-chip {
-            background: transparent;
-            color: #fff;
-            border: 1px solid var(--accent);
-            border-radius: 16px;
-            padding: 7px 12px;
-            font-size: 14px;
-            cursor: pointer;
-            min-height: 36px;
-        }
-        /* Phones: mic bottom right (above the Install App button while that shows) */
-        @media (max-width: 600px) {
-            .ec-voice-btn { left: auto; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
-            .ec-voice-caption { left: auto; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
-            .install-app-btn[style*="flex"] ~ .ec-voice-btn { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-            .install-app-btn[style*="flex"] ~ .ec-voice-caption { bottom: calc(152px + env(safe-area-inset-bottom, 0px)); }
-        }
         /* ===== Easy 12-hour pickers: From/To day + times, and Settings > Workday ===== */
         .ec-dt { display: flex; flex-direction: column; gap: 8px; flex: 1 1 320px; min-width: 0; }
         .ec-dt-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -5287,31 +5151,9 @@
         }
 
         /* Floating buttons sit over the map, just above the driver buttons */
-        /* Mic in the bottom right (easy to reach with the thumb), its middle on the same line as the map buttons
-           in the bottom left (40px tall, 10px above the driver buttons: middle at 30px; 48px mic -> bottom 6px) */
-        .ec-voice-btn,
-        .install-app-btn[style*="flex"] ~ .ec-voice-btn {
-            left: auto;
-            right: calc(10px + env(safe-area-inset-right, 0px));
-            bottom: calc(var(--ec-bottom-bar, 50px) + 6px);
-            width: 48px;
-            height: 48px;
-        }
-        .ec-voice-btn svg { width: 22px; height: 22px; }
-        .ec-voice-caption {
-            left: auto;
-            right: calc(10px + env(safe-area-inset-right, 0px));
-            bottom: calc(var(--ec-bottom-bar, 50px) + 66px);
-        }
-        /* the install button also sits on the right, just above the mic: the caption goes above it */
-        .install-app-btn[style*="flex"] ~ .ec-voice-caption {
-            left: auto;
-            right: calc(10px + env(safe-area-inset-right, 0px));
-            bottom: calc(var(--ec-bottom-bar, 50px) + 124px);
-        }
         .install-app-btn {
             right: calc(10px + env(safe-area-inset-right, 0px));
-            bottom: calc(var(--ec-bottom-bar, 50px) + 66px);
+            bottom: calc(var(--ec-bottom-bar, 50px) + 8px);
         }
         .ec-notice { bottom: calc(var(--ec-bottom-bar, 50px) + 24px); }
 
@@ -5367,7 +5209,7 @@
 
         /* Computer screens: the map now runs to the bottom of the window and the driver buttons float over
            its bottom left corner as one glass panel (still two per line, same size). The Fit button sits
-           just above the panel; the mic stays in the bottom right corner. */
+           just above the panel. */
         @media (min-width: 1200px) and (min-height: 560px) {
             #app .app-grid, body.light-mode #app .app-grid { position: relative; }
             #driverBadges {
@@ -5391,10 +5233,7 @@
                 border-color: rgba(0, 0, 0, 0.10);
                 box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
             }
-            .ec-voice-btn { bottom: 16px; right: 16px; }
-            .ec-voice-caption { bottom: 76px; right: 16px; }
-            .install-app-btn { bottom: 76px; right: 16px; }
-            .install-app-btn[style*="flex"] ~ .ec-voice-caption { bottom: 134px; right: 16px; }
+            .install-app-btn { bottom: 16px; right: 16px; }
             .ec-notice { bottom: 24px; }
         }
 
@@ -5755,10 +5594,8 @@
         }
         body.modal-open .ec-points-banner { display: none; }
 
-        /* Phone: the sheet covers the mic, and steps aside while the map is being tapped for a new point */
+        /* Phone: the sheet steps aside while the map is being tapped for a new point */
         @media (max-width: 760px) {
-            body.ec-points-open .ec-voice-btn,
-            body.ec-points-open .ec-voice-caption { display: none; }
             body.ec-points-adding .ec-points-panel { display: none; }
         }
         /* Wider screens: a card in the top right corner of the map, under the row of name chips */
@@ -5770,7 +5607,7 @@
                 bottom: auto;
                 top: var(--ec-points-top, 130px);
                 width: 330px;
-                max-height: calc(100vh - var(--ec-points-top, 130px) - var(--ec-bottom-bar, 50px) - 66px); /* stops above the mic */
+                max-height: calc(100vh - var(--ec-points-top, 130px) - var(--ec-bottom-bar, 50px) - 66px); /* stops above the bottom buttons */
                 padding: 14px 14px 10px;
                 border-bottom: 1px solid rgba(247, 201, 72, 0.45);
                 border-radius: 16px;
@@ -5779,15 +5616,13 @@
             body.light-mode .ec-points-panel { border-bottom-color: #d9a800; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.2); }
             .ec-points-panel .ecp-grab { display: none; }
         }
-        /* Computer layout (driver buttons float over the map): the mic is in the bottom corner */
+        /* Computer layout (driver buttons float over the map) */
         @media (min-width: 1200px) and (min-height: 560px) {
             .ec-points-panel { max-height: calc(100vh - var(--ec-points-top, 130px) - 84px); }
         }
-        /* A phone on its side: too short for the card and the mic, so the card runs to the bottom and the mic waits */
+        /* A phone on its side: too short for the card, so the card runs to the bottom */
         @media (min-width: 761px) and (max-height: 559px) {
             .ec-points-panel { max-height: calc(100vh - var(--ec-points-top, 130px) - 8px); }
-            body.ec-points-open .ec-voice-btn,
-            body.ec-points-open .ec-voice-caption { display: none; }
         }
         @media (prefers-reduced-motion: reduce) { .ec-points-panel { animation: none; } }
 
@@ -5850,8 +5685,6 @@
             .ec-points-panel.ecp-editor .ecp-ed-hint { display: none; }
             .ec-points-panel.ecp-editor .ecp-ed-size { margin-top: 10px; }
             .ec-points-panel.ecp-editor .ecp-ed-actions { margin-top: 10px; }
-            body.ec-point-editing .ec-voice-btn,
-            body.ec-point-editing .ec-voice-caption { display: none; }
         }
 
 
@@ -6481,10 +6314,6 @@
             body.light-mode #driverBadges .driver-badge.ec-st-idle .badge-row .last-update { color: #5b6270 !important; }
         }
 
-        /* Computer: no mic button (Justin, 2026-11: voice is only used on phones). Phones and small windows keep it. */
-        @media (min-width: 1200px) and (min-height: 560px) {
-            #ecVoiceBtn, .ec-voice-btn { display: none !important; }
-        }
 
         /* Driver window: each group of controls in its own box with its own colour (Justin, 2026-11; computer
            first, then phones too): Who's driving = purple, Time on route = gold, day/From/To/Driver + Show Track,
@@ -7735,13 +7564,8 @@
             #ecWake .ec-wk-box { transform: scale(0.88); }
         }
 
-        /* ===== INSIDE DISPATCH, PHONES: NO DRIVER BUTTONS AT THE BOTTOM (Justin, 2026-12-30) =====
-           In Dispatch's Map tab on a phone (anything that isn't the computer layout), only the name buttons at the top of
-           the map; the driver buttons under the map are hidden and the map gets that room. Route Watcher on its own and
-           Dispatch on a computer are unchanged. html.ec-dispatch-frame is set by ecInDispatchFrame(). */
-        @media (max-width: 1199px), (max-height: 559px) {
-            html.ec-dispatch-frame #driverBadges { display: none !important; }
-        }
+        /* (Inside Dispatch on phones the bottom driver buttons were hidden, 2026-12-30; since 2027-01-02 phones everywhere
+           get the square van cards instead: see PHONES AND TABLETS: SQUARE VAN CARDS.) */
 
         /* ===== SHOW TRACK: THE STOPS LIST UNDER THE DRIVER WINDOW MAP (Justin, 2026-12-30) =====
            Every stop on the track, in order: number, time it started, how long. Coloured by how long (yellow 5+ min,
@@ -8343,7 +8167,7 @@
            hold = Who's driving + ETA to. The Driver/Vehicle Log (Justin, Desirae, Celeste, Gil) is one navy-and-gold
            button beside the search bar; tapped, it slides up over the bottom of the map with the same two columns
            (drivers, vans) as the computer, and a name or van opens that day in the same sheet. */
-        html.ec-phone-map #driverBadges { display: none !important; }
+        /* (the big bottom buttons became square van cards on the map, 2027-01-02: see SQUARE VAN CARDS below) */
         html.ec-phone-map .map-wrapper > #mapDriverControl,
         html.ec-phone-map body:not(.light-mode) .map-wrapper > #mapDriverControl,
         html.ec-phone-map body.light-mode .map-wrapper > #mapDriverControl {
@@ -8406,8 +8230,6 @@
         html.ec-phone-map body.ec-log-peek #ecLog .ec-log-day:not([hidden]) { overflow: hidden; border: 0 !important; background: none !important; }
         html.ec-phone-map body.ec-log-peek #ecLog .ec-log-day .ec-log-dh { padding: 4px 6px 8px; background: none; border-bottom: 0; }
         html.ec-phone-map body.ec-log-peek #ecLog .ec-log-day .ec-log-dh::after { display: none; }
-        /* the mic steps aside while the sheet is up */
-        html.ec-phone-map body.ec-log-unfolded .ec-voice-btn, html.ec-phone-map body.ec-log-unfolded .ec-voice-caption { display: none !important; }
         @media (prefers-reduced-motion: reduce) { html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded) { animation: none; } }
         /* ===== PHONES: HEADER + LOG SHEET POLISH (Justin, 2027-01-01) =====
            Header: one button on the right, a real gear (Sign out is in Settings now); the pin in the crown pulses green.
@@ -8494,16 +8316,10 @@
         /* back from the map: the last thing used lights up for a moment */
         @keyframes ecLogHi { 0%, 55% { box-shadow: 0 0 0 2px var(--lg-gold), 0 0 18px rgba(247, 201, 72, 0.45); } 100% { box-shadow: 0 0 0 0 rgba(247, 201, 72, 0); } }
         #ecLog .ec-log-hi { animation: ecLogHi 1.4s ease-out; }
-        /* Phones (Justin, 2027-01-01): the mic in the bottom right corner, UNDER the van name buttons (they sit above it now).
-           Its caption and the Install button go just above the mic. */
-        html.ec-phone-map .ec-voice-btn, html.ec-phone-map .install-app-btn[style*="flex"] ~ .ec-voice-btn {
-            left: auto !important; right: calc(10px + env(safe-area-inset-right, 0px)) !important; bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
-        }
         html.ec-phone-map .map-wrapper > #mapDriverControl,
         html.ec-phone-map body:not(.light-mode) .map-wrapper > #mapDriverControl,
         html.ec-phone-map body.light-mode .map-wrapper > #mapDriverControl { bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; }
-        html.ec-phone-map .ec-voice-caption, html.ec-phone-map .install-app-btn { right: calc(10px + env(safe-area-inset-right, 0px)) !important; bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; left: auto !important; }
-        html.ec-phone-map .install-app-btn[style*="flex"] ~ .ec-voice-caption { bottom: calc(126px + env(safe-area-inset-bottom, 0px)) !important; }
+        html.ec-phone-map .install-app-btn { right: calc(10px + env(safe-area-inset-right, 0px)) !important; left: auto !important; }
         /* while the log sheet is up the name buttons step aside (they'd peek out over the top of its strip) */
         html.ec-phone-map body.ec-log-unfolded .map-wrapper > #mapDriverControl { visibility: hidden !important; }
         /* Other phone windows, quick and sharp (Justin, 2027-01-01): the driver window and Settings slide up a little and
@@ -8517,6 +8333,117 @@
         }
         @media (prefers-reduced-motion: reduce) { html.ec-phone-map .driver-modal .modal-card, html.ec-phone-map .settings-modal .settings-card { animation: none !important; } }
         @media (prefers-reduced-motion: reduce) { #ecLog .ec-log-hi { animation: none; outline: 2px solid var(--lg-gold); } html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded) { transition: none; } }
+        /* ===== PHONES AND TABLETS: SQUARE VAN CARDS ALONG THE BOTTOM (Justin, 2027-01-02, option A) =====
+           The computer's bottom scoreboard cards, smaller and square: 4 on a line on a phone (more on a tablet, never
+           bigger than ~120px), on a see-through strip along the bottom of the map. They replace the small name buttons.
+           Each card: the van's colour along the top, the name (nickname), GPS dot (green Online / yellow Standby / red
+           Offline), P when parked, the speed while moving or how long it has stood, then Moving / Online / Parked /
+           No driver with the battery % and bar. Tap = the map goes to the van; hold = Who's driving + ETA, and the ETA
+           shows as a gold band over the bottom of that card.
+           The script moves #driverBadges into the map on phones (ecPlaceHeaderDrivers) and back on computers. */
+        html.ec-phone-map #app .map-wrapper > #mapDriverControl { display: none !important; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges {
+            display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important;
+            position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important; z-index: 6 !important;
+            width: auto !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important;
+            margin: 0 !important; box-sizing: border-box !important; flex-wrap: nowrap !important;
+            padding: 10px calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px)) !important;
+            background: rgba(10, 14, 24, 0.86) !important; border: 0 !important; border-top: 1px solid rgba(247, 201, 72, 0.35) !important;
+            border-radius: 14px 14px 0 0 !important; box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.3) !important;
+            -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+        }
+        @media (min-width: 540px) { html.ec-phone-map #app #mainMapWrapper > #driverBadges { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) !important; } }
+        @media (min-width: 540px) and (max-height: 500px) { html.ec-phone-map #app #mainMapWrapper > #driverBadges { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) !important; } }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges { background: rgba(200, 208, 220, 0.9) !important; border-top-color: #b7c0ce !important; box-shadow: 0 -4px 16px rgba(20, 30, 60, 0.12) !important; }
+        /* out of the way while the log sheet is up (like the name buttons were) */
+        html.ec-phone-map body.ec-log-unfolded #app #mainMapWrapper > #driverBadges { visibility: hidden !important; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .driver-badge {
+            position: relative !important; aspect-ratio: 1 / 1 !important; width: auto !important; max-width: none !important; min-width: 0 !important;
+            height: auto !important; min-height: 0 !important; max-height: none !important; flex: none !important; margin: 0 !important;
+            display: flex !important; flex-direction: column !important; justify-content: flex-start !important; align-items: stretch !important;
+            padding: 9px 7px 7px !important; border-radius: 10px !important; overflow: hidden !important; gap: 0 !important; box-sizing: border-box !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important; background: rgba(20, 24, 36, 0.94) !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important; animation: none !important; cursor: pointer;
+            -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+            transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+        }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .driver-badge::before { content: '' !important; display: block !important; position: absolute !important; left: 0 !important; right: 0 !important; top: 0 !important; height: 4px !important; background: var(--drv, #f7c948) !important; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .driver-badge.ec-st-online {
+            background: color-mix(in srgb, var(--drv, #f7c948) 14%, rgb(20, 24, 36)) !important;
+            border: 1px solid color-mix(in srgb, var(--drv, #f7c948) 75%, transparent) !important;
+            box-shadow: 0 0 10px color-mix(in srgb, var(--drv, #f7c948) 45%, transparent), 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+        }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .driver-badge.ec-st-online.ec-tc-on { border-color: #d9a800 !important; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .driver-badge.ec-st-idle { background: rgba(17, 18, 27, 0.92) !important; }
+        /* hold: gold fill across the card, like the computer's cards */
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .driver-badge.ec-eta-holding::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(247, 201, 72, 0.22);
+            transform-origin: left center; transform: scaleX(0); animation: ecEtaHoldFill 0.38s linear 0.12s forwards; pointer-events: none; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .badge-row {
+            display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto auto !important; align-items: center !important;
+            column-gap: calc(4px * var(--ec-fs, 1)) !important; row-gap: 0 !important; white-space: nowrap !important; width: 100% !important;
+            padding: 0 !important; margin: 0 !important; flex: none !important;
+        }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .badge-row .name {
+            grid-column: 1; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 !important; max-width: none !important;
+            font-size: calc(13px * var(--ec-fs, 1)) !important; font-weight: 800 !important; line-height: 1.2 !important;
+            color: color-mix(in srgb, var(--drv, #f7c948) 40%, #ffffff) !important;
+        }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .alarm-badge { grid-row: 1; grid-column: 2; font-size: 11px; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-parked { grid-row: 1; grid-column: 3; margin: 0 !important; width: 15px !important; height: 15px !important; font-size: 10px !important; line-height: 15px !important;
+            display: inline-flex !important; align-items: center; justify-content: center; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-gps-dot { display: block !important; grid-row: 1; grid-column: 4; width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35); }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-gps-dot.ec-gps-online { background: #22c55e; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 5px rgba(34, 197, 94, 0.8); }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-gps-dot.ec-gps-standby { background: #f5b800; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-gps-dot.ec-gps-offline { background: #ef4444; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .badge-row .last-update {
+            grid-row: 2; grid-column: 1 / -1; justify-self: start; margin: 4px 0 0 !important; padding: 0 !important; background: none !important; border-radius: 0 !important;
+            font-size: calc(23px * var(--ec-vfs, 1)) !important; font-weight: 800 !important; line-height: 1.1 !important; letter-spacing: -0.02em; color: #ffffff !important; opacity: 1 !important;
+        }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .badge-row .last-update small { font-size: calc(10px * var(--ec-vfs, 1)) !important; font-weight: 700 !important; letter-spacing: 0; margin-left: 1px; color: #aab1bf !important; }
+        /* standing still: the time 30% smaller and grey, so the moving vans stand out (as on the computer) */
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .badge-row .last-update:not(.ec-speed):not(.ec-now) { font-size: calc(23px * 0.7 * var(--ec-vfs, 1)) !important; line-height: calc(23px * 1.1 * var(--ec-vfs, 1)) !important; color: #7d8596 !important; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .badge-row .last-update.ec-now { color: #e8ecf3 !important; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .badge-row .last-update.ec-fast { color: #ffffff !important; background: #e5484d !important; padding: 0 4px !important; border-radius: 5px !important; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .badge-row .last-update.ec-fast small { color: #ffffff !important; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-fire { font-size: 12px; margin-left: 1px; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-low-batt { display: none !important; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-sb-foot { display: block !important; margin-top: auto !important; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-sb-line { display: flex; justify-content: space-between; gap: 4px; font-size: 9.5px; font-weight: 700; color: #9aa1ae; white-space: nowrap; line-height: 1.2; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-sb-pct.ec-low { color: #ff5c61 !important; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-sb-bar { display: block !important; height: 3px; margin-top: 3px; border-radius: 2px; overflow: hidden; background: rgba(127, 127, 127, 0.25); }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-sb-bar[hidden] { visibility: hidden; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-sb-bar i { display: block; height: 100%; border-radius: 2px; background: #22a565; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-sb-bar i.ec-low { background: #e5484d; }
+        /* the ETA (2 min): a gold band over the bottom of the card, up to two lines, so nothing moves */
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-badge-eta { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; box-sizing: border-box; min-height: 30%; padding: 3px 4px;
+            display: flex; align-items: center; justify-content: center; text-align: center; background: #ffc928; color: #1a1300 !important;
+            font: 800 10px/12px 'Inter', system-ui, sans-serif !important; white-space: normal; overflow: hidden; pointer-events: none;
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-variant-numeric: tabular-nums; }
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .ec-badge-eta.is-pending { background: rgba(13, 20, 36, 0.95); color: #c4cfe2 !important; font-weight: 600 !important; }
+        /* picked up to move (hold, then drag) */
+        html.ec-phone-map #app #mainMapWrapper > #driverBadges .driver-badge.ec-drag-ready, html.ec-phone-map #app #mainMapWrapper > #driverBadges .driver-badge.ec-dragging { overflow: visible !important; z-index: 5; }
+        /* light mode: soft cool grey cards, no pure white */
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .driver-badge { background: #d6dde8 !important; border: 1px solid #c3cbd8 !important; box-shadow: 0 2px 8px rgba(20, 30, 60, 0.14) !important; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .driver-badge.ec-st-online {
+            background: color-mix(in srgb, var(--drv, #f7c948) 10%, #d6dde8) !important; border-color: color-mix(in srgb, var(--drv, #f7c948) 65%, #e5eaf1) !important;
+            box-shadow: 0 3px 12px color-mix(in srgb, var(--drv, #f7c948) 40%, transparent) !important;
+        }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .driver-badge.ec-st-online.ec-tc-on { border-color: #d9a800 !important; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .driver-badge.ec-st-idle { background: #cfd6e1 !important; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .badge-row .name { color: color-mix(in srgb, var(--drv, #f7c948) 70%, #000000) !important; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .badge-row .last-update, html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .badge-row .last-update.ec-now { color: #000000 !important; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .badge-row .last-update small { color: #4b5563 !important; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .badge-row .last-update:not(.ec-speed):not(.ec-now) { color: #7d8594 !important; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .badge-row .last-update.ec-fast, html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .badge-row .last-update.ec-fast small { color: #ffffff !important; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .ec-sb-line, html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .ec-sb-line * { color: #4b5563 !important; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .ec-sb-pct.ec-low { color: #d92d33 !important; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .ec-sb-bar { background: #bfc7d4; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .ec-gps-dot { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6); }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .ec-badge-eta { color: #1a1300 !important; }
+        html.ec-phone-map body.light-mode #app #mainMapWrapper > #driverBadges .ec-badge-eta.is-pending { background: #e5eaf1; color: #4b5563 !important; }
+        /* the Install App button (while it shows) just above the cards, on the right (no mic any more: voice removed 2027-01-02) */
+        html.ec-phone-map .install-app-btn { bottom: calc(var(--ec-bottom-bar, 0px) + 8px) !important; }
+        @media (prefers-reduced-motion: reduce) { html.ec-phone-map #app #mainMapWrapper > #driverBadges .driver-badge.ec-eta-holding::after { animation: none; transform: none; } }
     </style>
 </head>
 <body>
@@ -8684,16 +8611,6 @@
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
             Install App
         </button>
-
-        <!-- Voice questions: tap the mic and ask "Where is Sheldon?"; the spoken answer shows as a caption (script: VOICE QUESTIONS) -->
-        <button type="button" id="ecVoiceBtn" class="ec-voice-btn" onclick="ecVoiceToggle()" title="Ask where a driver is" aria-label="Ask a question by voice">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
-            <span class="ec-voice-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        </button>
-        <div id="ecVoiceCaption" class="ec-voice-caption" role="status" aria-live="polite" title="Tap to hide" hidden>
-            <div id="ecVoiceText"></div>
-            <div class="ec-voice-choices" id="ecVoiceChoices"></div>
-        </div>
 
         <!-- Saved points: opened by the pin button beside Fit on the main map (script: SAVED POINTS) -->
         <div id="ecPointsPanel" class="ec-points-panel" role="dialog" aria-label="Saved points" hidden>
@@ -11477,28 +11394,6 @@
             }
             Object.keys(ecClaimLeft).forEach(k => delete ecClaimLeft[k]);
             Object.assign(ecClaimLeft, seen);
-        }
-
-        // Undoes ecTcAssign for a person who had no vehicle before (the voice "Undo"): the shift goes back to how it
-        // was and the GPS is free again. The nickname here is put back by the caller.
-        async function ecTcUnassign(gpsId, p) {
-            const shift = p.shift, ek = p.ek;
-            const by = String((auth.currentUser && auth.currentUser.email) || '').toLowerCase();
-            const TS = firebase.database.ServerValue.TIMESTAMP;
-            const base = EC_TC + 'shifts/' + ek + '/' + shift.id;
-            const u = {};
-            u[base + '/vehicleId'] = null;
-            u[base + '/vehicleName'] = null;
-            u[base + '/nickname'] = null;
-            u[base + '/shop'] = shift.shop ? true : null;
-            u[base + '/vans/' + db.ref(base + '/vans').push().key] = shift.shop ? { at: TS, how: 'shop', by: by.slice(0, 60) } : { at: TS, how: 'admin', by: by.slice(0, 60) };
-            u[base + '/edited'] = { by: by, at: TS, note: 'Vehicle undone in RouteWatcher' };
-            await db.ref().update(u);
-            await db.ref(EC_TC + 'vehicle_claims/' + gpsId).transaction(cur => (cur === null || cur.shiftId === shift.id) ? null : undefined);
-            const before = Object.assign({}, shift, { vehicleId: gpsId });
-            db.ref(EC_TC + 'audit').push({ at: TS, by: by, ek: ek, shiftId: shift.id, action: 'edit',
-                before: ecTcStrip(before), after: ecTcStrip(shift), note: 'Vehicle undone in RouteWatcher' })
-                .catch(err => console.warn('Change log not saved:', err));
         }
 
         // A nickname typed by hand (Nickname button, or "21 nickname Matt"): when it's the name of exactly one person on
@@ -14916,8 +14811,7 @@
                 gestureHandling: 'greedy',
                 mapTypeControl: false,
                 keyboardShortcuts: false,
-                // No buttons on the map itself (Fit and Saved points are in the header; the mic has the bottom right, for
-                // the thumb). No zoom buttons or arrow pad (pinch / mouse wheel zoom), no Street View, no full screen.
+                // No buttons on the map itself (Fit and Saved points are in the header). No zoom buttons or arrow pad (pinch / mouse wheel zoom), no Street View, no full screen.
                 zoomControl: false,
                 cameraControl: false,
                 streetViewControl: false,
@@ -17019,9 +16913,18 @@
             } else if (container.parentNode !== wrapper) {
                 wrapper.appendChild(container);
             }
+            // Phones and tablets (2027-01-02): the bottom cards sit on the map as square cards (SQUARE VAN CARDS in the
+            // CSS); computers: back under the map where they were
+            const badges = document.getElementById('driverBadges');
+            if (badges) {
+                if (!badges._ecHome) badges._ecHome = { parent: badges.parentNode, next: badges.nextSibling };
+                if (!ecHeaderDriversMq.matches) { if (badges.parentNode !== wrapper) wrapper.appendChild(badges); }
+                else if (badges.parentNode !== badges._ecHome.parent) badges._ecHome.parent.insertBefore(badges, badges._ecHome.next && badges._ecHome.next.parentNode === badges._ecHome.parent ? badges._ecHome.next : null);
+            }
         }
         function ecOnComputerLayoutChange() {
             ecPlaceHeaderDrivers();
+            try { if (typeof dashboardLoaded !== 'undefined' && dashboardLoaded) renderDriverBadges(); } catch (e) {} // words differ (No driver / Not signed in)
             // cards (computer) <-> one-line buttons (phone): fit the driver button text again once the buttons have
             // finished changing size (they animate for 0.2 s; measuring during that made the text far too small)
             setTimeout(function() { ecFitBadgeText(document.getElementById('driverBadges')); }, 300);
@@ -17066,14 +16969,14 @@
             return !(window.matchMedia && window.matchMedia('(min-width: 1200px) and (min-height: 560px)').matches);
         }
         // what the CSS needs measured: where the map starts (the log button sits beside the search bar) and how tall the
-        // name buttons along the bottom are (--ec-bottom-bar: the mic and other floating things stay just above them)
+        // name buttons along the bottom are (--ec-bottom-bar: floating things stay just above them)
         function ecPhonePlace() {
             const on = ecPhoneMap();
             document.documentElement.classList.toggle('ec-phone-map', on);
             if (!on) return;
-            const wrap = document.getElementById('mainMapWrapper'), chips = document.getElementById('mapDriverControl');
+            const wrap = document.getElementById('mainMapWrapper'), chips = document.getElementById('driverBadges');
             if (wrap) document.documentElement.style.setProperty('--ec-map-top', Math.round(wrap.getBoundingClientRect().top) + 'px');
-            // from the map's bottom edge to the top of the name buttons (they sit a little up from the bottom)
+            // from the map's bottom edge to the top of the square van cards' strip (2027-01-02; was the name buttons)
             const h = chips && chips.offsetParent && wrap ? Math.ceil(wrap.getBoundingClientRect().bottom - chips.getBoundingClientRect().top) : 0;
             document.documentElement.style.setProperty('--ec-bottom-bar', Math.max(0, h) + 'px');
         }
@@ -17082,7 +16985,7 @@
             window.addEventListener('resize', run);
             const mq = window.matchMedia && window.matchMedia('(min-width: 1200px) and (min-height: 560px)');
             if (mq && mq.addEventListener) mq.addEventListener('change', run);
-            const chips = document.getElementById('mapDriverControl');
+            const chips = document.getElementById('driverBadges');
             if (chips && window.ResizeObserver) { try { new ResizeObserver(run).observe(chips); } catch (e) {} }
             const hdr = document.querySelector('#app > header');
             if (hdr && window.ResizeObserver) { try { new ResizeObserver(run).observe(hdr); } catch (e) {} }
@@ -17257,7 +17160,8 @@
                 const entry = all[id];
                 // computers: a small ETA just above the button, exactly as wide as it (Justin, 2026-12-30), as well as
                 // the big one under the van's icon on the map
-                const text = ecOneMapDesk() ? (pendingText || (ecEtaIsActive(entry) ? ecEtaShowText(entry) : '')) : '';
+                // phones' square cards (2027-01-02): a gold band over the bottom of the card
+                const text = (ecOneMapDesk() || ecPhoneMap()) ? (pendingText || (ecEtaIsActive(entry) ? ecEtaShowText(entry) : '')) : '';
                 let label = b.querySelector(':scope > .ec-badge-eta');
                 if (!text) { if (label) label.remove(); b.classList.remove('ec-has-eta'); return; }
                 if (!label) { label = document.createElement('span'); label.className = 'ec-badge-eta'; b.appendChild(label); }
@@ -17265,7 +17169,8 @@
                 label.title = text;
                 label.classList.toggle('is-pending', !!pendingText);
                 b.classList.add('ec-has-eta');
-                // smaller text rather than wider than the button (12px down to 8.5px, then ...)
+                // smaller text rather than wider than the button (12px down to 8.5px, then ...); phones: the band wraps
+                if (ecPhoneMap()) { label.style.fontSize = ''; return; }
                 let fs = 12;
                 label.style.fontSize = fs + 'px';
                 while (fs > 8.5 && label.scrollWidth > label.clientWidth + 1) { fs -= 0.5; label.style.fontSize = fs + 'px'; }
@@ -18132,7 +18037,7 @@
             if (ecEtaPending[id]) return;
             const menu = ecEtaBuildMenu(id);
             // computers, a bottom button: "Who's driving" on top of the ETA list (Justin, 2026-12-30); phones, a name button along the bottom (2027-01-01)
-            const who = hold.row.closest && ((hold.row.closest('#driverBadges') && ecOneMapDesk()) || (hold.row.closest('#mapDriverControl') && ecPhoneMap())) && ecEtaAddWho(menu, id);
+            const who = hold.row.closest && ((hold.row.closest('#driverBadges') && (ecOneMapDesk() || ecPhoneMap())) || (hold.row.closest('#mapDriverControl') && ecPhoneMap())) && ecEtaAddWho(menu, id);
             ecEtaOpenPopup(hold.row, menu);
             if (who) ecTcShow(id, 'menu').then(() => { if (ecEtaPopupEl === menu) ecEtaPlacePopup(hold.row, menu); });
         }
@@ -18164,7 +18069,7 @@
             container._ecEtaReady = true;
             ecEtaAttach(container, '.driver-entry', null);
             const badges = document.getElementById('driverBadges');
-            if (badges) ecEtaAttach(badges, '.driver-badge', ecOneMapDesk); // bottom buttons: computers only
+            if (badges) ecEtaAttach(badges, '.driver-badge', function() { return ecOneMapDesk() || ecPhoneMap(); }); // bottom cards: computers + phones (not Dispatch on a computer)
             document.addEventListener('pointerup', ecEtaPointerEnd, true);
             document.addEventListener('pointercancel', ecEtaPointerEnd, true);
             // Restore ETAs still inside their 2 minutes (e.g. after a page reload)
@@ -18408,7 +18313,7 @@
                 const battPct = battVal === null ? null : Math.max(0, Math.min(100, Math.round(battVal)));
                 const battLow = battPct !== null && battPct < EC_LOW_BATTERY_PCT ? ' ec-low' : '';
                 const stateText = use === 'online' ? (speed !== null ? 'Moving' : 'Online')
-                    : use === 'parked' ? 'Parked' : (ecInUse.readable ? 'Not signed in' : 'Not in use');
+                    : use === 'parked' ? 'Parked' : (ecInUse.readable ? (ecPhoneMap() ? 'No driver' : 'Not signed in') : 'Not in use'); // (phones' square cards: the short words fit)
                 const footHtml = `<div class="ec-sb-foot" aria-hidden="true"><div class="ec-sb-line"><span class="ec-sb-state">${stateText}</span>` +
                     (battPct !== null ? `<span class="ec-sb-pct${battLow}">${battPct}%</span>` : '') + `</div>` +
                     `<div class="ec-sb-bar"${battPct === null ? ' hidden' : ''}><i class="${battLow.trim()}" style="width:${battPct || 0}%"></i></div></div>`;
@@ -18436,8 +18341,8 @@
                     badge.style.borderLeftColor = row.color;
                     badge.style.setProperty('--drv', row.color);
                     badge.innerHTML = row.html;
-                    // computers: find the van on the one map; phones and Dispatch: the driver window as before
-                    const tap = function() { if (ecOneMapDesk()) showDriverLocation(id); else openDriverModal(id); };
+                    // computers (and phones' square cards, 2027-01-02): find the van on the map; Dispatch on a computer: the driver window as before
+                    const tap = function() { if (ecOneMapDesk() || ecPhoneMap()) showDriverLocation(id); else openDriverModal(id); };
                     badge.addEventListener('click', tap);
                     // also reachable and usable with the keyboard, like a real button
                     badge.setAttribute('role', 'button');
@@ -18520,7 +18425,7 @@
             });
         }
 
-        // The driver buttons' height, so the floating mic / Install App button can sit just above them
+        // The driver buttons' height, so the floating Install App button can sit just above them
         if (typeof ResizeObserver !== 'undefined') {
             const ecBadgeBarEl = document.getElementById('driverBadges');
             let ecBadgeBarW = 0;
@@ -18779,7 +18684,7 @@
 
             document.getElementById('historyStart').value = ecToLocalInput(ecTodayAt(workdayStart).getTime()); // Settings > Workday
             document.getElementById('historyEnd').value = ecToLocalInput(ecTodayAt(workdayEnd).getTime());
-            ecShift.ready = ecShiftInit(driverId); // then From/To from the driver's punch in, when the Time Clock has one (voice "show track" waits for it)
+            ecShift.ready = ecShiftInit(driverId); // then From/To from the driver's punch in, when the Time Clock has one 
 
             const statusHeader = document.getElementById('driverStatusHeader');
             const batteryHeader = document.getElementById('modalBatteryHeader');
@@ -21467,7 +21372,7 @@
             const box = document.getElementById('ecLog'), list = document.getElementById('ecLogList'), btn = document.getElementById('ecLogToggle');
             if (!box) return;
             ecLog.collapsed = !!fold;
-            document.body.classList.toggle('ec-log-unfolded', !fold); // phones: the log sheet is up (the mic steps aside)
+            document.body.classList.toggle('ec-log-unfolded', !fold); // phones: the log sheet is up (the van cards step aside)
             if (fold) document.body.classList.remove('ec-log-peek', 'ec-log-sized');
             if (btn) btn.setAttribute('aria-expanded', String(!fold));
             clearTimeout(ecLog.foldTimer);
@@ -21636,8 +21541,8 @@
         // ecAllStartPoints() joins them into the one list. The same name saved on more than one vehicle, inside the
         // bigger of the two circles, shows once; `copies` lists every stored copy so deleting or editing changes them all.
         // Each point has its own circle size (`radius` in metres, set by dragging the circle when it's made or edited;
-        // points saved before sizes existed have none and use START_POINT_RADIUS_M). Time on route, the ETA menu and
-        // the voice answers all use that circle.
+        // points saved before sizes existed have none and use START_POINT_RADIUS_M). Time on route and the ETA menu
+        // use that circle.
         const EC_POINT_COLOR = '#f7c948';
 
         function ecAllStartPoints() {
@@ -22745,7 +22650,6 @@
                 ecApplyDriverSnapshot();
                 ecDriversAt = Date.now();
                 if (ecWake.on) ecWakeProgress();
-                ecVoiceFromShortcut(); // opened from the app icon's "Ask" shortcut: listen once the drivers are here
                 // Driver/Vehicle Log: van names, colours and GPS units come from here; redraw when they arrive or a van changes
                 ecLogSigCheck();
             });
@@ -22849,7 +22753,7 @@
         // From/To: a day button with ‹ › arrows (tap the day for a calendar), two big time buttons, and quick choices.
         // A time button opens a picker: tap the hour, the minute and AM/PM; each tap applies right away.
         // The hidden inputs #historyStart / #historyEnd still hold "YYYY-MM-DDTHH:MM" (Brandon time) for the rest of the page.
-        // Anything that sets their value (punch in, voice, Workday) updates the buttons, and a change made here fires a
+        // Anything that sets their value (punch in, Workday) updates the buttons, and a change made here fires a
         // 'change' event on them like the old boxes did. To is on From's day, or the next day when its time is earlier.
         const ecTp = { onPick: null, h: 12, m: 0, ap: 'am', anchor: null };
         const EC_VALUE_PROP = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
@@ -23085,1351 +22989,6 @@
         }
         ecPickersInit();
 
-        // ===== VOICE QUESTIONS (mic button: bottom left, bottom right on phones) =====
-        // Tap the mic, ask "Where is Sheldon?" or "How far is 21 from the shop?", and the answer is read out loud with a caption.
-        // It can also act: "Show track for Sheldon" (driver window + Show Track from the punch in), "21 nickname Sheldon".
-        // A driver can be named by their nickname, the GPS / vehicle name from Settings ("21", "Van 14"), or the name of
-        // whoever has that vehicle in the Time Clock (timeclock/vehicle_claims). "He", "she" and "they" mean the last one asked about.
-        // Listening uses the browser's speech recognition (Chrome sends the audio to Google to turn it into text).
-        // Paid Google calls: "where is" looks up one street address (Geocoder, cached per driver until they move),
-        // and "how long" asks for one drive time (the same Routes call as the long-press ETA). Everything else is free.
-        const EC_VOICE_ADDRESS_LOOKUP = true;    // false = "where is" answers without a street address (no paid call)
-        const EC_VOICE_LANG = 'en-CA';
-        const EC_VOICE_ADDR_REUSE_M = 75;        // reuse a looked-up address until the driver moves this far
-        const EC_VOICE_ETA_REUSE_MS = 3 * 60 * 1000;
-        const EC_VOICE_CLAIMS_REUSE_MS = 60 * 1000;
-        const EC_VOICE_STOPPED_MIN = 5;          // say "stopped for N minutes" from this many minutes
-        const ecVoice = { rec: null, listening: false, speaking: null, lastId: null, addr: {}, eta: {}, claims: {}, claimsAt: 0, seq: 0, hideTimer: null };
-
-        const EC_VOICE_ONES = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
-        const EC_VOICE_TEENS = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
-        const EC_VOICE_TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
-        // Words in a question that are never part of a name
-        const EC_VOICE_STOP = new Set(('where wheres is s are the a an of from to me my i you how far away long until till get gets getting ' +
-            'back distance find locate location show open on map it at in what which who whos whose vehicle van truck car unit number ' +
-            'driving drive driver drivers shop office depot please hey tell can could will would does did do right now currently ' +
-            'route track last update updated status moving stopped battery he she they him her them his their closest nearest ' +
-            'online offline working and or with for there time take takes eta minutes km by road').split(' '));
-
-        function ecVoiceSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
-
-        // Lower case, no accents or punctuation, number words as digits ("twenty one" -> "21")
-        function ecVoiceNorm(text) {
-            const words = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                .replace(/['\u2019]s\b/g, '').replace(/#/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
-            const out = [];
-            for (let i = 0; i < words.length; i++) {
-                const w = words[i];
-                if (EC_VOICE_TENS[w] !== undefined) {
-                    const next = words[i + 1];
-                    if (next && EC_VOICE_ONES[next] && EC_VOICE_ONES[next] > 0) { out.push(String(EC_VOICE_TENS[w] + EC_VOICE_ONES[next])); i++; }
-                    else out.push(String(EC_VOICE_TENS[w]));
-                } else if (EC_VOICE_TEENS[w] !== undefined) out.push(String(EC_VOICE_TEENS[w]));
-                else if (EC_VOICE_ONES[w] !== undefined && w !== 'oh') out.push(String(EC_VOICE_ONES[w]));
-                else if (/^\d+s$/.test(w)) out.push(w.slice(0, -1)); // "30s" (as in "30's nickname") -> 30
-                else out.push(w);
-            }
-            return out;
-        }
-
-        function ecVoiceLev(a, b) {
-            if (a === b) return 0;
-            const m = a.length, n = b.length;
-            if (!m) return n;
-            if (!n) return m;
-            let prev = Array.from({ length: n + 1 }, (_, j) => j);
-            for (let i = 1; i <= m; i++) {
-                const cur = [i];
-                for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-                prev = cur;
-            }
-            return prev[n];
-        }
-        // 1 = same word. Numbers must match exactly ("21" is not "12"); short words need to be close.
-        function ecVoiceWordScore(heard, name) {
-            if (heard === name) return 1;
-            if (/\d/.test(heard) || /\d/.test(name)) return 0;
-            if (name.length < 3 || heard.length < 3) return 0;
-            if (heard.length >= 4 && (name.startsWith(heard) || heard.startsWith(name)) && Math.min(heard.length, name.length) / Math.max(heard.length, name.length) >= 0.6) return 0.85;
-            const s = 1 - ecVoiceLev(heard, name) / Math.max(heard.length, name.length);
-            return s >= 0.72 ? s * 0.95 : 0;
-        }
-        // How well a name (word list) appears anywhere in the question (word list)
-        function ecVoicePhraseMatch(words, nameWords) {
-            const best = { s: 0, at: -1 };
-            if (!nameWords.length || nameWords.length > words.length) return best;
-            for (let i = 0; i + nameWords.length <= words.length; i++) {
-                let sum = 0;
-                for (let j = 0; j < nameWords.length; j++) {
-                    const w = words[i + j];
-                    const s = (EC_VOICE_STOP.has(w) && w !== nameWords[j]) ? 0 : ecVoiceWordScore(w, nameWords[j]);
-                    if (!s) { sum = 0; break; }
-                    sum += s;
-                }
-                if (sum / nameWords.length > best.s) { best.s = sum / nameWords.length; best.at = i; }
-            }
-            return best;
-        }
-        function ecVoicePhraseScore(words, nameWords) { return ecVoicePhraseMatch(words, nameWords).s; }
-
-        function ecVoiceDriver(id) { return ecRawDrivers[id] || drivers[id] || null; }
-        function ecVoiceAllIds() {
-            const ids = new Set(Object.keys(ecRawDrivers || {}));
-            Object.keys(drivers || {}).forEach(id => ids.add(id));
-            return Array.from(ids).filter(id => ecVoiceDriver(id));
-        }
-        // Who has this vehicle in the Time Clock now (null if nobody, or this account can't read it)
-        function ecVoiceClaim(id) {
-            const c = ecVoice.claims && ecVoice.claims[id];
-            return (c && typeof c === 'object' && (c.name || c.nickname)) ? c : null;
-        }
-        async function ecVoiceLoadClaims() {
-            if (Date.now() - ecVoice.claimsAt < EC_VOICE_CLAIMS_REUSE_MS) return;
-            try {
-                const snap = await db.ref(EC_TC + 'vehicle_claims').once('value');
-                ecVoice.claims = snap.val() || {};
-            } catch (e) {
-                ecVoice.claims = {}; // not a Time Clock admin or Gil: names come from nicknames and vehicle names only
-            }
-            ecVoice.claimsAt = Date.now();
-        }
-        // Every name this vehicle answers to
-        function ecVoiceNamesFor(id) {
-            const drv = ecVoiceDriver(id);
-            const list = [];
-            const add = (text, kind) => { const w = ecVoiceNorm(text); if (w.length) list.push({ w: w, kind: kind }); };
-            const vehicle = String((drv && drv.name) || '').trim();
-            if (vehicle) {
-                add(vehicle, 'vehicle');
-                ecVoiceNorm(vehicle).filter(x => /\d/.test(x)).forEach(x => add(x, 'vehicle')); // "21" finds "Van 21"
-            }
-            const nick = getDriverNickname(id);
-            if (nick) add(nick, 'person');
-            const c = ecVoiceClaim(id);
-            if (c) {
-                if (c.name) { add(c.name, 'person'); add(String(c.name).trim().split(/\s+/)[0], 'person'); }
-                if (c.nickname) add(c.nickname, 'person');
-            }
-            return list;
-        }
-        // Drivers named in the question, best first: [{ id, score, at }] (at = where in the question the name starts)
-        function ecVoiceFindDrivers(words) {
-            const found = [];
-            ecVoiceAllIds().forEach(id => {
-                let best = 0, at = -1, weak = false;
-                ecVoiceNamesFor(id).forEach(n => {
-                    const m = ecVoicePhraseMatch(words, n.w);
-                    // a name made only of everyday words ("Will") counts for less than a real name in the same question
-                    const common = n.w.every(x => EC_VOICE_STOP.has(x));
-                    const s = m.s * (common ? 0.9 : 1) * (n.w.length > 1 ? 1.02 : 1);
-                    if (s > best) { best = s; at = m.at; weak = common; }
-                });
-                if (best >= 0.68) found.push({ id: id, score: Math.min(1, best), at: at, weak: weak });
-            });
-            found.sort((a, b) => b.score - a.score);
-            return found;
-        }
-        // Saved points of any driver, named in the question
-        function ecVoiceFindPoint(words) {
-            let best = null;
-            ecVoiceAllIds().forEach(id => {
-                const sps = ecVoiceDriver(id).startPoints;
-                if (!sps || typeof sps !== 'object') return;
-                Object.values(sps).forEach(sp => {
-                    if (!sp || !isFinite(Number(sp.lat)) || !isFinite(Number(sp.lng)) || !sp.name) return;
-                    const s = ecVoicePhraseScore(words, ecVoiceNorm(sp.name).filter(x => !EC_VOICE_STOP.has(x)));
-                    if (s >= 0.8 && (!best || s > best.score)) best = { score: s, name: String(sp.name), lat: Number(sp.lat), lng: Number(sp.lng), radius: ecPointRadius(sp) };
-                });
-            });
-            return best;
-        }
-
-        // "Sheldon in 21", or just "21" when nobody is named for it
-        function ecVoiceLabel(id) {
-            const drv = ecVoiceDriver(id);
-            const vehicle = String((drv && drv.name) || '').trim();
-            const c = ecVoiceClaim(id);
-            const person = getDriverNickname(id) || (c ? (c.nickname || String(c.name || '').split(/\s+/)[0]) : '');
-            if (person && vehicle && ecVoiceNorm(person).join(' ') !== ecVoiceNorm(vehicle).join(' ')) return person + ' in ' + vehicle;
-            return person || vehicle || 'That vehicle';
-        }
-        function ecVoiceLoc(id) {
-            const drv = ecVoiceDriver(id);
-            const loc = drv && drv.lastLocation;
-            const lat = loc ? Number(loc.lat) : NaN, lng = loc ? Number(loc.lng) : NaN;
-            return (isFinite(lat) && isFinite(lng) && !(lat === 0 && lng === 0)) ? { lat: lat, lng: lng, at: Number(loc.updatedAt) || 0 } : null;
-        }
-        function ecVoiceStatus(id) {
-            const drv = ecVoiceDriver(id);
-            const devId = drv && drv.deviceId ? parseInt(String(drv.deviceId).trim(), 10) : null;
-            return getGPSStatus(drv && drv.lastLocation ? drv.lastLocation.updatedAt : null, devId).status;
-        }
-        function ecVoiceShop() {
-            const s = ecRoute && ecRoute.shop;
-            return (s && isFinite(s.lat) && isFinite(s.lng)) ? { lat: s.lat, lng: s.lng } : { lat: EC_DEPOT.lat, lng: EC_DEPOT.lng };
-        }
-        // Loads the Route Planner shop once (Show route does the same); the built-in shop until then
-        async function ecVoiceLoadShop() {
-            if (ecRoute.shop) return;
-            try {
-                const sh = (await db.ref('developer/route_planner/settings/shop').once('value')).val();
-                if (!ecRoute.shop && sh && isFinite(Number(sh.lat)) && isFinite(Number(sh.lng))) {
-                    ecRoute.shop = { lat: Number(sh.lat), lng: Number(sh.lng), address: String(sh.address || '') };
-                }
-            } catch (e) { /* keep the built-in shop */ }
-        }
-        function ecVoiceDist(m) {
-            if (m < 1000) return (Math.round(m / 10) * 10) + ' m';
-            const km = m / 1000;
-            return (km < 10 ? Math.round(km * 10) / 10 : Math.round(km)) + ' km';
-        }
-        function ecVoiceDir(from, to) {
-            const y = Math.sin((to.lng - from.lng) * Math.PI / 180) * Math.cos(to.lat * Math.PI / 180);
-            const x = Math.cos(from.lat * Math.PI / 180) * Math.sin(to.lat * Math.PI / 180) -
-                Math.sin(from.lat * Math.PI / 180) * Math.cos(to.lat * Math.PI / 180) * Math.cos((to.lng - from.lng) * Math.PI / 180);
-            const deg = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-            return ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][Math.round(deg / 45) % 8];
-        }
-        function ecVoiceAgo(ms) {
-            if (!ms) return 'no GPS update yet';
-            const min = Math.max(0, Math.round((ecServerNow() - ms) / 60000));
-            if (min < 1) return 'updated just now';
-            if (min < 60) return 'updated ' + min + (min === 1 ? ' minute' : ' minutes') + ' ago';
-            const h = Math.floor(min / 60), m = min % 60;
-            return 'updated ' + h + (h === 1 ? ' hour' : ' hours') + (m ? ' ' + m + ' min' : '') + ' ago';
-        }
-        function ecVoiceStatusText(id, loc) {
-            const st = ecVoiceStatus(id);
-            const word = st === 'online' ? 'Online' : st === 'standby' ? 'On standby' : 'GPS offline';
-            return word + ', ' + ecVoiceAgo(loc && loc.at);
-        }
-        function ecVoiceStoppedText(id) {
-            const s = driverStopState[id];
-            if (!s || !s.startTime) return '';
-            const min = Math.round((ecServerNow() - s.startTime) / 60000);
-            return min >= EC_VOICE_STOPPED_MIN ? 'Stopped for about ' + min + ' minutes.' : '';
-        }
-        // From the positions seen since this page opened: "Moving.", "Stopped for about N minutes." or nothing
-        function ecVoiceMovingText(id) {
-            const s = driverStopState[id];
-            if (s && s.startTime) {
-                const min = Math.round((ecServerNow() - s.startTime) / 60000);
-                if (min >= 1) return 'Stopped for about ' + min + (min === 1 ? ' minute.' : ' minutes.');
-            }
-            const recent = (driverTracks[id] || []).filter(p => ecServerNow() - p.timestamp < 3 * 60000);
-            if (recent.length >= 2 && haversineDistance(recent[0].lat, recent[0].lng, recent[recent.length - 1].lat, recent[recent.length - 1].lng) > 50) return 'Moving.';
-            return '';
-        }
-        // Shop, a saved point, or nothing
-        function ecVoiceKnownPlace(loc) {
-            const shop = ecVoiceShop();
-            if (haversineDistance(loc.lat, loc.lng, shop.lat, shop.lng) <= START_POINT_RADIUS_M) return 'at the shop';
-            let best = null;
-            ecVoiceAllIds().forEach(id => {
-                const sps = ecVoiceDriver(id).startPoints;
-                if (!sps || typeof sps !== 'object') return;
-                Object.values(sps).forEach(sp => {
-                    if (!sp || !sp.name || !isFinite(Number(sp.lat)) || !isFinite(Number(sp.lng))) return;
-                    // inside its circle; the smallest circle wins (a shop inside a town-sized point), then the closest
-                    const d = haversineDistance(loc.lat, loc.lng, Number(sp.lat), Number(sp.lng));
-                    const r = ecPointRadius(sp);
-                    if (d <= r && (!best || r < best.r || (r === best.r && d < best.d))) best = { d: d, r: r, name: String(sp.name) };
-                });
-            });
-            return best ? 'at ' + best.name : '';
-        }
-        function ecVoiceShortAddress(addr) {
-            const parts = String(addr || '').split(',').map(s => s.trim()).filter(Boolean);
-            if (parts.length && /^canada$/i.test(parts[parts.length - 1])) parts.pop();
-            if (parts.length > 1 && /^[A-Z]{2}(\s+[A-Z]\d[A-Z]\s*\d[A-Z]\d)?$/.test(parts[parts.length - 1])) parts.pop(); // "MB R7A 1A1"
-            return parts.slice(0, 2).join(', ');
-        }
-        // One Google address lookup, reused until the driver moves EC_VOICE_ADDR_REUSE_M
-        async function ecVoiceAddress(id, loc) {
-            if (!EC_VOICE_ADDRESS_LOOKUP || !window.google || !google.maps) return '';
-            const c = ecVoice.addr[id];
-            if (c && haversineDistance(c.lat, c.lng, loc.lat, loc.lng) <= EC_VOICE_ADDR_REUSE_M) return c.text;
-            try {
-                let Geo = google.maps.Geocoder;
-                if (typeof google.maps.importLibrary === 'function') {
-                    const lib = await google.maps.importLibrary('geocoding').catch(() => null);
-                    if (lib && lib.Geocoder) Geo = lib.Geocoder;
-                }
-                if (typeof Geo !== 'function') return '';
-                const res = await Promise.race([
-                    new Geo().geocode({ location: { lat: loc.lat, lng: loc.lng } }),
-                    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 7000))
-                ]);
-                const results = (res && res.results) || [];
-                const pick = results.find(r => (r.types || []).some(t => t === 'street_address' || t === 'premise')) ||
-                    results.find(r => (r.types || []).includes('route')) || results[0];
-                ecTrackApi('geocoding__voice', true);
-                const text = pick ? ecVoiceShortAddress(pick.formatted_address) : '';
-                ecVoice.addr[id] = { lat: loc.lat, lng: loc.lng, text: text };
-                return text;
-            } catch (e) {
-                if (!(e && e.message === 'timeout')) ecTrackApi('geocoding__voice', false);
-                console.warn('Voice: address lookup failed:', e);
-                return '';
-            }
-        }
-        async function ecVoiceDrive(id, loc, dest, key) {
-            const k = id + '|' + key;
-            const c = ecVoice.eta[k];
-            if (c && Date.now() - c.at < EC_VOICE_ETA_REUSE_MS && haversineDistance(c.lat, c.lng, loc.lat, loc.lng) < 100) return c.res;
-            const res = await ecEtaComputeRoute({ lat: loc.lat, lng: loc.lng }, dest);
-            ecVoice.eta[k] = { at: Date.now(), lat: loc.lat, lng: loc.lng, res: res };
-            return res;
-        }
-
-        // ----- Understanding the question -----
-        function ecVoiceIntent(text, words) {
-            const t = ' ' + words.join(' ') + ' ';
-            const has = re => re.test(t);
-            if (has(/ (help|what can i (say|ask)|commands?|what do i say) /)) return 'help';
-            if (ecVoiceIsAlert(words)) return 'alert';
-            if (has(/ (dark mode|night mode) /)) return 'dark';
-            if (has(/ (light mode|day mode) /)) return 'light';
-            if (has(/ (hide|close) (the )?map /)) return 'hideMap';
-            if (has(/ (show|open) (the )?map /) && !has(/ on (the )?map /)) return 'showMap';
-            if (has(/ (track|tracks|trail|history) /) && !has(/ route /)) return 'track';
-            if (has(/ (closest|nearest) /)) return 'closest';
-            if (has(/ (how long|eta|when will|when does|how much time|how many minutes|drive time|driving time) /)) return 'eta';
-            if (has(/ (how far|distance|how close|far away) /)) return 'far';
-            const who = '(?:who|whos|who s|who is|who are|how many|which vans|which vehicles|which trucks|which drivers|any ?one|anybody|is anyone|is anybody)';
-            if (has(new RegExp(' ' + who + ' (?:are |is )?(?:at|in) (?:the )?(?:shop|office|depot) '))) return 'atShop';
-            if (has(new RegExp(' ' + who + ' (?:are |is )?(?:offline|off line) '))) return 'whoOffline';
-            if (has(new RegExp(' ' + who + ' (?:are |is )?(?:online|working|out|on the road|driving today|driving right now|driving now) '))) return 'whoOnline';
-            if (has(/ (who|whos|who s|who is) (driving|in|has|got) /) || has(/ (what|which) (van|vehicle|truck|car|unit) /)) return 'vehicle';
-            if (has(/ (battery) /)) return 'battery';
-            if (has(/ (last update|last updated|when did|status|is \w+ (online|offline|moving|stopped)|moving|stopped) /)) return 'status';
-            if (has(/ route /) && has(/ (show|open|see) /)) return 'route';
-            if (has(/ open /)) return 'open';
-            if (has(/ (show|zoom|go to|take me to) /)) return 'show';
-            if (has(/ (where|wheres|find|locate|location|whereabouts) /)) return 'where';
-            return '';
-        }
-
-        // Answers one question: { text, choices?: [{ label, q }], action?: fn }
-        async function ecVoiceAnswer(raw) {
-            // "Alert me when Sheldon is 10 minutes from Brandon" (Android app): before dates and times are taken out
-            const alertAns = await ecVoiceAlertCommand(raw);
-            if (alertAns) return alertAns;
-            // A day ("on November 1st, 2026") and times ("from 5 p.m. to 10 p.m.") are taken out first,
-            // so their numbers aren't read as vehicle names
-            const date = ecVoiceDate(raw);
-            if (date) raw = date.rest;
-            const range = ecVoiceTimeRange(raw, date ? date.day : Date.now());
-            if (range) raw = range.rest;
-            const words = ecVoiceNorm(raw);
-            if (!words.length) return { text: 'I didn\'t catch that. Tap the mic and try again.' };
-            await Promise.all([ecVoiceLoadClaims(), ecVoiceLoadShop()]);
-            const intent = ecVoiceIntent(raw, words);
-            const found = ecVoiceFindDrivers(words);
-            const pronoun = words.some(w => ['he', 'she', 'they', 'him', 'her', 'them', 'his', 'their'].includes(w));
-            const mentionsMe = words.includes('me') || words.includes('my') || /\bi am\b|\bim\b/.test(words.join(' '));
-            const mentionsShop = words.some(w => ['shop', 'office', 'depot', 'base'].includes(w));
-
-            if (intent === 'help') return { text: ecVoiceHelpText() };
-            const nickCmd = ecVoiceNicknameCommand(words);
-            if (nickCmd) return nickCmd;
-            if (intent === 'dark' || intent === 'light') {
-                const isLight = document.body.classList.contains('light-mode');
-                if ((intent === 'light') !== isLight) toggleTheme();
-                return { text: intent === 'light' ? 'Light mode.' : 'Dark mode.' };
-            }
-            if (intent === 'showMap' || intent === 'hideMap') {
-                return { text: 'The map always stays on the screen.' };
-            }
-            if (intent === 'whoOnline' || intent === 'whoOffline' || intent === 'atShop') return ecVoiceWho(intent);
-            if (intent === 'vehicle' && !found.length && !pronoun) return ecVoiceWho('whoOnline'); // "Who's driving?"
-            if (intent === 'closest' && !found.length) return ecVoiceClosest(mentionsMe ? 'me' : 'shop', words);
-            if (intent === 'closest') return ecVoiceClosest('driver', words, found[0].id);
-
-            // Everything else is about one driver
-            let id = null;
-            if (found.length) {
-                const top = found[0];
-                const close = found.filter(f => f.id !== top.id && f.at === top.at && top.score - f.score < 0.05 && f.score < 1);
-                if (top.score < 1 && close.length) {
-                    const ids = [top.id].concat(close.map(f => f.id)).slice(0, 4);
-                    return { text: 'Did you mean ' + ids.map(ecVoiceLabel).join(' or ') + '?',
-                        choices: ids.map(x => ({ label: ecVoiceLabel(x), q: raw, id: x })) };
-                }
-                id = top.id;
-            } else if (pronoun && ecVoice.lastId && ecVoiceDriver(ecVoice.lastId)) {
-                id = ecVoice.lastId;
-            }
-            if (!id) {
-                const names = ecVoiceAllIds().map(ecVoiceLabel).sort().slice(0, 12);
-                if (!intent) return { text: 'I heard "' + raw + '" but didn\'t understand it. Tap "What can I say?" for ideas.' };
-                return { text: 'I couldn\'t find a driver or vehicle in "' + raw + '".' + (names.length ? ' I know: ' + names.join(', ') + '.' : '') };
-            }
-            return ecVoiceAboutDriver(id, intent || (range || date ? 'track' : 'where'), words, found, { me: mentionsMe, shop: mentionsShop, range: range, date: date });
-        }
-
-        async function ecVoiceAboutDriver(id, intent, words, found, mention) {
-            ecVoice.lastId = id;
-            const label = ecVoiceLabel(id);
-            const loc = ecVoiceLoc(id);
-            const drv = ecVoiceDriver(id);
-            const showIt = () => { if (loc && map) showDriverLocation(id); };
-
-            if (intent === 'vehicle') {
-                const c = ecVoiceClaim(id);
-                const vehicle = String((drv && drv.name) || '').trim() || 'this GPS';
-                if (c && c.name) return { text: c.name + ' has ' + vehicle + ' in the Time Clock.' };
-                const nick = getDriverNickname(id);
-                return { text: nick ? nick + ' is set as the nickname for ' + vehicle + '. Nobody has it in the Time Clock that I can see.'
-                    : 'Nobody has ' + vehicle + ' in the Time Clock that I can see.' };
-            }
-            if (intent === 'open') { openDriverModal(id); return { text: 'Opening ' + label + '.' }; }
-            if (intent === 'track') return ecVoiceShowTrack(id, words, mention && mention.range, mention && mention.date);
-            if (intent === 'route') {
-                openDriverModal(id);
-                setTimeout(() => { if (activeModalDriverId === id) ecRouteLoad(id, true); }, 300);
-                return { text: 'Showing ' + label + '\'s planned route.' };
-            }
-            if (intent === 'battery') {
-                if (ecIsFleetHunt(drv)) return { text: label + ' has a FleetHunt unit, which doesn\'t report a battery level.' };
-                const b = ecBatteryValue(drv);
-                return { text: b === null ? 'No battery level for ' + label + '.' : label + '\'s GPS battery is at ' + b + ' percent.' };
-            }
-            if (!loc) return { text: 'There is no GPS location for ' + label + ' yet.' };
-            if (intent === 'status') {
-                const moving = ecVoiceMovingText(id);
-                return { text: label + ': ' + ecVoiceStatusText(id, loc) + '.' + (moving ? ' ' + moving : '') };
-            }
-            if (intent === 'show') { showIt(); return { text: 'Showing ' + label + ' on the map.' }; }
-
-            // Distance or drive time: to another driver, a saved point, me, or the shop (the default)
-            if (intent === 'far' || intent === 'eta') {
-                let dest = null, destName = 'the shop', key = 'shop';
-                const other = found.find(f => f.id !== id && !f.weak); // "when WILL Sheldon get there" is not about Will
-                const point = ecVoiceFindPoint(words);
-                if (other) {
-                    const ol = ecVoiceLoc(other.id);
-                    if (!ol) return { text: 'There is no GPS location for ' + ecVoiceLabel(other.id) + ' yet.' };
-                    dest = ol; destName = ecVoiceLabel(other.id); key = 'drv:' + other.id;
-                } else if (point && !mention.shop) {
-                    dest = point; destName = point.name; key = 'pt:' + point.name;
-                } else if (mention.me && !mention.shop) {
-                    try { dest = await ecEtaGetMyLocation(); } catch (err) { return { text: ecEtaErrorMessage(err) }; }
-                    destName = 'you'; key = 'me';
-                } else {
-                    dest = ecVoiceShop();
-                }
-                const straight = haversineDistance(loc.lat, loc.lng, dest.lat, dest.lng);
-                const age = ecVoiceStatus(id) === 'online' ? '' : ' (' + ecVoiceAgo(loc.at) + ')';
-                if (straight <= ecPointRadius(dest.radius)) return { text: label + ' is at ' + (destName === 'you' ? 'your location' : destName) + age + '.' };
-                if (intent === 'far') {
-                    return { text: label + ' is ' + ecVoiceDist(straight) + ' ' + ecVoiceDir(dest, loc) + ' of ' + destName + ' in a straight line' + age + '.',
-                        choices: [{ label: 'Drive time', q: 'how long until ' + ecVoiceNorm(label).join(' ') + ' gets to ' + (key === 'me' ? 'me' : destName), id: id, intent: 'eta' }] };
-                }
-                try {
-                    const res = await ecVoiceDrive(id, loc, { lat: dest.lat, lng: dest.lng }, key);
-                    const to = destName === 'you' ? 'you' : destName;
-                    return { text: label + ' is about ' + ecEtaFormatDuration(res.ms).replace(' H ', ' h ').replace(' Min', ' min') + ' from ' + to +
-                        ' by road, ' + ecVoiceDist(res.m) + age + '.' };
-                } catch (err) {
-                    return { text: ecEtaErrorMessage(err) + ' In a straight line, ' + label + ' is ' + ecVoiceDist(straight) + ' away.' };
-                }
-            }
-
-            // Where is ...
-            showIt();
-            const shop = ecVoiceShop();
-            const fromShop = haversineDistance(loc.lat, loc.lng, shop.lat, shop.lng);
-            let place = ecVoiceKnownPlace(loc);
-            if (!place) {
-                const addr = await ecVoiceAddress(id, loc);
-                if (addr) place = 'near ' + addr;
-            }
-            const verb = ecVoiceStatus(id) === 'offline' ? ' was last seen ' : ' is ';
-            let text = label + verb + (place || ecVoiceDist(fromShop) + ' ' + ecVoiceDir(shop, loc) + ' of the shop') + '.';
-            if (place && place !== 'at the shop') text += ' That\'s ' + ecVoiceDist(fromShop) + ' ' + ecVoiceDir(shop, loc) + ' of the shop.';
-            const stopped = ecVoiceStoppedText(id);
-            if (stopped) text += ' ' + stopped;
-            text += ' ' + ecVoiceStatusText(id, loc) + '.';
-            return { text: text };
-        }
-
-        function ecVoiceWho(intent) {
-            const shop = ecVoiceShop();
-            const ids = ecVoiceAllIds();
-            let list, none, lead;
-            if (intent === 'atShop') {
-                list = ids.filter(id => { const l = ecVoiceLoc(id); return l && ecVoiceStatus(id) !== 'offline' && haversineDistance(l.lat, l.lng, shop.lat, shop.lng) <= START_POINT_RADIUS_M; });
-                lead = 'At the shop: '; none = 'No vehicles are at the shop right now.';
-            } else if (intent === 'whoOffline') {
-                list = ids.filter(id => ecVoiceStatus(id) === 'offline');
-                lead = 'Offline: '; none = 'Every GPS is online or on standby.';
-            } else {
-                list = ids.filter(id => ecVoiceStatus(id) === 'online');
-                const standby = ids.filter(id => ecVoiceStatus(id) === 'standby');
-                const names = list.map(ecVoiceLabel).sort();
-                let text = list.length ? list.length + ' online: ' + names.join(', ') + '.' : 'Nobody is online right now.';
-                if (standby.length) text += ' On standby: ' + standby.map(ecVoiceLabel).sort().join(', ') + '.';
-                return { text: text };
-            }
-            return { text: list.length ? lead + list.map(ecVoiceLabel).sort().join(', ') + '.' : none };
-        }
-
-        async function ecVoiceClosest(kind, words, driverId) {
-            let dest, destName;
-            if (kind === 'me') {
-                try { dest = await ecEtaGetMyLocation(); } catch (err) { return { text: ecEtaErrorMessage(err) }; }
-                destName = 'you';
-            } else if (kind === 'driver') {
-                dest = ecVoiceLoc(driverId);
-                if (!dest) return { text: 'There is no GPS location for ' + ecVoiceLabel(driverId) + ' yet.' };
-                destName = ecVoiceLabel(driverId);
-            } else {
-                const point = ecVoiceFindPoint(words);
-                if (point && !words.includes('shop')) { dest = point; destName = point.name; }
-                else { dest = ecVoiceShop(); destName = 'the shop'; }
-            }
-            const ranked = ecVoiceAllIds().filter(id => id !== driverId && ecVoiceStatus(id) !== 'offline').map(id => {
-                const l = ecVoiceLoc(id);
-                return l ? { id: id, d: haversineDistance(l.lat, l.lng, dest.lat, dest.lng) } : null;
-            }).filter(Boolean).sort((a, b) => a.d - b.d);
-            if (!ranked.length) return { text: 'No online vehicles to compare.' };
-            ecVoice.lastId = ranked[0].id;
-            const at = destName === 'you' ? 'at your location' : 'at ' + destName;
-            const howFar = r => r.d <= ecPointRadius(dest.radius) ? at : ecVoiceDist(r.d) + ' away';
-            let text = 'Closest to ' + destName + ' is ' + ecVoiceLabel(ranked[0].id) + ', ' + howFar(ranked[0]) + '.';
-            if (ranked[1]) text += ' Next: ' + ranked.slice(1, 3).map(r => ecVoiceLabel(r.id) + ', ' + howFar(r)).join('; ') + '. Distances are in a straight line.';
-            return { text: text, choices: [{ label: 'Where is ' + ecVoiceLabel(ranked[0].id) + '?', q: 'where is', id: ranked[0].id, intent: 'where' }] };
-        }
-
-        // ----- "21 nickname Sheldon": set (or remove) a vehicle's nickname, the same as the Nickname button -----
-        // Also: "nickname 21 Sheldon", "call 21 Sheldon", "rename 21 to Sheldon", "set 21's nickname to Sheldon",
-        // "remove the nickname from 21". Returns null when the question isn't about nicknames.
-        function ecVoiceNicknameCommand(words) {
-            const t = ' ' + words.join(' ') + ' ';
-            const w = words.slice();
-            for (let i = 0; i + 1 < w.length; i++) if (w[i] === 'nick' && w[i + 1] === 'name') w.splice(i, 2, 'nickname');
-            const k = w.indexOf('nickname');
-            const verbFirst = ['call', 'rename'].includes(w[0]);
-            if (k < 0 && !verbFirst) return null;
-            const remove = /\b(remove|clear|delete|erase|take off|no) /.test(t) && k >= 0;
-            const filler = new Set(['set', 'change', 'make', 'the', 'please', 'give', 'its', 'for', 'from', 'on', 'of', 'a']);
-            const trim = list => { const out = list.filter(x => !filler.has(x)); while (out.length && ['to', 'as', 'is', 'be', 'it', 'name'].includes(out[0])) out.shift(); return out; };
-            let vehWords, newWords;
-            if (remove) {
-                vehWords = trim(w.filter((x, i) => i !== k && !['remove', 'clear', 'delete', 'erase', 'take', 'off', 'no'].includes(x)));
-                newWords = [];
-            } else if (k > 0) {                          // "21 nickname Sheldon", "set 21's nickname to Sheldon"
-                vehWords = trim(w.slice(0, k));
-                newWords = trim(w.slice(k + 1));
-            } else {                                      // "nickname 21 Sheldon", "call 21 Sheldon", "rename 21 to Sheldon"
-                const rest = trim(w.slice(1));
-                const cut = rest.findIndex(x => ['to', 'as', 'is'].includes(x));
-                if (cut > 0) { vehWords = rest.slice(0, cut); newWords = trim(rest.slice(cut + 1)); }
-                else {
-                    // the longest start that names a vehicle; the rest is the nickname
-                    vehWords = []; newWords = rest;
-                    for (let n = 1; n <= Math.min(3, rest.length - 1); n++) { // shortest first: "call truck 30 Big Dave" -> Big Dave
-                        const f = ecVoiceFindDrivers(rest.slice(0, n));
-                        if (f.length && f[0].score >= 0.9) { vehWords = rest.slice(0, n); newWords = rest.slice(n); break; }
-                    }
-                }
-            }
-            if (!vehWords.length) return { text: 'Which vehicle? Say it like "21 nickname Sheldon".' };
-            const found = ecVoiceFindDrivers(vehWords);
-            if (!found.length || found[0].score < 0.85) return { text: 'I couldn\'t find a vehicle called "' + vehWords.join(' ') + '".' };
-            if (found[1] && found[1].score >= found[0].score - 0.02) {
-                return { text: 'More than one vehicle matches "' + vehWords.join(' ') + '". Say the full vehicle name.' };
-            }
-            const id = found[0].id;
-            const vehicle = String((ecVoiceDriver(id) && ecVoiceDriver(id).name) || '').trim() || 'That vehicle';
-            const before = getDriverNickname(id);
-            if (remove) {
-                if (!before) return { text: vehicle + ' has no nickname.' };
-                ecVoiceSetNickname(id, '');
-                return { text: 'Removed the nickname ' + before + ' from ' + vehicle + '.', choices: [{ label: 'Undo', run: () => ecVoiceSetNickname(id, before) }] };
-            }
-            const nick = newWords.map(x => /\d/.test(x) ? x : x.charAt(0).toUpperCase() + x.slice(1)).join(' ').slice(0, EC_TC_NICK_MAX);
-            if (!nick) return { text: 'What nickname? Say it like "' + vehicle + ' nickname Sheldon".' };
-            if (nick === before) return { text: vehicle + '\'s nickname is already ' + nick + '.' };
-            ecVoiceSetNickname(id, nick);
-            ecVoice.lastId = id;
-            const text = vehicle + '\'s nickname is now ' + nick + '.';
-            // Someone on the clock by that name: give them this vehicle in the Time Clock too, so it comes off when they punch out
-            return ecVoiceNickTcLink(id, nick).then(link => ({
-                text: link && link.person ? text + ' It comes off when ' + link.person.name + ' punches out.' : text,
-                choices: [{ label: 'Undo', run: () => {
-                    ecVoiceSetNickname(id, before);
-                    if (link && link.person && !link.already) ecTcUnassign(id, link.person).catch(ecSaveError('the Time Clock undo'));
-                } }] }));
-        }
-        // { person, already } once linked in the Time Clock, or null (nobody by that name on the clock, no access, or failed)
-        async function ecVoiceNickTcLink(id, nick) {
-            if (!currentUserId) return null;
-            try {
-                const data = await ecTcLoad();
-                const m = ecTcMatchNickname(id, nick, data.people, data.claims);
-                if (!m || !m.person) return null;
-                await ecTcAssign(id, m.person, nick, data.claims);
-                if (ecTc.driverId === id) ecTcShow(id);
-                return m;
-            } catch (err) {
-                // permission_denied: not a Time Clock admin or Gil, so the nickname is just a nickname
-                if (!(err && /permission/i.test(String(err.code || err.message)))) ecSaveError('the vehicle in Time Clock')(err);
-                return null;
-            }
-        }
-        // Saves a nickname for everyone (shared list), or removes it when value is empty
-        function ecVoiceSetNickname(id, value) {
-            const ref = getNicknamesRef();
-            if (ref) {
-                if (value) ref.child(id).set(value).catch(ecSaveError('the nickname'));
-                else ref.child(id).remove().catch(ecSaveError('the nickname removal'));
-            }
-            applyNicknameChange(id, value);
-        }
-
-        // ----- Driver alerts by voice: "Alert me when Sheldon is 10 minutes away from Brandon" -----
-        // Everything the Alerts screen can do, said in your own words. The Alerts screen (and so this) only exists in the
-        // E&C GPS Android app for the alerts accounts (window.ecDriverAlerts, made by the DRIVER ALERTS script at the end).
-        //   Make:    "alert me when Sheldon is 10 minutes from Brandon", "let me know when 21 is within 5 km of the shop",
-        //            "notify me 15 minutes before van 10 gets to Virden", "ping me when Sheldon gets to Brandon" (= inside the
-        //            point's circle), "set an alert for Matt, half an hour from the shop", "1 hour 30 minutes", "800 metres"
-        //   Change:  "change Sheldon's alert to 20 minutes", "make it 5 km", "change the Brandon alert to Virden" / "to Matt"
-        //   On/off:  "turn off Sheldon's alert", "turn my alerts back on", "pause the Brandon alert"
-        //   Delete:  "delete Sheldon's alert", "remove all my alerts"
-        //   See:     "show my alerts", "what alerts do I have"
-        // The van can be a nickname, the vehicle name/number or the Time Clock name (same as every voice question); the place
-        // is a saved point by name, or the shop. After each one the Alerts screen opens with the alert lit up.
-        const EC_VA_UNITS = {
-            minute: 'min', minutes: 'min', min: 'min', mins: 'min', mn: 'min', hour: 'h', hours: 'h', hr: 'h', hrs: 'h',
-            km: 'km', kms: 'km', k: 'km', kilometre: 'km', kilometres: 'km', kilometer: 'km', kilometers: 'km', klick: 'km', klicks: 'km',
-            click: 'km', clicks: 'km', metre: 'm', metres: 'm', meter: 'm', meters: 'm', m: 'm', mile: 'mi', miles: 'mi'
-        };
-        // Command words, never part of a van or point name here ("alert" is close to "Albert")
-        const EC_VA_FILLER = new Set(('alert alerts notify notification notifications ping remind warn warning heads up let know tell text message ' +
-            'buzz set make create add new put give send turn switch shut on off enable disable activate reactivate deactivate pause resume restart ' +
-            'mute silence delete remove erase clear cancel get rid trash change update edit adjust modify move all every everything ' +
-            'within away out before after when once if as soon close closer near nearby around gets get arrives arrive arrived reaches reach ' +
-            'makes pulls into toward towards is are be being minute minutes min mins hour hours km kms kilometre kilometres kilometer kilometers ' +
-            'half one an a again back please show open see list view check read any have got that this these those its latest last newest ' +
-            'there his her their goes go comes come up more than less under about mine').split(' '));
-        const EC_VA_FOLLOW_MS = 3 * 60 * 1000; // "make it 3 km" counts as about the alert for this long after one
-        const EC_VA_SPLIT = ['from', 'of', 'to', 'at', 'near', 'around', 'reaches', 'reach', 'into', 'toward', 'towards', 'outside'];
-
-        function ecVoiceAlertsApi() {
-            const api = window.ecDriverAlerts;
-            return api && typeof api.ready === 'function' && api.ready() ? api : null;
-        }
-        // Words of the question with decimals kept ("2.5 km" -> "2p5", "km")
-        function ecVoiceAlertWords(raw) {
-            return ecVoiceNorm(String(raw || '').replace(/(\d)\.(\d)/g, '$1p$2'));
-        }
-        // The distance or drive time said: { mode: 'min' | 'km', value, start, end (word positions) },
-        // { bare: [positions of numbers said without a unit] } or null
-        function ecVoiceAlertAmount(w) {
-            const num = t => /^\d+(p\d+)?$/.test(t || '') ? Number(String(t).replace('p', '.')) : null;
-            const unit = t => (t && Object.prototype.hasOwnProperty.call(EC_VA_UNITS, t)) ? EC_VA_UNITS[t] : null;
-            const andHalf = i => w[i] === 'and' && w[i + 1] === 'a' && w[i + 2] === 'half';
-            const bare = [];
-            for (let i = 0; i < w.length; i++) {
-                let n = null, u = null, j = i + 1;
-                const glued = /^(\d+(?:p\d+)?)([a-z]+)$/.exec(w[i]); // "10km", "15mins"
-                if (w[i] === 'half' && (w[i + 1] === 'an' || w[i + 1] === 'a') && unit(w[i + 2]) === 'h') { n = 0.5; u = 'h'; j = i + 3; }
-                else if (w[i] === 'half' && unit(w[i + 1]) === 'h') { n = 0.5; u = 'h'; j = i + 2; }
-                else if (glued && unit(glued[2])) { n = num(glued[1]); u = unit(glued[2]); }
-                else {
-                    n = num(w[i]);
-                    if (n === null && (w[i] === 'a' || w[i] === 'an') && unit(w[i + 1])) n = 1; // "an hour", "a kilometre"
-                    if (n === null) continue;
-                    if (andHalf(j)) { n += 0.5; j += 3; } // "1 and a half hours"
-                    u = unit(w[j]);
-                    if (!u) { if (num(w[i]) !== null) bare.push(i); continue; }
-                    j++;
-                }
-                if (u === 'h' && andHalf(j)) { n += 0.5; j += 3; } // "an hour and a half"
-                let min = u === 'h' ? n * 60 : u === 'min' ? n : null;
-                if (u === 'h') { // "1 hour 30 minutes", "an hour and 15 minutes"
-                    const k = w[j] === 'and' ? j + 1 : j;
-                    const extra = num(w[k]);
-                    if (extra !== null && unit(w[k + 1]) === 'min') { min += extra; j = k + 2; }
-                }
-                const value = min !== null ? min : u === 'm' ? n / 1000 : u === 'mi' ? n * 1.609344 : n;
-                return { mode: min !== null ? 'min' : 'km', value: Math.round(value * 10) / 10, start: i, end: j };
-            }
-            return bare.length ? { bare: bare } : null;
-        }
-        // Is this about driver alerts?
-        function ecVoiceIsAlert(w) {
-            const t = ' ' + w.join(' ') + ' ';
-            if (/ (alert|alerts|notify|notification|notifications|ping|remind|warn) /.test(t) || / heads up /.test(t) || / let me know /.test(t)) return true;
-            const a = ecVoiceAlertAmount(w);
-            if (/ (tell|text|message|buzz) me (when|once|if|as soon as) /.test(t)) return !!(a && a.mode);
-            // Right after an alert command: "make it 3 km", "turn it off", "delete that one", "change it to Virden"
-            if (Date.now() - (ecVoice.alertAt || 0) < EC_VA_FOLLOW_MS && / (it|that|them|this one|that one) /.test(t) &&
-                ((a && a.mode) || / (turn|switch|delete|remove|cancel|pause|change|make|set) /.test(t))) return true;
-            return false;
-        }
-        // Where a van's name sits in the words: { at, len } (to leave it out when looking for the place)
-        function ecVoiceNameSpan(w, id) {
-            let best = { s: 0, at: -1, len: 0 };
-            ecVoiceNamesFor(id).forEach(n => {
-                const m = ecVoicePhraseMatch(w, n.w);
-                if (m.s > best.s || (m.s === best.s && m.s > 0 && n.w.length > best.len)) best = { s: m.s, at: m.at, len: n.w.length };
-            });
-            return best;
-        }
-        // How well a place name is in the words. Everyday words are left out of the name ("Brandon Shop" -> brandon), unless
-        // that leaves nothing ("Shop"); saying the whole name ("Brandon shop") beats a shorter point that is only part of it.
-        function ecVoicePlaceScore(w, name) {
-            const full = ecVoiceNorm(name);
-            let core = full.filter(x => !EC_VOICE_STOP.has(x));
-            if (!core.length) core = full;
-            if (!core.length) return 0;
-            const s = ecVoicePhraseScore(w, core);
-            if (s < 0.8) return 0;
-            return s + (full.length > core.length && ecVoicePhraseScore(w, full) >= 0.8 ? 0.1 + full.length * 0.01 : core.length * 0.01);
-        }
-        // A saved point (or the shop) named in the words: { name, lat, lng, radius } or null
-        function ecVoiceAlertPoint(w) {
-            let best = null;
-            (typeof ecPointsSorted === 'function' ? ecPointsSorted() : []).forEach(p => {
-                const s = ecVoicePlaceScore(w, p.name);
-                if (s && (!best || s > best.s)) best = { s: s, name: p.name, lat: p.lat, lng: p.lng, radius: p.radius };
-            });
-            if (best) return best;
-            if (w.some(x => ['shop', 'office', 'depot', 'base', 'yard'].includes(x))) {
-                const sh = ecVoiceShop();
-                return { name: 'the shop', lat: sh.lat, lng: sh.lng, radius: START_POINT_RADIUS_M, shop: true };
-            }
-            return null;
-        }
-        // The van named in the words: { id } | { ask: [ids] } | null
-        function ecVoiceAlertDriver(w) {
-            const found = ecVoiceFindDrivers(w.filter(x => !EC_VA_FILLER.has(x) || x === 'van'));
-            if (!found.length) return null;
-            const top = found[0];
-            const close = found.filter(f => f.id !== top.id && f.at === top.at && top.score - f.score < 0.05 && f.score < 1);
-            if (top.score < 1 && close.length) return { ask: [top.id].concat(close.map(f => f.id)).slice(0, 4) };
-            return { id: top.id };
-        }
-        // "10 minutes driving", "1 hour 30 minutes driving", "2.5 km"
-        function ecVoiceAlertLimit(mode, value) {
-            if (mode !== 'min') return value + ' km';
-            const h = Math.floor(value / 60), m = Math.round((value - h * 60) * 10) / 10;
-            const hs = h ? h + (h === 1 ? ' hour' : ' hours') : '';
-            const ms = m ? m + (m === 1 ? ' minute' : ' minutes') : '';
-            return (hs && ms ? hs + ' ' + ms : hs || ms) + ' driving';
-        }
-        function ecVoiceAlertText(a) {
-            return ecVoiceLabel(a.driverId) + ', within ' + ecVoiceAlertLimit(a.mode, Number(a.value)) + ' of ' + a.pointName;
-        }
-
-        // Returns an answer { text, choices } for an alerts question, or null when it isn't one
-        async function ecVoiceAlertCommand(raw, forcedId) {
-            const all = ecVoiceAlertWords(raw);
-            if (!forcedId && !ecVoiceIsAlert(all)) return null;
-            if (!window.ecDriverAlerts) {
-                return { text: 'Driver alerts are made in the E&C GPS Android app. Ask me there and I\'ll set it up.' };
-            }
-            const api = ecVoiceAlertsApi();
-            if (!api) return { text: 'Driver alerts aren\'t turned on for this account.' };
-            ecVoice.alertPrevAt = ecVoice.alertAt || 0; // when the command before this one was
-            ecVoice.alertAt = Date.now();
-            await Promise.all([ecVoiceLoadClaims(), ecVoiceLoadShop()]);
-            const t = ' ' + all.join(' ') + ' ';
-            const amount = ecVoiceAlertAmount(all);
-            const amt = amount && amount.mode ? amount : null;
-            const w = amt ? all.slice(0, amt.start).concat(all.slice(amt.end)) : all.slice(); // the words without the amount
-            const again = extra => () => ecVoiceAlertCommand(raw + ' ' + extra, forcedId);
-
-            let action = 'create';
-            if (/ (delete|remove|erase|clear|cancel|trash) /.test(t) || / get rid of /.test(t)) action = 'del';
-            else if (/ (turn|switch|shut|put) (\w+ ){0,5}?off /.test(t) || / (disable|deactivate|pause|mute|silence) /.test(t)) action = 'off';
-            else if (/ (turn|switch|put) (\w+ ){0,5}?on /.test(t) || / (enable|reactivate|activate|resume|restart) /.test(t) || / back on /.test(t)) action = amt ? 'create' : 'on';
-            else if (/ (change|update|edit|adjust|modify|move) /.test(t) || / (set|make) (?!a |an |new |me |up )(\w+ ){1,3}?alerts? to /.test(t) ||
-                / make (it|that|this|the|my|his|her|their) /.test(t)) action = 'change';
-            else if (/ (show|open|see|list|view|check|read|what|which|how many|any|do i have) /.test(t) && !amt) action = 'list';
-
-            if (action === 'create') return ecVoiceAlertCreate(raw, api, w, amt, amount, forcedId, again);
-            return ecVoiceAlertManage(api, action, all, forcedId);
-        }
-
-        function ecVoiceAlertCreate(raw, api, w, amt, amount, forcedId, again) {
-            // Split at the last "from / of / to / at ...": the van comes before it, the place after it
-            let cut = -1;
-            w.forEach((x, i) => { if (EC_VA_SPLIT.includes(x)) cut = i; });
-            const head = cut > 0 ? w.slice(0, cut) : w;
-            const tail = cut >= 0 ? w.slice(cut + 1) : [];
-            let id = forcedId || null;
-            if (!id) {
-                let d = ecVoiceAlertDriver(head);
-                if (!d && cut >= 0) d = ecVoiceAlertDriver(w);
-                if (d && d.ask) {
-                    return { text: 'Which one: ' + d.ask.map(ecVoiceLabel).join(' or ') + '?',
-                        choices: d.ask.map(x => ({ label: ecVoiceLabel(x), then: () => ecVoiceAlertCommand(raw, x) })) };
-                }
-                if (d) id = d.id;
-                else if (w.some(x => ['he', 'she', 'they', 'him', 'her', 'them'].includes(x)) && ecVoice.lastId && ecVoiceDriver(ecVoice.lastId)) id = ecVoice.lastId;
-            }
-            // The place: after the split word first, then anywhere except where the van's name is
-            let point = tail.length ? ecVoiceAlertPoint(tail) : null;
-            if (!point) {
-                const span = id ? ecVoiceNameSpan(w, id) : { at: -1, len: 0 };
-                point = ecVoiceAlertPoint(span.at >= 0 ? w.slice(0, span.at).concat(w.slice(span.at + span.len)) : w);
-            }
-            if (!id && !point && !amt) return ecVoiceAlertManage(api, 'list', w, null); // "alerts", "any alerts?"
-            if (!id) {
-                const ids = ecVoiceAllIds().sort((a, b) => (ecVoiceStatus(a) === 'online' ? 0 : 1) - (ecVoiceStatus(b) === 'online' ? 0 : 1)).slice(0, 6);
-                return { text: 'Which van should I watch? Say it like "alert me when Sheldon is 10 minutes from ' + (point ? point.name : 'Brandon') + '".',
-                    choices: ids.map(x => ({ label: ecVoiceLabel(x), then: () => ecVoiceAlertCommand(raw, x) })) };
-            }
-            ecVoice.lastId = id;
-            if (!point) {
-                const pts = (typeof ecPointsSorted === 'function' ? ecPointsSorted() : []).slice(0, 8);
-                return { text: 'Which saved point, or the shop, for ' + ecVoiceLabel(id) + '?',
-                    choices: pts.map(p => ({ label: p.name, then: again('from ' + p.name) }))
-                        .concat([{ label: 'The shop', then: again('from the shop') }]) };
-            }
-            let mode, value, arrive = false;
-            if (amt) { mode = amt.mode; value = amt.value; }
-            else if (/ (gets? (to|back|there|into|in)|arrives?|arrived|reach|reaches|makes it|pulls? (in|into)|is at|enters|is back|back at|gets) /.test(' ' + w.join(' ') + ' ')) {
-                // "when Sheldon gets to Brandon": inside the point's circle
-                mode = 'km'; value = Math.max(0.1, Math.round(ecPointRadius(point.radius) / 100) / 10); arrive = true;
-            } else if (amount && amount.bare) {
-                // a number said without minutes or km (and not the van's own number): ask which
-                const vs = ecVoiceNameSpan(w, id);
-                const at = amount.bare.find(i => !(vs.at >= 0 && i >= vs.at && i < vs.at + vs.len));
-                const n = at === undefined ? 0 : Number(String(w[at]).replace('p', '.'));
-                if (n > 0) {
-                    return { text: n + ' minutes driving, or ' + n + ' km?',
-                        choices: [{ label: n + ' minutes driving', then: again('within ' + n + ' minutes') }, { label: n + ' km', then: again('within ' + n + ' km') }] };
-                }
-            }
-            if (!mode) {
-                return { text: 'How close to ' + point.name + '? Say minutes driving or km.',
-                    choices: [5, 10, 15, 30].map(v => ({ label: v + ' min', then: again('within ' + v + ' minutes') }))
-                        .concat([5, 10].map(v => ({ label: v + ' km', then: again('within ' + v + ' km') }))) };
-            }
-            if (!(value > 0)) return { text: 'That needs to be more than zero.' };
-            if (mode === 'min' && value > 1440) return { text: 'Drive time alerts go up to 24 hours (1440 minutes).' };
-            if (mode === 'km' && value > 2000) return { text: 'Distance alerts go up to 2000 km.' };
-            const pName = String(point.name).slice(0, 60);
-            const same = api.list().find(([, a]) => a.driverId === id && String(a.pointName || '').toLowerCase() === pName.toLowerCase() &&
-                a.mode === mode && Number(a.value) === value);
-            const what = ecVoiceLabel(id) + (arrive ? ' gets to ' + pName : ' is within ' + ecVoiceAlertLimit(mode, value) + ' of ' + pName);
-            ecVoice.alertIds = same ? [same[0]] : [];
-            if (same && same[1].on === true) {
-                api.show([same[0]], 'Already on.');
-                return { text: 'You already have that alert on: ' + what + '.' };
-            }
-            if (same) {
-                api.setOn(same[0], true);
-                api.show([same[0]], 'Turned back on.');
-                return { text: 'Turned your alert back on. You\'ll get a notification when ' + what + '.' };
-            }
-            const newId = api.create({ driverId: id, pointName: pName, lat: point.lat, lng: point.lng, mode: mode, value: value });
-            if (!newId) return { text: 'I couldn\'t save the alert. Check the connection and try again.' };
-            ecVoice.alertIds = [newId];
-            api.show([newId], 'Made by voice: ' + what + '.');
-            return { text: 'Alert on. You\'ll get a notification when ' + what + '.' };
-        }
-
-        // Change, turn on or off, delete or list existing alerts
-        function ecVoiceAlertManage(api, action, all, forcedId) {
-            const mine = api.list(); // newest first: [[id, alert]]
-            if (!mine.length) {
-                api.show([], '');
-                return { text: action === 'list' ? 'You have no driver alerts yet. Say something like "alert me when Sheldon is 10 minutes from Brandon".' : 'You have no driver alerts yet.' };
-            }
-            // For a change, what comes after the last "to" is the new setting: "change Sheldon's 10 minute alert to 20 minutes"
-            let pickAll = all, afterAll = [];
-            if (action === 'change') {
-                const k = all.lastIndexOf('to');
-                if (k >= 0) { pickAll = all.slice(0, k); afterAll = all.slice(k + 1); }
-            }
-            const cutAmt = ws => {
-                const a = ecVoiceAlertAmount(ws);
-                return a && a.mode ? { a: a, rest: ws.slice(0, a.start).concat(ws.slice(a.end)) } : { a: null, rest: ws };
-            };
-            let target = cutAmt(pickAll), newer = cutAmt(afterAll);
-            if (action === 'change' && !afterAll.length && target.a) { newer = target; target = { a: null, rest: target.rest }; } // "make it 5 km"
-            const amt = target.a;
-            const filterWords = target.rest.filter(x => !EC_VA_FILLER.has(x) || x === 'van');
-            // Which alerts: by van, by place, by amount (not for a change, where the amount is the new one)
-            let list = mine;
-            let byDriver = forcedId || null;
-            if (!byDriver) {
-                // a van with alerts first; a van named that has none finds nothing (never the wrong alert)
-                const ids = new Set(mine.map(([, a]) => a.driverId));
-                const found = ecVoiceFindDrivers(filterWords);
-                const withAlerts = found.filter(f => ids.has(f.id));
-                if (withAlerts.length) byDriver = withAlerts[0].id;
-                else if (found.length && !found[0].weak) byDriver = found[0].id;
-            }
-            if (byDriver) list = list.filter(([, a]) => a.driverId === byDriver);
-            const span = byDriver ? ecVoiceNameSpan(filterWords, byDriver) : { at: -1, len: 0 };
-            const placeWords = span.at >= 0 ? filterWords.slice(0, span.at).concat(filterWords.slice(span.at + span.len)) : filterWords;
-            let bestPlace = 0;
-            const scored = list.map(([id, a]) => [id, a, ecVoicePlaceScore(placeWords, a.pointName || '')]);
-            scored.forEach(x => { if (x[2] > bestPlace) bestPlace = x[2]; });
-            if (bestPlace) list = scored.filter(x => x[2] === bestPlace).map(x => [x[0], x[1]]);
-            if (amt) {
-                const exact = list.filter(([, a]) => a.mode === amt.mode && Number(a.value) === amt.value);
-                if (exact.length) list = exact;
-            }
-            if (action === 'on') { const off = list.filter(([, a]) => a.on !== true); if (off.length) list = off; }
-            if (action === 'off') { const on = list.filter(([, a]) => a.on === true); if (on.length) list = on; }
-            const t = ' ' + all.join(' ') + ' ';
-            const many = / (all|every|everything|alerts|them|both) /.test(t);
-            const named = byDriver || bestPlace || amt;
-
-            if (action === 'list') {
-                const show = named ? list : mine;
-                const on = show.filter(([, a]) => a.on === true), off = show.filter(([, a]) => a.on !== true);
-                api.show(show.map(([id]) => id), '');
-                if (!show.length) return { text: 'I couldn\'t find ' + (byDriver ? 'an alert for ' + ecVoiceLabel(byDriver) : 'an alert like that') + '. Here are your alerts.' };
-                let text = 'You have ' + show.length + (show.length === 1 ? ' alert' : ' alerts') + (named ? ' like that' : '') + '.';
-                if (on.length) text += ' On: ' + on.map(([, a]) => ecVoiceAlertText(a)).join('; ') + '.';
-                if (off.length) text += ' Off: ' + off.map(([, a]) => ecVoiceAlertText(a)).join('; ') + '.';
-                return { text: text };
-            }
-            if (!list.length) {
-                api.show([], '');
-                return { text: 'I couldn\'t find ' + (byDriver ? 'an alert for ' + ecVoiceLabel(byDriver) : 'that alert') + '. Here are your alerts.' };
-            }
-            if (list.length > 1 && !many) {
-                if (/ (it|that|this|last|latest|newest) /.test(t)) {
-                    // "it" = the alert the last voice command was about (a few minutes ago), else the newest
-                    const recent = Date.now() - (ecVoice.alertPrevAt || 0) < EC_VA_FOLLOW_MS ? (ecVoice.alertIds || []) : [];
-                    const hit = list.filter(([id]) => recent.includes(id));
-                    list = hit.length ? hit : [list[0]];
-                }
-                else {
-                    return { text: 'Which alert?', choices: list.slice(0, 4).map(([id, a]) => ({
-                        label: ecVoiceAlertText(a), then: () => ecVoiceAlertDo(api, action, [[id, a]], newer) })) };
-                }
-            }
-            return ecVoiceAlertDo(api, action, list, newer);
-        }
-        function ecVoiceAlertDo(api, action, list, newer) {
-            const ids = list.map(([id]) => id);
-            ecVoice.alertIds = action === 'del' ? [] : ids;
-            const n = list.length;
-            const one = n === 1 ? ecVoiceAlertText(list[0][1]) : '';
-            if (action === 'del') {
-                const names = list.map(([, a]) => ecVoiceAlertText(a));
-                ids.forEach(id => api.remove(id));
-                api.show([], n === 1 ? 'Deleted: ' + names[0] + '.' : 'Deleted ' + n + ' alerts.');
-                return { text: n === 1 ? 'Deleted the alert for ' + names[0] + '.' : 'Deleted ' + n + ' alerts.' };
-            }
-            if (action === 'on' || action === 'off') {
-                ids.forEach(id => api.setOn(id, action === 'on'));
-                api.show(ids, 'Turned ' + action + ' by voice' + (n === 1 ? ': ' + one : ': ' + n + ' alerts') + '.');
-                return { text: (n === 1 ? 'Turned ' + action + ' the alert for ' + one : 'Turned ' + action + ' ' + n + ' alerts') + '.' };
-            }
-            // Change: a new amount, place and/or van (from the words after "to", or the amount said anywhere)
-            const upd = {};
-            const newAmt = newer.a;
-            if (newAmt) {
-                if (newAmt.mode === 'min' && newAmt.value > 1440) return { text: 'Drive time alerts go up to 24 hours (1440 minutes).' };
-                if (newAmt.mode === 'km' && newAmt.value > 2000) return { text: 'Distance alerts go up to 2000 km.' };
-                if (!(newAmt.value > 0)) return { text: 'That needs to be more than zero.' };
-                upd.mode = newAmt.mode; upd.value = newAmt.value;
-            }
-            const rest = newer.rest.filter(x => !EC_VA_FILLER.has(x));
-            if (rest.length) {
-                const place = ecVoiceAlertPoint(rest);
-                if (place) { upd.pointName = String(place.name).slice(0, 60); upd.lat = place.lat; upd.lng = place.lng; }
-                else {
-                    const d = ecVoiceAlertDriver(rest);
-                    if (d && d.id) upd.driverId = d.id;
-                }
-            }
-            if (!Object.keys(upd).length) {
-                api.show(ids, '');
-                return { text: 'What should it change to? Say it like "change ' + (n === 1 ? 'the alert' : 'them') + ' to 20 minutes", "to 5 km" or "to Virden".' };
-            }
-            ids.forEach(id => api.change(id, upd));
-            const after1 = n === 1 ? ecVoiceAlertText(Object.assign({}, list[0][1], upd)) : '';
-            api.show(ids, n === 1 ? 'Changed by voice: ' + after1 + '.' : '');
-            return { text: n === 1 ? 'Changed. The alert is now ' + after1 + ', and it\'s on.' : 'Changed ' + n + ' alerts, and they\'re on.' };
-        }
-
-        // ----- "Show track for Sheldon": open the driver window and press Show Track -----
-        // Today: From/To are the punch in the driver window already finds in the Time Clock (or Workday hours).
-        // "Yesterday": the first punch in yesterday on this GPS, plus 12 hours (or yesterday's Workday hours).
-        // "from 5 p.m. to 10 p.m.", "from 9 to 5:30", "between 7 and 11 a.m." (today, or yesterday when said):
-        // { start, end (ms), rest: the question without the times } or null. With no a.m./p.m. at all, 1 to 6 is p.m. and
-        // 7 to 11 is a.m.; an end before the start is the next day ("10 p.m. to 2 a.m.").
-        // A day in the question: "on November 1st, 2026", "Nov 1", "the 3rd of November", "11/1", "today", "yesterday",
-        // "day before yesterday", "3 days ago", "on Monday" / "last Monday" (the latest one, today included for "on").
-        // { day (ms, noon that day in Brandon), rest: the question without it } or null
-        const EC_VOICE_MONTH_RE = 'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec';
-        const EC_VOICE_ORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10,
-            eleventh: 11, twelfth: 12, thirteenth: 13, fourteenth: 14, fifteenth: 15, sixteenth: 16, seventeenth: 17, eighteenth: 18,
-            nineteenth: 19, twentieth: 20, thirtieth: 30 };
-        function ecVoiceDate(raw) {
-            let t = String(raw || '');
-            const ORD = Object.keys(EC_VOICE_ORD).join('|');
-            const ordNum = (tens, w) => (tens ? (/^twenty/i.test(tens) ? 20 : 30) : 0) + EC_VOICE_ORD[w.toLowerCase()];
-            // ordinal words only right after a month ("November first") or before "of <month>" ("the first of November")
-            t = t.replace(new RegExp('\\b(' + EC_VOICE_MONTH_RE + ')\\.?\\s+(?:the\\s+)?(twenty[\\s-]+|thirty[\\s-]+)?(' + ORD + ')\\b', 'gi'),
-                (m, mon, tens, w) => mon + ' ' + ordNum(tens, w));
-            t = t.replace(new RegExp('\\bthe\\s+(twenty[\\s-]+|thirty[\\s-]+)?(' + ORD + ')\\s+of\\s+(' + EC_VOICE_MONTH_RE + ')\\b', 'gi'),
-                (m, tens, w, mon) => mon + ' ' + ordNum(tens, w));
-            const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-            const nowZ = ecWall(Date.now());
-            const todayNoon = ecFromWall(nowZ.y, nowZ.m, nowZ.d, 12, 0);
-            const at = (y, mo, d) => ecFromWall(y, mo, d, 12, 0);
-            const done = (day, m) => ({ day: day, rest: t.replace(m[0], ' ').replace(/\s+/g, ' ').trim() });
-            const pastYear = (mo, d, yTxt) => {
-                if (yTxt) return at(Number(yTxt.length === 2 ? '20' + yTxt : yTxt), mo, d);
-                const thisYear = at(nowZ.y, mo, d);
-                return thisYear > todayNoon ? at(nowZ.y - 1, mo, d) : thisYear; // "December 20" in January is last year
-            };
-            let m = t.match(new RegExp('(?:\\bon\\s+)?(?:\\bthe\\s+)?\\b(' + EC_VOICE_MONTH_RE + ')\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4})\\b)?', 'i'));
-            if (m && Number(m[2]) >= 1 && Number(m[2]) <= 31) return done(pastYear(months.indexOf(m[1].slice(0, 3).toLowerCase()) + 1, Number(m[2]), m[3]), m);
-            m = t.match(new RegExp('(?:\\bon\\s+)?\\bthe\\s+(\\d{1,2})(?:st|nd|rd|th)?\\s+of\\s+(' + EC_VOICE_MONTH_RE + ')\\b(?:,?\\s+(\\d{4})\\b)?', 'i'));
-            if (m && Number(m[1]) >= 1 && Number(m[1]) <= 31) return done(pastYear(months.indexOf(m[2].slice(0, 3).toLowerCase()) + 1, Number(m[1]), m[3]), m);
-            m = t.match(/(?:\bon\s+)?\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?\b/);
-            if (m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) return done(pastYear(+m[1], +m[2], m[3]), m);
-            m = t.match(/(?:\bon\s+)?\b(?:the\s+)?day before yesterday\b/i);
-            if (m) return done(at(nowZ.y, nowZ.m, nowZ.d - 2), m);
-            m = t.match(/(?:\bon\s+)?\byesterday\b/i);
-            if (m) return done(at(nowZ.y, nowZ.m, nowZ.d - 1), m);
-            m = t.match(/\b(\d{1,2}|one|two|three|four|five|six|seven)\s+days?\s+ago\b/i);
-            if (m) {
-                const n = /\d/.test(m[1]) ? Number(m[1]) : ['one', 'two', 'three', 'four', 'five', 'six', 'seven'].indexOf(m[1].toLowerCase()) + 1;
-                return done(at(nowZ.y, nowZ.m, nowZ.d - n), m);
-            }
-            m = t.match(/\b(on|last)?\s*\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?\b/i);
-            if (m) {
-                const want = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(m[2].toLowerCase());
-                const todayDow = new Date(Date.UTC(nowZ.y, nowZ.m - 1, nowZ.d)).getUTCDay();
-                let back = (todayDow - want + 7) % 7;
-                if (back === 0 && /last/i.test(m[1] || '')) back = 7;
-                return done(at(nowZ.y, nowZ.m, nowZ.d - back), m);
-            }
-            m = t.match(/(?:\bfor\s+|\bon\s+)?\btoday\b/i);
-            if (m) return done(todayNoon, m);
-            return null;
-        }
-
-        function ecVoiceTimeRange(raw, dayMs) {
-            const T = '(\\d{1,2})(?:[:.](\\d{2}))?\\s*(a\\.?\\s?m\\.?|p\\.?\\s?m\\.?|noon|midnight)?';
-            const re = new RegExp('\\b(?:from|between)\\s+' + T + '\\s*(?:to|until|till|and|-)\\s*' + T + '(?=\\W|$)', 'i');
-            const m = String(raw || '').match(re);
-            if (!m) return null;
-            const side = (h, mm, ap) => ({ h: Number(h), m: Number(mm || 0), ap: ap ? (/^p|noon/i.test(ap) ? 'pm' : 'am') : '' });
-            const a = side(m[1], m[2], m[3]), b = side(m[4], m[5], m[6]);
-            if (a.h > 23 || b.h > 23 || a.m > 59 || b.m > 59) return null;
-            const to24 = (x, ap) => x.h > 12 ? x.h : (ap === 'pm' ? (x.h % 12) + 12 : (ap === 'am' ? x.h % 12 : x.h));
-            let ha, hb;
-            if (a.h > 12 || b.h > 12) { ha = to24(a, a.ap); hb = to24(b, b.ap); } // 24-hour times
-            else if (a.ap && b.ap) { ha = to24(a, a.ap); hb = to24(b, b.ap); }
-            else if (b.ap) { hb = to24(b, b.ap); ha = to24(a, b.ap); if (ha > hb) ha = to24(a, b.ap === 'pm' ? 'am' : 'pm'); } // "9 to 5 p.m."
-            else if (a.ap) { ha = to24(a, a.ap); hb = to24(b, a.ap); if (hb <= ha) hb = to24(b, a.ap === 'pm' ? 'am' : 'pm'); }
-            else { const guess = x => (x.h >= 1 && x.h <= 6) || x.h === 12 ? 'pm' : 'am'; ha = to24(a, guess(a)); hb = to24(b, guess(b)); if (hb <= ha && hb + 12 < 24 && b.h < 12) hb += 12; }
-            const z = ecWall(isFinite(dayMs) ? dayMs : Date.now());
-            const start = ecFromWall(z.y, z.m, z.d, ha, a.m);
-            let end = ecFromWall(z.y, z.m, z.d, hb, b.m);
-            if (end <= start) end = ecFromWall(z.y, z.m, z.d + 1, hb, b.m);
-            return { start: start, end: end, rest: raw.replace(m[0], ' ').replace(/\s+/g, ' ').trim() };
-        }
-
-        // range: { start, end } said times; date: { day } said day. Neither: today's punch in (the driver window finds it).
-        // A day without times: the first punch in that day on this GPS, plus 12 hours, or that day's Workday hours.
-        async function ecVoiceShowTrack(id, words, range, date) {
-            const drv = ecVoiceDriver(id);
-            const label = String((drv && drv.name) || '').trim() || ecVoiceLabel(id); // the vehicle; the punch in names the person
-            if (!drv || !String(drv.deviceId || '').trim()) return { text: label + ' has no GPS device ID, so there is no track to show.' };
-            openDriverModal(id);
-            try { await ecShift.ready; } catch (e) {}
-            if (activeModalDriverId !== id) return { text: '' };
-            const today = ecDayBounds(Date.now()).start;
-            const dayStart = date ? ecDayBounds(date.day).start : today;
-            const dayNoon = dayStart + 12 * 3600000;
-            const dayText = dayStart === today ? '' : dayStart === ecDayBounds(Date.now() - 24 * 3600000).start ? ' yesterday'
-                : ' on ' + ecFormat(dayNoon, { weekday: 'long', month: 'long', day: 'numeric' }) +
-                    (ecWall(dayNoon).y !== ecWall(Date.now()).y ? ', ' + ecWall(dayNoon).y : '');
-            const setWindow = (start, end) => {
-                document.getElementById('historyStart').value = ecToLocalInput(start);
-                document.getElementById('historyEnd').value = ecToLocalInput(end);
-                ecShift.pickDay = ecDayBounds(start).start;
-                ecShift.touched = true;
-                ecWindowChanged();
-            };
-            let from;
-            if (range) {
-                // The times that were said go in From/To (the punch in lookup has finished, so it won't change them)
-                setWindow(range.start, range.end);
-                ecShiftMsg('');
-                loadHistoricalTrack();
-                return { text: 'Showing ' + label + '\'s track from ' + formatTimestampTo12h(range.start) + ' to ' + formatTimestampTo12h(range.end) + dayText + '.' };
-            }
-            if (dayStart !== today) {
-                let best = null;
-                let lists = []; // used below too (each person's shifts that day), so not inside the if
-                if (ecShift.people && ecShift.people.length) {
-                    const day = ecDayBounds(dayNoon);
-                    lists = await Promise.all(ecShift.people.map(p => ecShiftsBetween(p.ek, day.start, day.end).then(l => ({ ek: p.ek, list: l || [] }))));
-                    lists.forEach(r => r.list.forEach(s => { if (ecShiftUsedGps(s, id) && (!best || s.in < best.in)) best = { ek: r.ek, in: s.in }; }));
-                }
-                if (activeModalDriverId !== id) return { text: '' };
-                if (best) {
-                    ecShift.ek = best.ek;
-                    ecShift.touched = true;
-                    ecShiftRender();
-                    const exact = ecShiftExactWindow((lists.find(r => r.ek === best.ek) || {}).list, id);
-                    ecSetWindowFromPunch(best.in, exact);
-                    ecShiftMsg(exact ? ecShiftExactText(ecShiftName(best.ek), exact) + dayText : ecShiftName(best.ek) + ' punched in at ' + formatTimestampTo12h(best.in) + dayText);
-                    from = ecShiftName(best.ek).split(/\s+/)[0] + '\'s ' + formatTimestampTo12h(best.in) + ' punch in' + dayText;
-                } else {
-                    const [sh, sm] = workdayStart.split(':').map(Number), [eh, em] = workdayEnd.split(':').map(Number);
-                    const start = ecDtAt(dayNoon, sh, sm, 0);
-                    setWindow(start, ecDtEndAt(start, eh, em));
-                    from = 'Workday hours' + dayText + ' (no punch in found)';
-                }
-            } else if (ecShift.ek && !ecShift.touched) {
-                const startMs = ecParseLocalInput(document.getElementById('historyStart').value);
-                from = ecShiftName(ecShift.ek).split(/\s+/)[0] + '\'s ' + formatTimestampTo12h(Number(startMs)) + ' punch in';
-            } else {
-                from = 'today\'s Workday hours (no punch in found)';
-            }
-            loadHistoricalTrack();
-            return { text: 'Showing ' + label + '\'s track ' + (/Workday/.test(from) ? 'for ' : 'from ') + from + '.' };
-        }
-
-        // ----- Caption, listening and speaking -----
-        // Tap the mic: it turns red while listening, then the answer is read out loud and shown as a caption.
-        // The caption hides a few seconds after the voice finishes, or when tapped.
-        const EC_VOICE_CAPTION_AFTER_MS = 5000;
-        function ecVoiceEl(id) { return document.getElementById(id); }
-        // Mic button look: '' (resting), 'thinking' (working out the answer) or 'speaking' (reading it out)
-        function ecVoiceBtnState(state) {
-            const btn = ecVoiceEl('ecVoiceBtn');
-            if (!btn) return;
-            btn.classList.toggle('is-thinking', state === 'thinking');
-            btn.classList.toggle('is-speaking', state === 'speaking');
-        }
-        // Splash of light from the mic button when it's tapped
-        function ecVoiceSplash() {
-            const btn = ecVoiceEl('ecVoiceBtn');
-            if (!btn || ecReducedMotion()) return;
-            ['', ' ring'].forEach(extra => {
-                const s = document.createElement('span');
-                s.className = 'ec-voice-splash' + extra;
-                s.addEventListener('animationend', () => s.remove());
-                btn.appendChild(s);
-                setTimeout(() => s.remove(), 1200);
-            });
-        }
-        function ecVoiceHideCaption() {
-            if (ecVoiceEl('ecVoiceBtn') && ecVoiceEl('ecVoiceBtn').classList.contains('is-speaking')) ecVoiceBtnState('');
-            clearTimeout(ecVoice.hideTimer);
-            const c = ecVoiceEl('ecVoiceCaption');
-            if (c) c.hidden = true;
-        }
-        // Hide the caption ms from now (a later call replaces an earlier one)
-        function ecVoiceHideCaptionIn(ms) {
-            clearTimeout(ecVoice.hideTimer);
-            ecVoice.hideTimer = setTimeout(ecVoiceHideCaption, ms);
-        }
-        // Shows the caption, reads it out loud, then hides it. choices: buttons under it ("Did you mean ...?")
-        function ecVoiceShow(text, choices) {
-            const c = ecVoiceEl('ecVoiceCaption');
-            if (!c) return;
-            ecVoiceEl('ecVoiceText').textContent = text;
-            const box = ecVoiceEl('ecVoiceChoices');
-            box.innerHTML = '';
-            (choices || []).forEach(ch => {
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'ec-voice-chip';
-                b.textContent = ch.label;
-                b.addEventListener('click', e => {
-                    e.stopPropagation();
-                    if (ch.run) { ch.run(); ecVoiceShow('Undone.'); return; }
-                    if (ch.then) { // a follow-up answer ("Which van?" -> the alert is made)
-                        Promise.resolve().then(ch.then).then(a => { if (a && a.text) ecVoiceShow(a.text, a.choices); })
-                            .catch(err => { console.warn('Voice step failed:', err); ecVoiceShow('Something went wrong. Please try again.'); });
-                        return;
-                    }
-                    ecVoiceAsk([ch.q], ch.id, ch.intent);
-                });
-                box.appendChild(b);
-            });
-            c.hidden = false;
-            // Fallback in case the end of speech is never reported: about 2.5 words a second, plus a pause
-            const words = String(text).split(/\s+/).length;
-            ecVoiceHideCaptionIn(words * 400 + EC_VOICE_CAPTION_AFTER_MS + (choices && choices.length ? 10000 : 0));
-            ecVoiceSay(text, !!(choices && choices.length));
-        }
-        function ecVoiceSay(text, keep) {
-            if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { ecVoiceBtnState(''); return; }
-            try {
-                speechSynthesis.cancel();
-                const spoken = String(text).replace(/(\d)\s?km\b/g, '$1 kilometres').replace(/(\d)\s?m\b/g, '$1 metres')
-                    .replace(/(\d) h\b/g, '$1 hours').replace(/(\d) min\b/g, '$1 minutes');
-                const u = new SpeechSynthesisUtterance(spoken);
-                u.lang = EC_VOICE_LANG;
-                const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
-                const v = voices.find(x => x.lang === EC_VOICE_LANG) || voices.find(x => /^en[-_]/i.test(x.lang) && x.localService) || null;
-                if (v) u.voice = v;
-                u.onend = function() {
-                    if (ecVoice.speaking !== u) return;
-                    ecVoice.speaking = null;
-                    ecVoiceBtnState('');
-                    if (!keep && !ecVoice.listening) ecVoiceHideCaptionIn(EC_VOICE_CAPTION_AFTER_MS);
-                };
-                u.onerror = function() { if (ecVoice.speaking === u) { ecVoice.speaking = null; ecVoiceBtnState(''); } };
-                ecVoice.speaking = u;
-                ecVoiceBtnState('speaking');
-                speechSynthesis.speak(u);
-            } catch (e) { console.warn('Voice: could not speak:', e); }
-        }
-        function ecVoiceSetListening(on) {
-            ecVoice.listening = !!on;
-            const btn = ecVoiceEl('ecVoiceBtn');
-            if (btn) {
-                btn.classList.toggle('is-listening', !!on);
-                btn.setAttribute('aria-label', on ? 'Listening. Tap to stop' : 'Ask a question by voice');
-            }
-        }
-        function ecVoiceStop() {
-            if (ecVoice.rec) { try { ecVoice.rec.abort(); } catch (e) {} }
-            ecVoice.rec = null;
-            ecVoiceSetListening(false);
-        }
-        // Mic button: listen; while listening, stop
-        function ecVoiceToggle() {
-            ecVoiceSplash();
-            if (ecVoice.listening) { ecVoiceStop(); return; }
-            ecVoiceListen();
-        }
-        function ecVoiceListen() {
-            const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!Rec) { ecVoiceShow('This browser can\'t listen. Please use Chrome.'); return; }
-            if (window.speechSynthesis) speechSynthesis.cancel();
-            ecVoice.speaking = null;
-            ecVoiceBtnState('');
-            ecVoiceHideCaption();
-            ecVoice.seq++; // an answer still being worked out is dropped
-            const rec = new Rec();
-            rec.lang = EC_VOICE_LANG;
-            rec.interimResults = false;
-            rec.maxAlternatives = 5;
-            rec.continuous = false;
-            let done = false;
-            rec.onresult = function(e) {
-                if (ecVoice.rec !== rec || done) return;
-                const r = e.results[e.results.length - 1];
-                if (!r || !r.isFinal) return;
-                done = true;
-                ecVoice.rec = null;
-                ecVoiceSetListening(false);
-                ecVoiceAsk(Array.from(r).map(a => a.transcript).filter(Boolean));
-            };
-            rec.onerror = function(e) {
-                if (ecVoice.rec !== rec) return;
-                done = true;
-                ecVoice.rec = null;
-                ecVoiceSetListening(false);
-                const code = e && e.error;
-                if (code === 'aborted') return;
-                ecVoiceShow(code === 'not-allowed' || code === 'service-not-allowed'
-                    ? (window.ecNativeApp
-                        ? 'The microphone is blocked. Turn it on in Android Settings > Apps > E&C GPS > Permissions > Microphone, then try again.'
-                        : 'The microphone is blocked. Allow the microphone for this site in the browser settings, then try again.')
-                    : code === 'no-speech' ? 'I didn\'t hear anything. Tap the mic and try again.'
-                    : code === 'network' ? 'Listening needs an internet connection.'
-                    : code === 'audio-capture' ? 'No microphone was found.'
-                    : 'Listening stopped. Tap the mic to try again.');
-            };
-            rec.onend = function() {
-                if (ecVoice.rec !== rec) return;
-                ecVoice.rec = null;
-                ecVoiceSetListening(false);
-            };
-            ecVoice.rec = rec;
-            ecVoiceSetListening(true);
-            try { rec.start(); } catch (e) {
-                ecVoice.rec = null;
-                ecVoiceSetListening(false);
-                ecVoiceShow('Couldn\'t start listening. Tap the mic to try again.');
-            }
-        }
-        // alternatives: what the browser heard, best guess first. Uses the first one that names a driver or a known question.
-        async function ecVoiceAsk(alternatives, forcedId, forcedIntent) {
-            const seq = ++ecVoice.seq;
-            const alts = (Array.isArray(alternatives) ? alternatives : [alternatives]).map(a => String(a || '').trim()).filter(Boolean);
-            if (!alts.length) return;
-            ecVoiceBtnState('thinking');
-            await Promise.all([ecVoiceLoadClaims(), ecVoiceLoadShop()]);
-            let pick = alts[0];
-            if (!forcedId) {
-                pick = alts.find(a => { const w = ecVoiceNorm(a); return ecVoiceFindDrivers(w).length && ecVoiceIntent(a, w); }) ||
-                    alts.find(a => ecVoiceFindDrivers(ecVoiceNorm(a)).length) ||
-                    alts.find(a => ecVoiceIntent(a, ecVoiceNorm(a))) || alts[0];
-            }
-            let ans;
-            try {
-                if (forcedId) {
-                    const words = ecVoiceNorm(pick);
-                    ans = await ecVoiceAboutDriver(forcedId, forcedIntent || ecVoiceIntent(pick, words) || 'where', words,
-                        ecVoiceFindDrivers(words).filter(f => f.id !== forcedId), {
-                            me: words.includes('me'), shop: words.includes('shop') });
-                } else {
-                    ans = await ecVoiceAnswer(pick);
-                }
-            } catch (e) {
-                console.warn('Voice answer failed:', e);
-                ans = { text: 'Something went wrong answering that. Please try again.' };
-            }
-            if (seq !== ecVoice.seq) return;
-            ecVoiceBtnState('');
-            if (!ans.text) return; // e.g. Show Track opened its own window
-            ecVoiceShow(ans.text, ans.choices);
-        }
-        // A short spoken list of things to ask, with real names from this dashboard
-        function ecVoiceHelpText() {
-            const ids = ecVoiceAllIds();
-            const c = id => ecVoiceClaim(id);
-            const personOf = id => getDriverNickname(id) || (c(id) ? (c(id).nickname || String(c(id).name || '').split(/\s+/)[0]) : '');
-            const pId = ids.find(id => personOf(id));
-            const p = pId ? personOf(pId) : 'Sheldon';
-            const vId = ids.find(id => id !== pId && String(ecVoiceDriver(id).name || '').trim());
-            const v = vId ? String(ecVoiceDriver(vId).name).trim() : '21';
-            return 'You can ask: Where is ' + p + '? Where\'s ' + v + '? How far is ' + p + ' from the shop? How long until ' + p +
-                ' gets to the shop? Who\'s closest to me? Who\'s online? Who\'s driving ' + v + '? Show track for ' + p +
-                ' from 5 PM to 10 PM on November 1st. ' + v + ' nickname ' + p + '. Open ' + p + '.' +
-                (ecVoiceAlertsApi() ? ' Alert me when ' + p + ' is 10 minutes from ' + ((typeof ecPointsSorted === 'function' && ecPointsSorted()[0]) ? ecPointsSorted()[0].name : 'the shop') +
-                    '. Turn off ' + p + '\'s alert. Show my alerts.' : '');
-        }
-        document.addEventListener('click', function(e) {
-            const c = ecVoiceEl('ecVoiceCaption');
-            if (c && !c.hidden && c.contains(e.target) && !e.target.closest('button')) {
-                if (window.speechSynthesis) speechSynthesis.cancel();
-                ecVoiceHideCaption();
-            }
-        });
-        // Long-press the app icon -> "Ask" (manifest.json shortcuts) opens index.html?voice=1: start listening.
-        // The ?voice=1 is removed right away so a reload doesn't start listening again.
-        function ecVoiceFromShortcut() {
-            let want = false;
-            try { want = new URLSearchParams(location.search).get('voice') === '1'; } catch (e) {}
-            if (!want) return;
-            try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
-            ecVoiceListen(); // if the browser won't listen without a tap, the caption says to tap the mic
-        }
-        document.addEventListener('keydown', function(e) {
-            if (e.key !== 'Escape') return;
-            if (ecVoice.listening) ecVoiceStop();
-            const c = ecVoiceEl('ecVoiceCaption');
-            if (c && !c.hidden) { if (window.speechSynthesis) speechSynthesis.cancel(); ecVoiceHideCaption(); }
-        });
-
         // Google Maps finished before this script ran (see the stand-in initMap in <head>): build the map now
         if (window.ecMapsLoadedEarly && window.google && google.maps) initMap();
 
@@ -24437,70 +22996,10 @@
         console.log('📍 GPS tracking enabled for drivers with PAJ device IDs.');
     </script>
     <script>
-        // ===== VOICE IN THE ANDROID APP =====
-        // Android's in-app browser (WebView) can't use Chrome's speech recognition, so in the E&C GPS Android
-        // app the mic uses the phone's own speech recognition (Capacitor plugin @capacitor-community/speech-recognition)
-        // behind the same SpeechRecognition shape the voice code below uses. In a browser or installed PWA this
-        // stops at the first line and nothing changes.
-        (function () {
-            const Cap = window.Capacitor;
-            if (!Cap || typeof Cap.isNativePlatform !== 'function' || !Cap.isNativePlatform()) return;
-            window.ecNativeApp = true;
-            const SR = Cap.Plugins && Cap.Plugins.SpeechRecognition;
-            if (!SR) return; // an older APK without the plugin: the voice code shows its usual message
-            function codeFor(err) {
-                const m = String((err && (err.message || err.errorMessage)) || err || '').toLowerCase();
-                if (m.includes('permission')) return 'not-allowed';
-                if (m.includes('no match') || m.includes('no speech')) return 'no-speech';
-                if (m.includes('network')) return 'network';
-                if (m.includes('audio')) return 'audio-capture';
-                if (m.includes('not available') || (err && err.code === 'UNAVAILABLE')) return 'service-not-allowed';
-                return 'unknown';
-            }
-            function NativeRecognition() {
-                this.lang = 'en-CA';
-                this.maxAlternatives = 1;
-                this.interimResults = false;
-                this.continuous = false;
-                this.onresult = null; this.onerror = null; this.onend = null;
-                this._over = false;
-            }
-            NativeRecognition.prototype._finish = function (code) {
-                if (this._over) return;
-                this._over = true;
-                if (code && this.onerror) this.onerror({ error: code });
-                if (this.onend) this.onend();
-            };
-            NativeRecognition.prototype.start = function () {
-                const self = this;
-                (async function () {
-                    let p = await SR.checkPermissions();
-                    if (!p || p.speechRecognition !== 'granted') p = await SR.requestPermissions(); // Android asks once
-                    if (self._over) return;
-                    if (!p || p.speechRecognition !== 'granted') { self._finish('not-allowed'); return; }
-                    const r = await SR.start({ language: self.lang, maxResults: self.maxAlternatives || 1, partialResults: false, popup: false });
-                    if (self._over) return;
-                    const matches = (r && r.matches) || [];
-                    if (!matches.length) { self._finish('no-speech'); return; }
-                    const alts = matches.map(t => ({ transcript: String(t), confidence: 0 }));
-                    alts.isFinal = true;
-                    if (self.onresult) self.onresult({ resultIndex: 0, results: [alts] });
-                    self._finish(null);
-                })().catch(function (err) { self._finish(codeFor(err)); });
-            };
-            NativeRecognition.prototype.stop = function () { SR.stop().catch(function () {}); };
-            NativeRecognition.prototype.abort = function () { SR.stop().catch(function () {}); this._finish('aborted'); };
-            window.SpeechRecognition = NativeRecognition;
-            window.webkitSpeechRecognition = NativeRecognition;
-        })();
-    </script>
-    <script>
         // ===== DRIVER ALERTS (Android app only) =====
         // Everything in this block runs ONLY inside the E&C GPS Android app (android-app/ folder, built with
         // Capacitor, which opens this same page). In a browser or an installed PWA it stops at the first line and
         // the page is exactly as before.
-        // Voice: "alert me when Sheldon is 10 minutes from Brandon", "turn off Sheldon's alert", "make it 5 km" ... use
-        // window.ecDriverAlerts below (see ecVoiceAlertCommand) and open this list with the alert lit up.
         // In the app: a bell beside the saved points pin opens "Driver alerts": pick a van, a saved point and
         // "km away" or "minutes driving", switch it on, and the phone gets a notification when the van is inside
         // it, even with the app closed. The server checks once a minute (gps-functions driverAlerts + alerts.js).
@@ -24523,7 +23022,7 @@
             const st = {
                 open: false, form: false, uid: null, token: null, perm: 'unknown', alerts: {}, ref: null,
                 draft: { driverId: '', pointId: '', mode: 'km', value: 50 }, msgTimer: null,
-                flash: {}, note: null // alerts lit up and the line under them, after a voice command
+                flash: {}, note: null // (alerts lit up + a line under them; were set by voice commands, removed 2027-01-02)
             };
 
             const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24551,7 +23050,6 @@
                 #ecHdrTools .ec-alerts-btn.is-on svg { fill: #f7c948; stroke: #111; }
                 #ecHdrTools .ec-alerts-btn { position: relative; }
                 #ecHdrTools .ec-alerts-btn .eca-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: #2ee66b; box-shadow: 0 0 0 2px #111; }
-                body.ec-alerts-open .ec-voice-btn, body.ec-alerts-open .ec-voice-caption { display: none; }
                 #ecAlertsPanel .eca-row.is-new, body.light-mode #ecAlertsPanel .eca-row.is-new { border-color: #f7c948; box-shadow: 0 0 0 2px rgba(247, 201, 72, 0.45); animation: ecaFlash 0.9s ease-in-out 3; }
                 body.light-mode #ecAlertsPanel .eca-row.is-new { border-color: #d9a800; }
                 @keyframes ecaFlash { 50% { background: rgba(247, 201, 72, 0.22); } }
@@ -24750,48 +23248,6 @@
 
             function del(id) {
                 db.ref(ALERTS + '/' + id).remove().catch(err => { console.warn('Alert delete failed:', err); msg('Could not delete the alert. Try again.'); });
-            }
-
-            // ----- For voice commands ("alert me when Sheldon is 10 minutes from Brandon", see ecVoiceAlertCommand) -----
-            window.ecDriverAlerts = {
-                ready: () => !!st.uid,
-                list: () => myAlerts(), // newest first: [[id, alert]]
-                // { driverId, pointName, lat, lng, mode, value } -> the new alert's id (saved like the New alert form)
-                create: function (a) {
-                    if (!st.uid || !drivers || !drivers[a.driverId]) return null;
-                    const ref = db.ref(ALERTS).push();
-                    ref.set({
-                        uid: st.uid, driverId: a.driverId, driverLabel: driverShort(a.driverId), pointName: String(a.pointName).slice(0, 60),
-                        lat: a.lat, lng: a.lng, mode: a.mode, value: a.value, on: true,
-                        createdAt: firebase.database.ServerValue.TIMESTAMP
-                    }).catch(err => { console.warn('Alert save failed:', err); showNote([], 'Could not save the alert. Check the connection and try again.'); });
-                    askPermission();
-                    return ref.key;
-                },
-                setOn: function (id, on) { if (st.alerts[id]) { setOn(id, on); if (on) askPermission(); } },
-                // New amount, place and/or van; the alert is switched on and starts fresh
-                change: function (id, upd) {
-                    if (!st.alerts[id]) return;
-                    const u = Object.assign({}, upd, { on: true, firedAt: null, firedTitle: null, sentTo: null, lastRouteAt: null, lastMin: null, lastKm: null, lastError: null });
-                    if (upd.driverId) u.driverLabel = driverShort(upd.driverId);
-                    db.ref(ALERTS + '/' + id).update(u).catch(err => { console.warn('Alert change failed:', err); showNote([], 'Could not change the alert. Try again.'); });
-                    askPermission();
-                },
-                remove: function (id) { if (st.alerts[id]) del(id); },
-                show: function (ids, text) { showNote(ids, text); }
-            };
-            // Opens the list (not the form), lights up these alerts for 8 seconds and shows the line under them
-            function showNote(ids, text) {
-                const until = Date.now() + 8000;
-                st.flash = {}; // only the alerts of this command light up
-                (ids || []).forEach(id => { st.flash[id] = until; });
-                st.note = text ? { text: text, until: until } : null;
-                if (!st.open) openPanel();
-                st.form = false;
-                render();
-                const row = ids && ids.length ? panel.querySelector('.eca-row.is-new') : null;
-                if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
-                setTimeout(() => { if (st.open && !st.form) render(); }, 8100);
             }
 
             panel.addEventListener('click', function (e) {
