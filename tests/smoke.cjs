@@ -55,7 +55,7 @@ const PARENT = `<!DOCTYPE html><html><body style="margin:0"><iframe id="rw" src=
 <script>window.got = []; addEventListener('message', (e) => { if (e.source === document.getElementById('rw').contentWindow) got.push(e.data); });
 window.hasSettings = () => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-has-settings' }, '*');</script></body></html>`;
 
-async function open(browser, { w, h, framed, data, history, shift }) {
+async function open(browser, { w, h, framed, data, history, shift, bg, calls }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   if (shift) await page.clock.install({ time: Date.now() + shift }); // (the page's clock only; it keeps running)
@@ -72,11 +72,12 @@ async function open(browser, { w, h, framed, data, history, shift }) {
   await page.route(/gstatic\.com\/firebasejs\/.*-(auth|database)-compat\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await page.route(/maps\.googleapis\.com\/maps\/api\/js/, (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_MAPS }));
   await page.route(/maps\.(googleapis|gstatic)\.com\/(?!maps\/api\/js)/, (r) => r.fulfill({ status: 204, body: '' }));
-  await page.route(/cloudfunctions\.net/, (r) => r.fulfill({ status: 204, body: '' }));
+  await page.route(/cloudfunctions\.net/, (r) => { if (calls) calls.push(r.request().url()); r.fulfill({ status: 204, body: '' }); });
   // GPS history (Show Track, Driver Log): a stand-in track, when the check gives one
   if (history) await page.route(/cloudfunctions\.net\/pajApi\?action=history/, (r) => {
     const u = new URL(r.request().url());
     history.calls.push(u.searchParams.get('deviceId'));
+    if (history.urls) history.urls.push(u.search);
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: history.points(+u.searchParams.get('dateStart'), +u.searchParams.get('dateEnd')) }) });
   });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 204, body: '' }));
@@ -86,10 +87,11 @@ async function open(browser, { w, h, framed, data, history, shift }) {
     const f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/RouteWatcher\//, ''));
     if (fs.existsSync(f) && fs.statSync(f).isFile()) r.fulfill({ body: fs.readFileSync(f) }); else r.fulfill({ status: 404, body: '' });
   });
-  await page.route('https://app.eandccourier.ca/test-parent.html', (r) => r.fulfill({ contentType: 'text/html', body: PARENT }));
+  await page.route('https://app.eandccourier.ca/test-parent.html', (r) => r.fulfill({ contentType: 'text/html', body: bg ? PARENT.replace('?in=dispatch', '?in=dispatch&bg=1') : PARENT }));
   await page.goto(framed ? 'https://app.eandccourier.ca/test-parent.html' : `${SITE}index.html`);
   const rw = framed ? await (await page.waitForSelector('#rw')).contentFrame() : page.mainFrame();
-  await rw.waitForFunction(() => typeof map !== 'undefined' && !!map && !!currentUserId && !document.getElementById('ecRtBox').hidden, null, { timeout: 20000 });
+  if (bg) await rw.waitForFunction(() => typeof currentUserId !== 'undefined' && !!currentUserId && typeof dashboardLoaded !== 'undefined' && dashboardLoaded, null, { timeout: 20000 });
+  else await rw.waitForFunction(() => typeof map !== 'undefined' && !!map && !!currentUserId && !document.getElementById('ecRtBox').hidden, null, { timeout: 20000 });
   return { ctx, page, rw, errors };
 }
 
@@ -374,8 +376,9 @@ async function open(browser, { w, h, framed, data, history, shift }) {
           // Phones, on their own and inside Dispatch (Justin, 2027-01-01): one log button beside the search bar; it slides up
           // from the bottom; a day takes the sheet; once its track is on the map the sheet steps down to a strip
           await rw.waitForSelector('#ecLog.is-folded .ec-log-head', { state: 'visible' });
-          assert.ok(await rw.evaluate(() => { const l = document.querySelector('#ecLog .ec-log-head').getBoundingClientRect(), s = document.querySelector('#ecSearch .ec-search-box').getBoundingClientRect();
-            return l.left >= s.right && Math.abs(l.top - s.top) < 3 && l.width < 60; }), `${name}: one button beside the search bar`);
+          // (waits up to 3 s: on a busy test machine the button can still be sliding into place)
+          assert.ok(await rw.waitForFunction(() => { const l = document.querySelector('#ecLog .ec-log-head').getBoundingClientRect(), s = document.querySelector('#ecSearch .ec-search-box').getBoundingClientRect();
+            return l.left >= s.right && Math.abs(l.top - s.top) < 3 && l.width < 60; }, null, { timeout: 3000 }).then(() => true, () => false), `${name}: one button beside the search bar`);
           await rw.click('#ecLogToggle');
           await rw.waitForSelector('#ecLogList .ec-log-p[data-ek="kevyn@ec,com"]', { state: 'visible' });
           await rw.waitForTimeout(900); // the slide up and the roll-out
@@ -823,6 +826,55 @@ async function open(browser, { w, h, framed, data, history, shift }) {
       await rw.waitForTimeout(1800);
       const saved = await rw.evaluate(() => ({ now: __fakeDb.get('developer/dispatch_dashboard/user_prefs/u1/map_view'), old: __fakeDb.get('users/u1/dispatch_dashboard/map_view') }));
       assert.ok(saved.now && 'zoom' in saved.now && saved.old === null, `${name}: map view saved in user_prefs ${JSON.stringify(saved)}`);
+      assert.deepStrictEqual(errors, [], `${name}: no page errors`);
+      console.log(`  ok: ${name}`);
+      await ctx.close();
+    }
+    {
+      // Savings (Justin, 2027-01-02: "do them all"): GPS asked for only as fast as Online vans need, once a minute with none
+      // Online; Dispatch's Map tab opened in the background builds no Google map and asks for no GPS until it is shown, and
+      // stops asking the moment it is left; the Driver/Vehicle Log asks only for new points on a second look at a live track
+      const name = 'savings';
+      const calls = [];
+      const history = { calls: [], urls: [], points: (from, to) => { const p = []; for (let t = from; t <= to; t += 60) p.push({ lat: 49.84, lng: -99.95, dateunix: t, speed: 0 }); return p; } };
+      const { ctx, page, rw, errors } = await open(browser, { w: 1400, h: 800, framed: true, bg: true, calls, history });
+      await rw.waitForTimeout(1500);
+      assert.strictEqual(await rw.evaluate(() => !!map || mapInitialized), false, `${name}: no Google map while Dispatch's Map tab is not showing`);
+      assert.strictEqual(calls.filter((u) => /pollNow/.test(u)).length, 0, `${name}: no GPS asking while not showing`);
+      await page.evaluate(() => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-wake' }, '*'));
+      await rw.waitForFunction(() => !!map && mapInitialized, null, { timeout: 5000 });
+      await rw.waitForTimeout(500);
+      const polled = calls.filter((u) => /pollNow/.test(u)).length;
+      assert.ok(polled >= 1, `${name}: GPS asked for as soon as Map shows (${polled})`);
+      await page.evaluate(() => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-away' }, '*'));
+      await rw.waitForTimeout(300);
+      assert.ok(await rw.evaluate(() => ecIsIdle() && window.ecFrameAway), `${name}: Map tab left = asleep at once`);
+      const before = calls.filter((u) => /pollNow/.test(u)).length;
+      await rw.evaluate(() => { ecLastPollAt = 0; ecPollTick(); });
+      assert.strictEqual(calls.filter((u) => /pollNow/.test(u)).length, before, `${name}: no GPS asking after Map tab left`);
+      await page.evaluate(() => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-wake' }, '*'));
+      await rw.waitForTimeout(300);
+      // pace: the default 15 s while a van is Online; once a minute when none is
+      const pace = await rw.evaluate(() => {
+        const a = ecFastestGpsIntervalMs();
+        const keep = JSON.stringify(ecRawDrivers);
+        Object.values(ecRawDrivers).forEach((d) => { d.lastLocation.updatedAt = ecServerNow() - 3 * 3600000; delete d.connectionStatus; });
+        Object.keys(deviceStatuses).forEach((k) => delete deviceStatuses[k]);
+        const b = ecFastestGpsIntervalMs();
+        ecRawDrivers = JSON.parse(keep);
+        return [a, b];
+      });
+      assert.deepStrictEqual(pace, [15000, 60000], `${name}: GPS pace ${pace}`);
+      // a live track read twice: the second read asks only for the last few minutes
+      const urls = await rw.evaluate(async () => {
+        const sp = { gpsId: 'g1', from: ecServerNow() - 4 * 3600000, live: true, gps: true };
+        const t1 = await ecLogFetchTrack(sp, null);
+        const t2 = await ecLogFetchTrack(sp, t1);
+        return { n1: t1.raw.length, n2: t2.raw.length, first: t1.raw[0].timestamp === t2.raw[0].timestamp };
+      });
+      const starts = history.urls.map((q) => Number(new URLSearchParams(q).get('dateStart')));
+      assert.ok(starts.length === 2 && starts[1] - starts[0] > 3.8 * 3600, `${name}: second look asks from the last point ${JSON.stringify(starts)}`);
+      assert.ok(urls.first && urls.n2 >= urls.n1, `${name}: the whole track is kept ${JSON.stringify(urls)}`);
       assert.deepStrictEqual(errors, [], `${name}: no page errors`);
       console.log(`  ok: ${name}`);
       await ctx.close();
