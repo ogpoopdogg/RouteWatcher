@@ -832,17 +832,17 @@ async function open(browser, { w, h, framed, data, history, shift, bg, calls }) 
     }
     {
       // Savings (Justin, 2027-01-02: "do them all"): GPS asked for only as fast as Online vans need, once a minute with none
-      // Online; Dispatch's Map tab opened in the background builds no Google map and asks for no GPS until it is shown, and
+      // Online; Dispatch's Map tab opened in the background asks for no GPS until it is shown, and
       // stops asking the moment it is left; the Driver/Vehicle Log asks only for new points on a second look at a live track
       const name = 'savings';
       const calls = [];
       const history = { calls: [], urls: [], points: (from, to) => { const p = []; for (let t = from; t <= to; t += 60) p.push({ lat: 49.84, lng: -99.95, dateunix: t, speed: 0 }); return p; } };
       const { ctx, page, rw, errors } = await open(browser, { w: 1400, h: 800, framed: true, bg: true, calls, history });
       await rw.waitForTimeout(1500);
-      assert.strictEqual(await rw.evaluate(() => !!map || mapInitialized), false, `${name}: no Google map while Dispatch's Map tab is not showing`);
+      // the map is still built at once (Justin, 2027-01-02: keep Map instant); only the GPS asking waits
+      await rw.waitForFunction(() => !!map && mapInitialized, null, { timeout: 5000 });
       assert.strictEqual(calls.filter((u) => /pollNow/.test(u)).length, 0, `${name}: no GPS asking while not showing`);
       await page.evaluate(() => document.getElementById('rw').contentWindow.postMessage({ type: 'ec-wake' }, '*'));
-      await rw.waitForFunction(() => !!map && mapInitialized, null, { timeout: 5000 });
       await rw.waitForTimeout(500);
       const polled = calls.filter((u) => /pollNow/.test(u)).length;
       assert.ok(polled >= 1, `${name}: GPS asked for as soon as Map shows (${polled})`);
