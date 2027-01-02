@@ -157,22 +157,10 @@ const same = (a, b) => (a === undefined ? null : a) === (b === undefined ? null 
 let pajPointFieldsLogged = false;
 
 /** One PAJ poll: same parsing the dispatch page used in fetchAllDevicePositions. */
-// The van list (device numbers) is read from the database at most once a minute per server, not on every poll: the
-// drivers node holds every saved point too, and it used to be downloaded up to ~15 times a minute while any map was
-// open (Justin, 2027-01-02: save calls). What this server writes is copied into the kept list, so "only write what
-// changed" still compares with the newest values. A new van or a changed device number is picked up within a minute.
-const DRIVERS_KEEP_MS = 60 * 1000;
-let driversKept = null; // { at, drivers }
-async function readDrivers(db) {
-  if (driversKept && Date.now() - driversKept.at < DRIVERS_KEEP_MS) return driversKept.drivers;
-  const snap = await db.ref(DRIVERS_PATH).once('value');
-  driversKept = { at: Date.now(), drivers: snap.val() || {} };
-  return driversKept.drivers;
-}
-
 async function pollPajOnce() {
   const db = admin.database();
-  const drivers = await readDrivers(db);
+  const snap = await db.ref(DRIVERS_PATH).once('value');
+  const drivers = snap.val() || {};
 
   const targets = Object.entries(drivers).filter(
     ([, d]) =>
@@ -257,25 +245,8 @@ async function pollPajOnce() {
     }
   }
 
-  // The kept list can be up to a minute old: before writing, check that each van written to is still there with the
-  // same device number (a few bytes each), so a van deleted or changed in Settings is never written back
-  const keys = [...new Set(Object.keys(batch).map((p) => p.split('/')[0]))];
-  if (keys.length > 0) {
-    const now2 = await Promise.all(keys.map((k) => db.ref(`${DRIVERS_PATH}/${k}/deviceId`).once('value').then((x) => x.val())));
-    keys.forEach((k, i) => {
-      const kept = drivers[k] && drivers[k].deviceId;
-      if (String(now2[i] ?? '').trim() === String(kept ?? '').trim()) return;
-      driversKept = null; // read the whole list again next time
-      for (const p of Object.keys(batch)) if (p.split('/')[0] === k) delete batch[p];
-    });
-  }
-
   if (Object.keys(batch).length > 0) {
     await db.ref(DRIVERS_PATH).update(batch);
-    for (const [path, value] of Object.entries(batch)) {
-      const [driverKey, field] = path.split('/');
-      if (drivers[driverKey] && typeof drivers[driverKey] === 'object') drivers[driverKey][field] = value;
-    }
   }
 }
 
