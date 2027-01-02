@@ -5,8 +5,9 @@
     <!-- Phones and tablets, on its own and in Dispatch's Map tab (Justin, 2027-01-01): name buttons along the bottom, no big driver
          buttons, the Driver/Vehicle Log from one button. Set before anything draws so the old buttons never flash. -->
     <script>try { if (!matchMedia('(min-width: 1200px) and (min-height: 560px)').matches) document.documentElement.classList.add('ec-phone-map'); } catch (e) {}</script>
-    <!-- Opened by Dispatch in the background (bg=1, Map tab not showing): no Google map and no GPS asking until Map is
-         shown (ec-wake); ec-away = Map tab left again (Justin, 2027-01-02: save calls). -->
+    <!-- Opened by Dispatch in the background (bg=1, Map tab not showing): no GPS asking until Map is shown (ec-wake);
+         ec-away = Map tab left again (Justin, 2027-01-02: save calls). The Google map is still built at once, so Map opens
+         instantly (Justin, 2027-01-02: "keep map instant"). -->
     <script>try { var ecQ = new URLSearchParams(location.search); window.ecFrameAway = window.parent !== window && ecQ.get('in') === 'dispatch' && ecQ.get('bg') === '1'; } catch (e) { window.ecFrameAway = false; }</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>E&amp;C GPS</title>
@@ -13977,7 +13978,6 @@
             if (d.type === 'ec-away') { window.ecFrameAway = true; return; } // Map tab left: stop asking for GPS now, not 5 minutes later
             const wasAway = !!window.ecFrameAway;
             window.ecFrameAway = false;
-            if (window.ecMapWanted && !mapInitialized && window.google && google.maps) { window.ecMapWanted = false; initMap(); } // first time Map is shown
             ecLastInteractionAt = Date.now();
             if (ecIdlePaused) ecResumeFromIdle();
             else if (wasAway) ecPollNow(); // fresh dots at once
@@ -14907,7 +14907,6 @@
 
         function initMap() {
             if (mapInitialized) return;
-            if (window.ecFrameAway) { window.ecMapWanted = true; return; } // built when Dispatch shows the Map tab (ec-wake)
             const isLight = document.body.classList.contains('light-mode');
             const startView = ecPendingMapView || ecReadDeviceMapView();
             map = new google.maps.Map(document.getElementById('dispatch-map'), {
