@@ -8551,7 +8551,19 @@
         html.ec-phone-map body.ec-log-peek #ecLog, html.ec-phone-map body.ec-log-peek #ecLog * { touch-action: none; -webkit-user-select: none; user-select: none; }
         html.ec-phone-map #ecLog:not(.is-folded) .ec-log-head, html.ec-phone-map #ecLog .ec-log-day .ec-log-dh, html.ec-phone-map body.ec-log-dragging #ecLog * { -webkit-user-select: none; user-select: none; }
         /* the height it was dragged to; while dragging it follows the finger */
-        html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded):not(.is-unrolling) { animation: none; transition: height .22s var(--ec-ease-out, ease-out); }
+        html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded):not(.is-unrolling) { animation: none; transition: none; }
+        /* Smooth and quick (Justin, 2027-01-01): the sheet moves only by transforms (see ecLogSheetMove); it slides up from
+           the bottom in one go (no button-by-button roll-out on phones), the folded button pops in, a day fades up quickly,
+           and the day's title bar has no see-through blur (it had to be redrawn every frame while the sheet moved). */
+        html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded) { will-change: transform; contain: layout paint; }
+        @keyframes ecLogSheetIn { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
+        html.ec-phone-map body.ec-log-on #ecLog.is-unrolling:not(.is-folded) { animation: ecLogSheetIn .26s cubic-bezier(.22, .9, .25, 1) both; }
+        html.ec-phone-map #ecLog.is-unrolling .ec-log-list > *, html.ec-phone-map #ecLog.is-unrolling .ec-log-daybar, html.ec-phone-map #ecLog.is-unrolling .ec-log-sub,
+        html.ec-phone-map #ecLog.is-rolling-up .ec-log-list > *, html.ec-phone-map #ecLog.is-rolling-up .ec-log-daybar, html.ec-phone-map #ecLog.is-rolling-up .ec-log-sub { animation: none !important; }
+        @keyframes ecLogBtnPop { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+        html.ec-phone-map #ecLog.is-folded .ec-log-head { animation: ecLogBtnPop .2s cubic-bezier(.22, .9, .25, 1.2) both; }
+        html.ec-phone-map #ecLog .ec-log-dh { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+        html.ec-phone-map #ecLog .ec-log-day.in { animation: ecLogIn .2s var(--ec-ease-out, ease-out) both; }
         html.ec-phone-map body.ec-log-on.ec-log-sized:not(.ec-log-peek) #ecLog:not(.is-folded) { height: var(--ec-sheet-h) !important; }
         html.ec-phone-map body.ec-log-on.ec-log-dragging #ecLog:not(.is-folded) { height: var(--ec-drag-h) !important; transition: none !important; animation: none !important; }
         /* the little arrow is an X */
@@ -8591,6 +8603,29 @@
         /* back from the map: the last thing used lights up for a moment */
         @keyframes ecLogHi { 0%, 55% { box-shadow: 0 0 0 2px var(--lg-gold), 0 0 18px rgba(247, 201, 72, 0.45); } 100% { box-shadow: 0 0 0 0 rgba(247, 201, 72, 0); } }
         #ecLog .ec-log-hi { animation: ecLogHi 1.4s ease-out; }
+        /* Phones (Justin, 2027-01-01): the mic in the bottom right corner, UNDER the van name buttons (they sit above it now).
+           Its caption and the Install button go just above the mic. */
+        html.ec-phone-map .ec-voice-btn, html.ec-phone-map .install-app-btn[style*="flex"] ~ .ec-voice-btn {
+            left: auto !important; right: calc(10px + env(safe-area-inset-right, 0px)) !important; bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+        }
+        html.ec-phone-map .map-wrapper > #mapDriverControl,
+        html.ec-phone-map body:not(.light-mode) .map-wrapper > #mapDriverControl,
+        html.ec-phone-map body.light-mode .map-wrapper > #mapDriverControl { bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; }
+        html.ec-phone-map .ec-voice-caption, html.ec-phone-map .install-app-btn { right: calc(10px + env(safe-area-inset-right, 0px)) !important; bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important; left: auto !important; }
+        html.ec-phone-map .install-app-btn[style*="flex"] ~ .ec-voice-caption { bottom: calc(126px + env(safe-area-inset-bottom, 0px)) !important; }
+        /* while the log sheet is up the name buttons step aside (they'd peek out over the top of its strip) */
+        html.ec-phone-map body.ec-log-unfolded .map-wrapper > #mapDriverControl { visibility: hidden !important; }
+        /* Other phone windows, quick and sharp (Justin, 2027-01-01): the driver window and Settings slide up a little and
+           fade in (0.22 s, no bouncy 0.5 s zoom of a full-screen card); the place sheet slides up from the bottom, with no
+           see-through blur over the moving map behind it. */
+        @keyframes ecPhoneWinIn { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+        @keyframes ecPhoneSheetIn { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
+        html.ec-phone-map .driver-modal { animation-duration: .16s !important; }
+        html.ec-phone-map .driver-modal .modal-card, html.ec-phone-map .settings-modal .settings-card {
+            animation: ecPhoneWinIn .22s cubic-bezier(.22, .9, .25, 1) backwards !important;
+        }
+        html.ec-phone-map .ec-place.lay-sheet { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: ecPhoneSheetIn .24s cubic-bezier(.22, .9, .25, 1) both; }
+        @media (prefers-reduced-motion: reduce) { html.ec-phone-map .driver-modal .modal-card, html.ec-phone-map .settings-modal .settings-card, html.ec-phone-map .ec-place.lay-sheet { animation: none !important; } }
         @media (prefers-reduced-motion: reduce) { #ecLog .ec-log-hi { animation: none; outline: 2px solid var(--lg-gold); } html.ec-phone-map body.ec-log-on #ecLog:not(.is-folded) { transition: none; } }
     </style>
 </head>
@@ -20606,6 +20641,8 @@
         function ecLogLayoutChanged() {
             // everything that places itself on window resize (driver cards, tool boxes, lists) places itself again
             const again = () => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} };
+            // phones: the sheet floats over the map and moves nothing, so just once, after its slide (smoother)
+            if (typeof ecPhoneMap === 'function' && ecPhoneMap()) { clearTimeout(ecLog.layoutTimer); ecLog.layoutTimer = setTimeout(again, 300); return; }
             again();
             setTimeout(again, 340); // after the column's slide
         }
@@ -21594,16 +21631,40 @@
         // Phones (Justin, 2027-01-01: "will the list be in the way?"): once the log puts a track or a stop on the map, its
         // sheet steps down to a short strip with the day's name, so the one map shows it; a tap on the strip brings the
         // sheet back up. Closing the day or folding the log ends it.
-        function ecLogPeek(on) {
+        function ecLogPeek(on, fromHeight) {
             const was = document.body.classList.contains('ec-log-peek');
             const now = !!on && typeof ecPhoneMap === 'function' && ecPhoneMap() && ecLog.on && !ecLog.collapsed && ecLog.sel !== null;
             if (was === now) return;
-            const det = document.getElementById('ecLogDay');
+            const det = document.getElementById('ecLogDay'), box = document.getElementById('ecLog');
+            const fromH = typeof fromHeight === 'number' ? fromHeight : box ? box.getBoundingClientRect().height : 0;
             if (det && now) ecLog.peekScroll = det.scrollTop;
             document.body.classList.toggle('ec-log-peek', now);
             if (det && now) det.scrollTop = 0;
             ecLogDoingSync();
             if (det && !now) ecLogBackToSpot(det);
+            if (box) ecLogSheetMove(fromH, box.getBoundingClientRect().height);
+        }
+        // Phones (Justin, 2027-01-01: "really smooth and quick"): the sheet changes height in one step, then slides there
+        // with a transform (done by the graphics chip, so it stays smooth while the map draws the track). Getting shorter,
+        // it keeps its old height while it slides down, then takes the new one; getting taller, it takes the new height at
+        // once and slides up into it.
+        const EC_SHEET_EASE = 'cubic-bezier(.22, .9, .25, 1)';
+        function ecLogSheetMove(fromH, toH) {
+            const box = document.getElementById('ecLog');
+            if (!box || !box.animate || !ecPhoneMap() || Math.abs(fromH - toH) < 4 || !fromH || !toH) return;
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            if (ecLog.sheetAnim) { try { ecLog.sheetAnim.cancel(); } catch (e) {} }
+            let a;
+            if (toH < fromH) {
+                box.style.setProperty('height', Math.round(fromH) + 'px', 'important');
+                a = box.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(0, ' + Math.round(fromH - toH) + 'px, 0)' }], { duration: 230, easing: EC_SHEET_EASE });
+                const done = () => { if (ecLog.sheetAnim === a) { box.style.removeProperty('height'); ecLog.sheetAnim = null; } };
+                a.onfinish = done; a.oncancel = () => { box.style.removeProperty('height'); };
+            } else {
+                a = box.animate([{ transform: 'translate3d(0, ' + Math.round(toH - fromH) + 'px, 0)' }, { transform: 'translate3d(0, 0, 0)' }], { duration: 250, easing: EC_SHEET_EASE });
+                a.onfinish = () => { if (ecLog.sheetAnim === a) ecLog.sheetAnim = null; };
+            }
+            ecLog.sheetAnim = a;
         }
         // Phones (Justin, 2027-01-01): back from the map, the day opens where the person left it: the same scroll, and the
         // stop / van / button they last tapped in view and lit for a moment, so they carry on from there
@@ -21723,7 +21784,7 @@
                 const h = s.h2 || s.h;
                 if (h < LOW) {
                     B.classList.remove('ec-log-sized');
-                    if (ecLog.sel !== null) ecLogPeek(true); else ecLogSetCollapsed(true, true);
+                    if (ecLog.sel !== null) ecLogPeek(true, h); else { ecLog.foldFromH = h; ecLogSetCollapsed(true, true); }
                 } else {
                     B.classList.add('ec-log-sized');
                     B.style.setProperty('--ec-sheet-h', Math.round(h) + 'px');
@@ -21779,6 +21840,26 @@
             if (fold) {
                 if (ecLog.sel !== null) ecLogClose();
                 if (!animate || reduce || !list) { box.classList.add('is-folded'); ecLogLayoutChanged(); return; }
+                // phones: the sheet slides down off the screen in one smooth move, then it is the little button again
+                if (ecPhoneMap() && box.animate && !box.classList.contains('is-folded')) {
+                    if (ecLog.sheetAnim) { try { ecLog.sheetAnim.cancel(); } catch (e) {} ecLog.sheetAnim = null; }
+                    const h = ecLog.foldFromH || box.getBoundingClientRect().height;
+                    ecLog.foldFromH = 0;
+                    box.style.setProperty('height', Math.round(h) + 'px', 'important');
+                    box.classList.add('is-leaving');
+                    const a = box.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(0, ' + Math.round(h + 24) + 'px, 0)' }], { duration: 200, easing: 'cubic-bezier(.4, 0, .9, .5)', fill: 'forwards' });
+                    ecLog.foldAnim = a;
+                    a.onfinish = () => {
+                        if (ecLog.foldAnim !== a) return;
+                        ecLog.foldAnim = null;
+                        box.style.removeProperty('height');
+                        box.classList.remove('is-leaving');
+                        if (ecLog.collapsed) box.classList.add('is-folded');
+                        a.cancel();
+                        ecLogLayoutChanged();
+                    };
+                    return;
+                }
                 // roll up from the bottom: the last button goes first
                 let kids = [];
                 document.querySelectorAll('#ecLogCols .ec-log-list').forEach(l => {
@@ -21791,8 +21872,10 @@
                 box.classList.add('is-rolling-up');
                 ecLog.foldTimer = setTimeout(() => { box.classList.remove('is-rolling-up'); box.classList.add('is-folded'); ecLogLayoutChanged(); }, 130 + Math.min(kids.length, 15) * 10);
             } else {
+                if (ecLog.foldAnim) { const fa = ecLog.foldAnim; ecLog.foldAnim = null; fa.cancel(); box.style.removeProperty('height'); box.classList.remove('is-leaving'); }
                 box.classList.remove('is-folded');
-                setTimeout(ecLogScanVans, 0); // vans nobody clocked in on: read their GPS now it shows
+                // (phones: read those vans once the sheet has slid up, not while it moves)
+                setTimeout(ecLogScanVans, ecPhoneMap() ? 320 : 0); // vans nobody clocked in on: read their GPS now it shows
                 if (animate && !reduce) { void box.offsetWidth; box.classList.add('is-unrolling'); ecLog.foldTimer = setTimeout(() => box.classList.remove('is-unrolling'), 700); }
                 ecLogListFade();
                 ecLogLayoutChanged();

@@ -112,7 +112,11 @@ async function open(browser, { w, h, framed, data, history, shift }) {
             const s = document.getElementById('ecSearch').getBoundingClientRect();
             return { gap: Math.round(w.bottom - c.bottom), belowSearch: c.top > s.bottom + 100, phone: document.documentElement.classList.contains('ec-phone-map') };
           });
-          assert.ok(low.phone && low.belowSearch && low.gap >= 16 && low.gap <= 40, `${name}: name buttons along the bottom ${JSON.stringify(low)}`);
+          assert.ok(low.phone && low.belowSearch && low.gap >= 60 && low.gap <= 90, `${name}: name buttons along the bottom ${JSON.stringify(low)}`);
+          // the mic in the bottom right corner, under the name buttons (Justin, 2027-01-01)
+          const mic = await rw.evaluate(() => { const m = document.getElementById('ecVoiceBtn').getBoundingClientRect(), c = document.getElementById('mapDriverControl').getBoundingClientRect();
+            return { under: m.top >= c.bottom, right: Math.round(innerWidth - m.right), bottom: Math.round(innerHeight - m.bottom) }; });
+          assert.ok(mic.under && mic.right <= 14 && mic.bottom <= 14, `${name}: mic bottom right, under the name buttons ${JSON.stringify(mic)}`);
         }
         // One map on computers (Justin, 2026-12-30): no top name buttons on a computer on its own (bottom buttons find vans)
         const topShown = !(label === 'computer' && !framed);
