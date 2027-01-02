@@ -10068,10 +10068,16 @@
             if (hours <= 0 && minutes <= 0) return 'Now';
             return (hours > 0 ? hours + ' h' : '') + (hours > 0 && minutes > 0 ? ' ' : '') + (minutes > 0 ? minutes + ' min' : '');
         }
-        // The same for a sentence: "just now", "25 min ago"
+        // For a sentence: "just now", "25 min ago", "3 h ago", "2 days ago", by the server's clock (a computer whose own
+        // clock is off still shows the right age). The seat list uses the same words (ecSeatAgoText).
+        function ecAgoWords(min) {
+            if (min < 1) return 'just now';
+            if (min < 60) return min + ' min ago';
+            const h = Math.round(min / 60);
+            return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago';
+        }
         function ecAgoText(updatedAt) {
-            const t = ecAgeText(updatedAt);
-            return t === 'Now' ? 'just now' : t + ' ago';
+            return ecAgoWords(Math.max(0, Math.round((ecServerNow() - updatedAt) / 60000)));
         }
 
         // ===== VEHICLE SPEED (PAJ km/h) =====
@@ -10530,12 +10536,10 @@
                 /Windows/.test(ua) ? 'Windows computer' : /Macintosh/.test(ua) ? 'Mac' : /CrOS/.test(ua) ? 'Chromebook' : /Linux/.test(ua) ? 'Linux computer' : 'device';
             return browser ? kind + ' (' + browser + ')' : kind;
         }
-        function ecAgoText(ms) {
-            const min = Math.max(0, Math.round((ecSeatNow() - ms) / 60000));
-            if (min < 1) return 'just now';
-            if (min < 60) return min + ' min ago';
-            const h = Math.round(min / 60);
-            return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago';
+        // (named apart from ecAgoText: with the same name it replaced that one everywhere, and the GPS "Updated ..." text
+        // then used this computer's own clock instead of the server's)
+        function ecSeatAgoText(ms) {
+            return ecAgoWords(Math.max(0, Math.round((ecSeatNow() - ms) / 60000)));
         }
         // The seat a new device would replace: the one used longest ago (never this device's own)
         function ecOldestSeat(seats) {
@@ -10582,7 +10586,7 @@
             if (!result || !result.committed) {
                 const oldest = ecOldestSeat(lastSeen || {});
                 const s = oldest && lastSeen[oldest];
-                ecSeatBusyInfo = s ? { label: ecDeviceLabel(s.device), ago: ecAgoText(ecSeatUsedAt(s)), max: max } : { max: max };
+                ecSeatBusyInfo = s ? { label: ecDeviceLabel(s.device), ago: ecSeatAgoText(ecSeatUsedAt(s)), max: max } : { max: max };
                 return 'busy';
             }
             ref.child(ecSessionId).onDisconnect().remove().catch(err => console.warn('Seat cleanup setup failed:', err));
@@ -10791,8 +10795,12 @@
         const EC_WARM_USER_PATHS = (uid, email) => [
             'developer/dispatch_dashboard/' + (ecMaxSeats(email) > 1 ? 'active_seats/' : 'active_sessions/') + uid,
             'users/' + uid + '/dispatch_dashboard/groups',
-            'users/' + uid + '/dispatch_dashboard/map_view'
+            ecMapViewPath(uid)
         ];
+        // This user's last map view. Saved beside the dock width (developer/dispatch_dashboard/user_prefs/{uid}): the live
+        // rules refuse users/{uid}/dispatch_dashboard/map_view (only company_id, theme and profile are allowed under
+        // users/{uid}), so every save there failed. That old place is still read once, as a fallback.
+        function ecMapViewPath(uid) { return 'developer/dispatch_dashboard/user_prefs/' + uid + '/map_view'; }
         let ecWarmRefs = [];
         const ecWarmNoop = function() {};
         function ecWarmStart(uid, email) {
@@ -10980,33 +10988,15 @@
             return db.ref('developer/dispatch_dashboard/driver_nicknames');
         }
 
-        // One time per account: copy nicknames saved before they were shared (users/{uid}/.../driver_nicknames)
-        // into the shared list, only for drivers that don't have a shared nickname yet. Marked as done so a
-        // nickname someone later removes is not brought back by an old private copy.
-        function ecCopyPrivateNicknamesOnce() {
-            if (!currentUserId) return;
-            const base = 'users/' + currentUserId + '/dispatch_dashboard/';
-            const doneRef = db.ref(base + 'driver_nicknames_copied');
-            doneRef.once('value').then(doneSnap => {
-                if (doneSnap.val() === true) return null;
-                return db.ref(base + 'driver_nicknames').once('value').then(oldSnap => {
-                    const old = oldSnap.val() || {};
-                    const shared = getNicknamesRef();
-                    const copies = Object.entries(old)
-                        .filter(([driverId, nick]) => typeof nick === 'string' && nick.trim())
-                        .map(([driverId, nick]) => shared.child(driverId)
-                            .transaction(cur => (cur === null || cur === '') ? nick.trim().slice(0, 24) : undefined));
-                    return Promise.all(copies).then(() => doneRef.set(true));
-                });
-            }).catch(err => console.warn('Nickname copy to shared list failed (will retry next sign-in):', err));
-        }
+        // (A one-time copy of nicknames saved before they were shared, from users/{uid}/dispatch_dashboard/driver_nicknames,
+        // ran here. Its "done" mark was refused by the live rules, so it ran again at every sign in and brought back nicknames
+        // removed since, e.g. by Time Clock at punch out. The copy has long been made, so it is gone; 2026-12-31 audit.)
 
         // ===== SHARED DRIVER NICKNAMES (everyone sees the same nicknames) =====
         function listenNicknames() {
             const ref = getNicknamesRef();
             if (!ref) return;
             ref.off();
-            ecCopyPrivateNicknamesOnce();
             ref.on('value', snap => {
                 driverNicknames = snap.val() || {};
                 updateNicknameButton();
@@ -15055,7 +15045,7 @@
                 mapViewSaveTimer = setTimeout(function() {
                     mapViewSaveTimer = null;
                     if (!currentUserId) return;
-                    db.ref('users/' + currentUserId + '/dispatch_dashboard/map_view')
+                    db.ref(ecMapViewPath(currentUserId))
                         .set({ lat: center.lat(), lng: center.lng(), zoom: zoom })
                         .catch(err => console.warn('Map view save failed:', err));
                 }, 1500);
@@ -23122,10 +23112,12 @@
                     ? { lat: cfg.map_center_lat, lng: cfg.map_center_lng, zoom: cfg.map_zoom } : null;
                 // (the map already opened on this user's last view on this device: nothing to wait for)
                 const deviceView = ecReadDeviceMapView();
-                const ownViewRef = (currentUserId && !(deviceView && deviceView.uid === currentUserId))
-                    ? db.ref('users/' + currentUserId + '/dispatch_dashboard/map_view') : null;
-                if (ownViewRef) ownViewRef.once('value').then(v => v.val()).catch(() => null).then(own => {
-                    const view = (own && isFinite(Number(own.lat)) && isFinite(Number(own.lng)) && isFinite(Number(own.zoom))) ? own : sharedMapView;
+                const viewUid = (currentUserId && !(deviceView && deviceView.uid === currentUserId)) ? currentUserId : null;
+                const okView = v => !!(v && isFinite(Number(v.lat)) && isFinite(Number(v.lng)) && isFinite(Number(v.zoom)));
+                if (viewUid) db.ref(ecMapViewPath(viewUid)).once('value').then(v => v.val()).catch(() => null)
+                    .then(v => okView(v) ? v : db.ref('users/' + viewUid + '/dispatch_dashboard/map_view').once('value').then(o => o.val()).catch(() => null))
+                    .then(own => {
+                    const view = okView(own) ? own : sharedMapView;
                     if (!view) return;
                     if (map) {
                         map.setCenter({ lat: Number(view.lat), lng: Number(view.lng) });
@@ -24532,9 +24524,10 @@
             }
             if (dayStart !== today) {
                 let best = null;
+                let lists = []; // used below too (each person's shifts that day), so not inside the if
                 if (ecShift.people && ecShift.people.length) {
                     const day = ecDayBounds(dayNoon);
-                    const lists = await Promise.all(ecShift.people.map(p => ecShiftsBetween(p.ek, day.start, day.end).then(l => ({ ek: p.ek, list: l || [] }))));
+                    lists = await Promise.all(ecShift.people.map(p => ecShiftsBetween(p.ek, day.start, day.end).then(l => ({ ek: p.ek, list: l || [] }))));
                     lists.forEach(r => r.list.forEach(s => { if (ecShiftUsedGps(s, id) && (!best || s.in < best.in)) best = { ek: r.ek, in: s.in }; }));
                 }
                 if (activeModalDriverId !== id) return { text: '' };

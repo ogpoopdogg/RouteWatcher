@@ -797,6 +797,36 @@ async function open(browser, { w, h, framed, data, history, shift }) {
       console.log(`  ok: ${name}`);
       await ctx.close();
     }
+    // Fixes from the 2026-12-31 code audit
+    {
+      const name = 'audit fixes, computer';
+      const H = 3600000, bHour = new Date(Date.now() - 5 * H).getUTCHours(), SHIFT = bHour < 4 ? (5 - bHour) * H : 0;
+      const now = Date.now() + SHIFT, day = 24 * H;
+      const data = JSON.parse(JSON.stringify(DATA));
+      Object.values(data.developer.dispatch_dashboard.drivers).forEach((d) => { d.lastLocation.updatedAt += SHIFT; });
+      data.timeclock = {
+        employees: { 'kevyn@ec,com': { name: 'Kevyn Laurent', email: 'kevyn@ec.com' } },
+        // yesterday Kevyn drove Van 1 (g1) from 3 hours before now to 1 hour before now
+        shifts: { 'kevyn@ec,com': { y1: { in: now - day - 3 * H, out: now - day - H, vehicleId: 'g1', vans: { a: { at: now - day - 3 * H, vehicleId: 'g1', how: 'pick' } } } } },
+        open: {}, vehicle_claims: {}
+      };
+      const { ctx, rw, errors } = await open(browser, { w: 1400, h: 800, framed: false, data, shift: SHIFT });
+      // Voice "show Van 1's track yesterday": the punch in lookup used a list made inside an if, so it stopped with an error
+      const said = await rw.evaluate(async (d) => (await ecVoiceShowTrack('g1', '', null, { day: ecServerNow() - d })).text, day);
+      assert.match(said, /Kevyn's .* punch in yesterday|Showing .*track/, `${name}: voice track for yesterday answers (${said})`);
+      assert.ok(await rw.evaluate(() => ecShift.ek === 'kevyn@ec,com'), `${name}: yesterday's driver picked`);
+      // "Updated 25 min ago" uses the server's clock, not this computer's (a computer an hour fast showed "1 h ago")
+      const ago = await rw.evaluate(() => { const was = ecServerTimeOffsetMs; ecServerTimeOffsetMs = -3600000; const t = ecAgoText(ecServerNow() - 25 * 60000); ecServerTimeOffsetMs = was; return t; });
+      assert.strictEqual(ago, '25 min ago', `${name}: GPS age by the server's clock`);
+      // The map view is saved where the live rules allow it (users/{uid}/... is refused there)
+      await rw.evaluate(() => { const l = (window.__mapsListeners || []).filter((x) => x.o === map && x.ev === 'idle'); l.forEach((x) => x.fn()); });
+      await rw.waitForTimeout(1800);
+      const saved = await rw.evaluate(() => ({ now: __fakeDb.get('developer/dispatch_dashboard/user_prefs/u1/map_view'), old: __fakeDb.get('users/u1/dispatch_dashboard/map_view') }));
+      assert.ok(saved.now && 'zoom' in saved.now && saved.old === null, `${name}: map view saved in user_prefs ${JSON.stringify(saved)}`);
+      assert.deepStrictEqual(errors, [], `${name}: no page errors`);
+      console.log(`  ok: ${name}`);
+      await ctx.close();
+    }
   } finally {
     await browser.close();
   }

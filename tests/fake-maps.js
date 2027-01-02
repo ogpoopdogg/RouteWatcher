@@ -49,7 +49,7 @@
   OverlayView.preventMapHitsFrom = () => {};
   const base = {
     LatLng, LatLngBounds, MVCObject, OverlayView,
-    event: { addListener: () => ({ remove() {} }), addListenerOnce: () => ({ remove() {} }), addDomListener: () => ({ remove() {} }), clearInstanceListeners() {}, clearListeners() {}, removeListener() {}, trigger() {} },
+    event: { addListener: (o, ev, fn) => { (window.__mapsListeners = window.__mapsListeners || []).push({ o, ev, fn }); return { remove() {} }; }, addListenerOnce: () => ({ remove() {} }), addDomListener: () => ({ remove() {} }), clearInstanceListeners() {}, clearListeners() {}, removeListener() {}, trigger() {} },
     ControlPosition: new Proxy({}, { get: (t, k) => String(k) }),
     MapTypeId: { ROADMAP: 'roadmap', SATELLITE: 'satellite', HYBRID: 'hybrid', TERRAIN: 'terrain' },
     SymbolPath: { CIRCLE: 0, FORWARD_CLOSED_ARROW: 1, FORWARD_OPEN_ARROW: 2, BACKWARD_CLOSED_ARROW: 3, BACKWARD_OPEN_ARROW: 4 },
