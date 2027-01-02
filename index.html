@@ -5,6 +5,9 @@
     <!-- Phones and tablets, on its own and in Dispatch's Map tab (Justin, 2027-01-01): name buttons along the bottom, no big driver
          buttons, the Driver/Vehicle Log from one button. Set before anything draws so the old buttons never flash. -->
     <script>try { if (!matchMedia('(min-width: 1200px) and (min-height: 560px)').matches) document.documentElement.classList.add('ec-phone-map'); } catch (e) {}</script>
+    <!-- Opened by Dispatch in the background (bg=1, Map tab not showing): no Google map and no GPS asking until Map is
+         shown (ec-wake); ec-away = Map tab left again (Justin, 2027-01-02: save calls). -->
+    <script>try { var ecQ = new URLSearchParams(location.search); window.ecFrameAway = window.parent !== window && ecQ.get('in') === 'dispatch' && ecQ.get('bg') === '1'; } catch (e) { window.ecFrameAway = false; }</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>E&amp;C GPS</title>
     <meta name="application-name" content="E&amp;C GPS">
@@ -11570,12 +11573,21 @@
             const v = Number(drv && drv.gpsIntervalSec);
             return EC_GPS_INTERVAL_CHOICES.indexOf(v) >= 0 ? v : EC_GPS_INTERVAL_DEFAULT;
         }
+        // Only vans that are Online (moving or just reported) set the pace: a van set to 5 s that is parked or off no longer
+        // makes every screen ask every 5 s. With no van Online (nights, weekends, lunch) the page asks once a minute, so the
+        // first move shows up within a minute and the pace goes back up by itself (Justin, 2027-01-02: "do them all").
+        // A van being followed always counts.
+        const EC_POLL_QUIET_MS = 60 * 1000;
         function ecFastestGpsIntervalMs() {
-            let fastest = EC_GPS_INTERVAL_DEFAULT;
-            for (const drv of Object.values(ecRawDrivers)) {
-                if (drv && drv.deviceId) fastest = Math.min(fastest, ecDriverGpsIntervalSec(drv));
+            let fastest = Infinity;
+            const followId = (typeof ecTool !== 'undefined' && ecTool.follow) ? String(ecTool.follow) : '';
+            for (const [id, drv] of Object.entries(ecRawDrivers)) {
+                if (!drv || !drv.deviceId) continue;
+                const loc = drv.lastLocation;
+                const on = getGPSStatus(loc && loc.updatedAt, drv.deviceId).status === 'online';
+                if (on || (followId && String(id) === followId)) fastest = Math.min(fastest, ecDriverGpsIntervalSec(drv));
             }
-            return fastest * 1000;
+            return isFinite(fastest) ? fastest * 1000 : EC_POLL_QUIET_MS;
         }
         async function ecPollNow() {
             if (ecPollInFlight || document.hidden || ecIsIdle() || ecSessionKicked || !auth.currentUser) return;
@@ -11800,6 +11812,7 @@
         function ecFollowingNow() { return typeof ecTool !== 'undefined' && !!ecTool.follow; }
         function ecIsIdle() {
             if (ecFollowingNow() && !ecIdlePaused) return false;
+            if (window.ecFrameAway) return true; // Dispatch's Map tab is not showing: no GPS asking until it is
             return ecIdlePaused || (Date.now() - ecLastInteractionAt) >= EC_IDLE_MS;
         }
         let ecIdleMouseXY = '';
@@ -13960,9 +13973,14 @@
         // straight away, with fresh vans. The 5-minute sleep itself is unchanged.
         window.addEventListener('message', ev => {
             const d = ev.data;
-            if (!d || typeof d !== 'object' || d.type !== 'ec-wake' || window.parent === window || ev.source !== window.parent || !ecInDispatchFrame()) return;
+            if (!d || typeof d !== 'object' || (d.type !== 'ec-wake' && d.type !== 'ec-away') || window.parent === window || ev.source !== window.parent || !ecInDispatchFrame()) return;
+            if (d.type === 'ec-away') { window.ecFrameAway = true; return; } // Map tab left: stop asking for GPS now, not 5 minutes later
+            const wasAway = !!window.ecFrameAway;
+            window.ecFrameAway = false;
+            if (window.ecMapWanted && !mapInitialized && window.google && google.maps) { window.ecMapWanted = false; initMap(); } // first time Map is shown
             ecLastInteractionAt = Date.now();
             if (ecIdlePaused) ecResumeFromIdle();
+            else if (wasAway) ecPollNow(); // fresh dots at once
             // Dispatch keeps this page covered until it has drawn itself fresh (the phone stops drawing it while Map is
             // out of sight, so the old picture flashed first; Justin, 2026-12-25). Two frames = drawn: say so.
             requestAnimationFrame(function() { requestAnimationFrame(function() {
@@ -14889,6 +14907,7 @@
 
         function initMap() {
             if (mapInitialized) return;
+            if (window.ecFrameAway) { window.ecMapWanted = true; return; } // built when Dispatch shows the Map tab (ec-wake)
             const isLight = document.body.classList.contains('light-mode');
             const startView = ecPendingMapView || ecReadDeviceMapView();
             map = new google.maps.Map(document.getElementById('dispatch-map'), {
@@ -20226,7 +20245,7 @@
             ecLogLoadDay();
             // Today's numbers keep up: times every 30 s from what was read, a fresh read every 2 minutes
             ecLog.timer = setInterval(() => {
-                if (document.hidden || !ecLog.on) return;
+                if (document.hidden || !ecLog.on || ecIsIdle()) return; // asleep (5 min untouched, or Dispatch's Map tab not showing): no GPS reads
                 if (ecLog.day !== ecLogToday() && ecLog.wasToday) { ecLog.day = ecLogToday(); ecLogRenderDayBar(); ecLogLoadDay(); return; }
                 if (ecLog.day !== ecLogToday()) return;
                 ecLog.tick = (ecLog.tick || 0) + 1;
@@ -20466,12 +20485,12 @@
             let got = false;
             try {
                 for (const sp of spans) {
-                    if (ecLog.day !== dayStart) break;
+                    if (ecLog.day !== dayStart || ecIsIdle()) break; // asleep: the rest waits for the next look
                     const key = ecLogTrackKey(sp), have = ecLog.tracks[key];
                     if (have && (have.loading || have.error || (have.raw && (!sp.live || ecServerNow() - have.at <= EC_LOG_MATCH_REFRESH_MS)))) continue;
                     ecLog.tracks[key] = Object.assign({}, have && have.raw ? have : {}, { loading: !(have && have.raw), at: have ? have.at : 0 });
                     let t;
-                    try { t = await ecLogFetchTrack(sp); t.at = ecServerNow(); } catch (e) { t = have && have.raw ? Object.assign({}, have, { loading: false }) : { error: true, at: ecServerNow() }; }
+                    try { t = await ecLogFetchTrack(sp, have); t.at = ecServerNow(); } catch (e) { t = have && have.raw ? Object.assign({}, have, { loading: false }) : { error: true, at: ecServerNow() }; }
                     ecLog.tracks[key] = t;
                     got = true;
                 }
@@ -20542,7 +20561,7 @@
             try {
                 const day = ecLog.day;
                 for (;;) {
-                    if (!ecLog.on || ecLog.collapsed || ecLog.day !== day || !ecLog.byVan) return;
+                    if (!ecLog.on || ecLog.collapsed || ecLog.day !== day || !ecLog.byVan || ecIsIdle()) return; // asleep: no GPS reads
                     const nowMs = ecServerNow();
                     const next = Object.values(ecLog.byVan).find(vd => {
                         if (vd.spans.length || !vd.gps) return false;
@@ -20557,7 +20576,7 @@
                     const g = ecLogGpsDay(next), key = ecLogTrackKey(g), have = ecLog.tracks[key];
                     ecLog.tracks[key] = Object.assign({}, have && !have.error ? have : {}, { loading: !(have && have.raw), at: have ? have.at : 0 });
                     let t;
-                    try { t = await ecLogFetchTrack(g); t.at = ecServerNow(); } catch (e) { t = { error: true, at: ecServerNow() }; }
+                    try { t = await ecLogFetchTrack(g, have); t.at = ecServerNow(); } catch (e) { t = { error: true, at: ecServerNow() }; }
                     ecLog.tracks[key] = t;
                     if (ecLog.day === day) ecLogRenderVans(false, true);
                 }
@@ -20848,12 +20867,21 @@
         }
 
         // ---- GPS tracks (one history call per van stretch, kept) ----
-        async function ecLogFetchTrack(sp) {
-            const drv = drivers[sp.gpsId];
-            if (!drv || !drv.deviceId) return { raw: [], stops: [] };
+        // Today's tracks are looked at again every 1 to 5 minutes. Only the first read asks for the whole stretch; after that
+        // only the points since the last one (with 2 minutes of overlap) are asked for and joined on, so a fresh look at 3 PM
+        // reads minutes, not the whole day again (Justin, 2027-01-02: save GPS calls).
+        const EC_LOG_OVERLAP_MS = 2 * 60000;
+        function ecLogTrackRange(sp) {
             const nowMs = ecServerNow();
-            const fromUnix = Math.floor((sp.fetchFrom !== undefined ? sp.fetchFrom : sp.from) / 1000);
-            const toUnix = Math.ceil((sp.fetchTo !== undefined ? Math.max(sp.fetchTo, sp.live ? nowMs : 0) : (sp.live ? nowMs : sp.to)) / 1000);
+            const from = sp.fetchFrom !== undefined ? sp.fetchFrom : sp.from;
+            const to = sp.fetchTo !== undefined ? Math.max(sp.fetchTo, sp.live ? nowMs : 0) : (sp.live ? nowMs : sp.to);
+            return { from: from, to: to };
+        }
+        async function ecLogFetchPoints(sp, fromMs, toMs) {
+            const drv = drivers[sp.gpsId];
+            if (!drv || !drv.deviceId) return [];
+            const fromUnix = Math.floor(fromMs / 1000);
+            const toUnix = Math.ceil(toMs / 1000);
             const fh = drv.provider === 'fleethunt';
             const url = fh
                 ? `${FLEETHUNT_HISTORY_URL}?asset_id=${encodeURIComponent(String(drv.deviceId).trim())}&dateStart=${fromUnix}&dateEnd=${toUnix}`
@@ -20861,16 +20889,28 @@
             const res = await ecFetchFunction(url);
             if (!res.ok) throw new Error('GPS history ' + res.status);
             const data = await res.json();
-            const raw = (data.success || []).slice().sort((a, b) => a.dateunix - b.dateunix).map(p => ({
+            return (data.success || []).slice().sort((a, b) => a.dateunix - b.dateunix).map(p => ({
                 lat: p.lat, lng: p.lng, timestamp: p.dateunix * 1000, heading: p.direction || null, speed: fh ? null : ecSpeedNumber(p.speed)
             })).filter(p => isFinite(p.lat) && isFinite(p.lng) && isFinite(p.timestamp));
+        }
+        // What the log keeps for a stretch, from every point read for it (all)
+        function ecLogTrackFrom(sp, all) {
             if (sp.whole && sp.fetchFrom !== undefined) {
                 // the van's GPS card: totals and track = punch in to punch out; the whole day kept for the nobody-clocked-in check
                 const end = sp.live ? Infinity : sp.to, dayEnd = sp.live ? Infinity : sp.dayTo;
-                const win = raw.filter(p => p.timestamp >= sp.from && p.timestamp <= end);
-                return { raw: win, stops: ecDetectStops(win), full: raw.filter(p => p.timestamp >= sp.dayFrom && p.timestamp <= dayEnd) };
+                const win = all.filter(p => p.timestamp >= sp.from && p.timestamp <= end);
+                return { raw: win, stops: ecDetectStops(win), full: all.filter(p => p.timestamp >= sp.dayFrom && p.timestamp <= dayEnd), all: all };
             }
-            return { raw: raw, stops: ecDetectStops(raw) };
+            return { raw: all, stops: ecDetectStops(all), all: all };
+        }
+        // have = what was read for this stretch before (if anything): a live stretch only asks for what came since
+        async function ecLogFetchTrack(sp, have) {
+            const r = ecLogTrackRange(sp);
+            const old = sp.live && have && !have.error && Array.isArray(have.all) && have.all.length ? have.all : null;
+            if (!old) return ecLogTrackFrom(sp, await ecLogFetchPoints(sp, r.from, r.to));
+            const cut = Math.max(r.from, old[old.length - 1].timestamp - EC_LOG_OVERLAP_MS);
+            const fresh = await ecLogFetchPoints(sp, cut, r.to);
+            return ecLogTrackFrom(sp, old.filter(p => p.timestamp < cut).concat(fresh));
         }
         const EC_LOG_RETRY_MS = 60000;
         async function ecLogLoadTracks(pd) {
@@ -20885,7 +20925,7 @@
                 if (have && (have.loading || (have.error ? ecServerNow() - have.at < EC_LOG_RETRY_MS : (!sp.live || ecServerNow() - have.at < 60000)))) continue;
                 ecLog.tracks[key] = Object.assign({}, have && !have.error ? have : {}, { loading: !(have && have.raw), at: have ? have.at : 0 });
                 let t;
-                try { t = await ecLogFetchTrack(sp); t.at = ecServerNow(); } catch (e) { t = { error: true, at: ecServerNow() }; }
+                try { t = await ecLogFetchTrack(sp, have); t.at = ecServerNow(); } catch (e) { t = { error: true, at: ecServerNow() }; }
                 ecLog.tracks[key] = t;
                 if (ecLog.sel !== ek || ecLog.kind !== kind || ecLog.day !== day) return;
                 ecLogRenderDetail(true);

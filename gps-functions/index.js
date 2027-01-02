@@ -1,16 +1,11 @@
 /**
- * E&C GPS — GPS integrations (FleetHunt + PAJ)
+ * E&C GPS — GPS integrations (PAJ)
  *
  * pollNow            HTTPS endpoint the dispatch page calls while it is open and awake.
- *                    Polls PAJ (and FleetHunt, less often) and writes the positions to
- *                    RTDB. Nothing runs on a timer, so an idle or closed page costs nothing.
+ *                    Polls PAJ and writes the positions to RTDB. (FleetHunt polling and the
+ *                    fleetHuntHistory function were removed 2027-01-02: no van uses FleetHunt.)
+ *                    Nothing runs on a timer, so an idle or closed page costs nothing.
  *                    A shared cooldown means several open pages still make one upstream call.
- *                    Requires a signed-in, allowed dispatcher (Firebase ID token).
- *
- * fleetHuntHistory   HTTPS endpoint used by the dispatch page for Show Track.
- *                    Proxies /v1/locations (CORS-blocked in the browser) and
- *                    returns points in the same shape the PAJ code already
- *                    expects: { success: [ { lat, lng, dateunix, ... } ] }
  *                    Requires a signed-in, allowed dispatcher (Firebase ID token).
  *
  * pajApi             HTTPS endpoint for the dispatch page.
@@ -34,11 +29,9 @@ const admin = require('firebase-admin');
 
 admin.initializeApp();
 
-const FLEETHUNT_KEY = defineSecret('FLEETHUNT_KEY');
 const PAJ_EMAIL = defineSecret('PAJ_EMAIL');
 const PAJ_PASSWORD = defineSecret('PAJ_PASSWORD');
 
-const FH_BASE = 'https://services.fleethunt.ca/v1';
 const PAJ_BASE = 'https://connect.paj-gps.de/api/v1';
 const DRIVERS_PATH = 'developer/dispatch_dashboard/drivers';
 const ALLOWED_USERS_PATH = 'developer/dispatch_dashboard/allowed_users';
@@ -46,7 +39,6 @@ const ALLOWED_ORIGIN = 'https://app.eandccourier.ca';
 
 // Shortest gap between real upstream polls, no matter how many dispatch pages ask.
 const PAJ_MIN_GAP_MS = 4 * 1000;             // PAJ trackers report every few seconds
-const FLEETHUNT_MIN_GAP_MS = 4.5 * 60 * 1000; // the FleetHunt device only reports every 5 minutes
 const POLL_STATE_PATH = 'developer/dispatch_dashboard/poll_state';
 
 // Must match the dispatch page (index.html: EC_ADMIN_EMAILS / EC_DEFAULT_ALLOWED_USERS)
@@ -57,39 +49,6 @@ const DEFAULT_ALLOWED_USERS = {
   justin: 'justin@ec.com',
   celeste: 'celeste@ec.com'
 };
-
-/**
- * FleetHunt returns UTC strings with no timezone marker:
- *   "2026-09-15 19:16:10"
- * Date.parse() treats that as LOCAL time in some engines, which would shift
- * every reading by the UTC offset. Convert explicitly.
- * Returns epoch milliseconds, or null if unparseable.
- */
-function fhTimeToMs(str) {
-  if (!str || typeof str !== 'string') return null;
-  const ms = Date.parse(str.trim().replace(' ', 'T') + 'Z');
-  return Number.isNaN(ms) ? null : ms;
-}
-
-/** Epoch seconds -> "YYYY-MM-DD HH:MM:SS" in UTC, the format FleetHunt wants. */
-function msToFhTime(ms) {
-  return new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
-}
-
-async function fhGet(path, params, key) {
-  const qs = new URLSearchParams(params).toString();
-  const res = await fetch(`${FH_BASE}${path}?${qs}`, {
-    headers: { Authorization: `Bearer ${key}` }
-  });
-  const text = await res.text();
-  let body = null;
-  try {
-    body = JSON.parse(text);
-  } catch (e) {
-    body = null;
-  }
-  return { ok: res.ok, status: res.status, body, text };
-}
 
 // ---------------------------------------------------------------------------
 // Shared: CORS + "is this a signed-in, allowed dispatcher?"
@@ -192,216 +151,28 @@ async function pajRequest(path, options = {}, retried = false) {
 const same = (a, b) => (a === undefined ? null : a) === (b === undefined ? null : b);
 
 // ---------------------------------------------------------------------------
-// 1. FleetHunt poll (called by pollNow)
-// ---------------------------------------------------------------------------
-
-/** One FleetHunt poll: writes each configured asset's newest position to RTDB. */
-async function pollFleetHuntOnce() {
-    const key = FLEETHUNT_KEY.value();
-    const db = admin.database();
-    const snap = await db.ref(DRIVERS_PATH).once('value');
-    const drivers = snap.val() || {};
-
-    const targets = Object.entries(drivers).filter(
-      ([, d]) =>
-        d &&
-        d.provider === 'fleethunt' &&
-        d.deviceId &&
-        String(d.deviceId).trim() !== ''
-    );
-
-    if (targets.length === 0) {
-      logger.info('pollFleetHunt: no fleethunt drivers configured');
-      return;
-    }
-
-    for (const [driverKey, drv] of targets) {
-      const assetId = String(drv.deviceId).trim();
-      try {
-        const r = await fhGet('/assets/location', { asset_id: assetId }, key);
-
-        if (r.status === 429) {
-          logger.warn(`pollFleetHunt: rate limited on asset ${assetId}`);
-          continue;
-        }
-        if (!r.ok || !r.body || !r.body.location) {
-          logger.warn(
-            `pollFleetHunt: asset ${assetId} HTTP ${r.status} ` +
-              `body=${r.text.slice(0, 200)}`
-          );
-          continue;
-        }
-
-        const loc = r.body.location;
-        const lat = parseFloat(loc.latitude);
-        const lng = parseFloat(loc.longitude);
-        const ts = fhTimeToMs(loc.device_time);
-
-        if (!Number.isFinite(lat) || !Number.isFinite(lng) || ts === null) {
-          logger.warn(
-            `pollFleetHunt: asset ${assetId} unusable payload ` +
-              JSON.stringify(loc)
-          );
-          continue;
-        }
-
-        // Skip the write when the device hasn't reported anything new.
-        const prev = drv.lastLocation && drv.lastLocation.updatedAt;
-        if (prev && prev === ts) continue;
-
-        const update = {
-          lastLocation: { lat, lng, updatedAt: ts },
-          heading: Number(loc.heading) || 0,
-          ignition: Number(loc.ignition) === 1 ? 1 : 0,
-          odometer: Number(loc.odometer) || 0
-        };
-
-        await db.ref(`${DRIVERS_PATH}/${driverKey}`).update(update);
-        logger.info(
-          `pollFleetHunt: ${driverKey} (asset ${assetId}) -> ` +
-            `${lat},${lng} @ ${loc.device_time}`
-        );
-      } catch (err) {
-        logger.error(`pollFleetHunt: asset ${assetId} failed`, err);
-      }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 2. FleetHunt history proxy (now requires a signed-in dispatcher)
-// ---------------------------------------------------------------------------
-
-// /v1/locations is rate limited (~60s cooldown observed). Cache per asset+range
-// so repeated Show Track opens don't trip a 429.
-const historyCache = new Map();
-const CACHE_TTL_MS = 90 * 1000;
-
-exports.fleetHuntHistory = onRequest(
-  {
-    timeoutSeconds: 60,
-    memory: '256MiB',
-    secrets: [FLEETHUNT_KEY],
-    cors: false
-  },
-  async (req, res) => {
-    setCors(res);
-
-    if (req.method === 'OPTIONS') {
-      res.status(204).send('');
-      return;
-    }
-
-    try {
-      await requireDispatcher(req);
-    } catch (err) {
-      res.status(err.status || 401).json({ error: err.message || 'Sign-in required' });
-      return;
-    }
-
-    const assetId = String(req.query.asset_id || '').trim();
-    const startSec = parseInt(req.query.dateStart, 10);
-    const endSec = parseInt(req.query.dateEnd, 10);
-
-    if (!assetId || !Number.isFinite(startSec) || !Number.isFinite(endSec)) {
-      res
-        .status(400)
-        .json({ error: 'asset_id, dateStart and dateEnd are required' });
-      return;
-    }
-    if (endSec <= startSec) {
-      res.status(400).json({ error: 'dateEnd must be after dateStart' });
-      return;
-    }
-
-    const cacheKey = `${assetId}:${startSec}:${endSec}`;
-    const cached = historyCache.get(cacheKey);
-    if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
-      res.status(200).json({ success: cached.points, cached: true });
-      return;
-    }
-
-    try {
-      const r = await fhGet(
-        '/locations',
-        {
-          asset_id: assetId,
-          from_time: msToFhTime(startSec * 1000),
-          to_time: msToFhTime(endSec * 1000)
-        },
-        FLEETHUNT_KEY.value()
-      );
-
-      if (r.status === 429) {
-        // Serve stale rather than nothing.
-        if (cached) {
-          res.status(200).json({ success: cached.points, stale: true });
-          return;
-        }
-        res
-          .status(429)
-          .json({ error: 'FleetHunt rate limit — try again shortly' });
-        return;
-      }
-
-      if (!r.ok || !r.body || !Array.isArray(r.body.locations)) {
-        logger.warn(
-          `fleetHuntHistory: asset ${assetId} HTTP ${r.status} ` +
-            `body=${r.text.slice(0, 200)}`
-        );
-        res.status(502).json({ error: 'FleetHunt request failed' });
-        return;
-      }
-
-      const points = [];
-      for (const p of r.body.locations) {
-        const lat = parseFloat(p.latitude);
-        const lng = parseFloat(p.longitude);
-        const ms = fhTimeToMs(p.device_time);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng) || ms === null) {
-          continue;
-        }
-        points.push({
-          lat,
-          lng,
-          dateunix: Math.floor(ms / 1000),
-          heading: Number(p.heading) || 0,
-          speed: Number(p.speed) || 0
-        });
-      }
-
-      points.sort((a, b) => a.dateunix - b.dateunix);
-      historyCache.set(cacheKey, { at: Date.now(), points });
-
-      // Keep the in-memory cache from growing without bound.
-      if (historyCache.size > 50) {
-        const oldest = [...historyCache.entries()].sort(
-          (a, b) => a[1].at - b[1].at
-        )[0];
-        if (oldest) historyCache.delete(oldest[0]);
-      }
-
-      logger.info(
-        `fleetHuntHistory: asset ${assetId} returned ${points.length} points`
-      );
-      res.status(200).json({ success: points });
-    } catch (err) {
-      logger.error(`fleetHuntHistory: asset ${assetId} failed`, err);
-      res.status(500).json({ error: 'Internal error' });
-    }
-  }
-);
-
-// ---------------------------------------------------------------------------
 // 3. PAJ poll (called by pollNow)
 // ---------------------------------------------------------------------------
 
 let pajPointFieldsLogged = false;
 
 /** One PAJ poll: same parsing the dispatch page used in fetchAllDevicePositions. */
+// The van list (device numbers) is read from the database at most once a minute per server, not on every poll: the
+// drivers node holds every saved point too, and it used to be downloaded up to ~15 times a minute while any map was
+// open (Justin, 2027-01-02: save calls). What this server writes is copied into the kept list, so "only write what
+// changed" still compares with the newest values. A new van or a changed device number is picked up within a minute.
+const DRIVERS_KEEP_MS = 60 * 1000;
+let driversKept = null; // { at, drivers }
+async function readDrivers(db) {
+  if (driversKept && Date.now() - driversKept.at < DRIVERS_KEEP_MS) return driversKept.drivers;
+  const snap = await db.ref(DRIVERS_PATH).once('value');
+  driversKept = { at: Date.now(), drivers: snap.val() || {} };
+  return driversKept.drivers;
+}
+
 async function pollPajOnce() {
   const db = admin.database();
-  const snap = await db.ref(DRIVERS_PATH).once('value');
-  const drivers = snap.val() || {};
+  const drivers = await readDrivers(db);
 
   const targets = Object.entries(drivers).filter(
     ([, d]) =>
@@ -486,8 +257,25 @@ async function pollPajOnce() {
     }
   }
 
+  // The kept list can be up to a minute old: before writing, check that each van written to is still there with the
+  // same device number (a few bytes each), so a van deleted or changed in Settings is never written back
+  const keys = [...new Set(Object.keys(batch).map((p) => p.split('/')[0]))];
+  if (keys.length > 0) {
+    const now2 = await Promise.all(keys.map((k) => db.ref(`${DRIVERS_PATH}/${k}/deviceId`).once('value').then((x) => x.val())));
+    keys.forEach((k, i) => {
+      const kept = drivers[k] && drivers[k].deviceId;
+      if (String(now2[i] ?? '').trim() === String(kept ?? '').trim()) return;
+      driversKept = null; // read the whole list again next time
+      for (const p of Object.keys(batch)) if (p.split('/')[0] === k) delete batch[p];
+    });
+  }
+
   if (Object.keys(batch).length > 0) {
     await db.ref(DRIVERS_PATH).update(batch);
+    for (const [path, value] of Object.entries(batch)) {
+      const [driverKey, field] = path.split('/');
+      if (drivers[driverKey] && typeof drivers[driverKey] === 'object') drivers[driverKey][field] = value;
+    }
   }
 }
 
@@ -518,7 +306,8 @@ exports.pollNow = onRequest(
     memory: '256MiB',
     cpu: 'gcf_gen1', // fractional CPU (about 0.167 vCPU at 256 MB) instead of the default 1 vCPU
     maxInstances: 3, // a ceiling on cost if anything ever calls this in a loop
-    secrets: [FLEETHUNT_KEY, PAJ_EMAIL, PAJ_PASSWORD],
+    minInstances: 1, // one copy kept ready: no cold start before the first fresh dots (about $3 a month, Firebase's figure)
+    secrets: [PAJ_EMAIL, PAJ_PASSWORD],
     cors: false
   },
   async (req, res) => {
@@ -537,26 +326,16 @@ exports.pollNow = onRequest(
     }
 
     // 'polled' = this call fetched, 'recent' = another page just did, 'failed' = see logs
-    const out = { paj: 'recent', fleethunt: 'recent' };
-
-    await Promise.all([
-      (async () => {
-        if (!(await claimPollSlot('paj', PAJ_MIN_GAP_MS))) return;
+    const out = { paj: 'recent' };
+    try {
+      if (await claimPollSlot('paj', PAJ_MIN_GAP_MS)) {
         await pollPajOnce();
         out.paj = 'polled';
-      })().catch((err) => {
-        out.paj = 'failed';
-        logger.error('pollNow: PAJ poll failed', err);
-      }),
-      (async () => {
-        if (!(await claimPollSlot('fleethunt', FLEETHUNT_MIN_GAP_MS))) return;
-        await pollFleetHuntOnce();
-        out.fleethunt = 'polled';
-      })().catch((err) => {
-        out.fleethunt = 'failed';
-        logger.error('pollNow: FleetHunt poll failed', err);
-      })
-    ]);
+      }
+    } catch (err) {
+      out.paj = 'failed';
+      logger.error('pollNow: PAJ poll failed', err);
+    }
 
     res.status(200).json(out);
   }
@@ -568,10 +347,34 @@ exports.pollNow = onRequest(
 
 const PAJ_MAX_RANGE_SEC = 31 * 24 * 60 * 60; // one request covers at most 31 days
 
+// Histories shared for a minute: when several screens (Driver/Vehicle Logs on 2 to 4 computers, Show Track) ask for the
+// same van and time, PAJ is asked once. A request whose end is up to 60 s past what was read (a live "until now" track)
+// is answered from it too, so it is at most a minute behind, like the log's own once-a-minute look.
+const HISTORY_SHARE_MS = 60 * 1000;
+const HISTORY_SHARE_MAX = 12;
+let historyShared = []; // { deviceId, start, end, at, points }
+function sharedHistory(deviceId, startSec, endSec) {
+  const now = Date.now();
+  historyShared = historyShared.filter((c) => now - c.at <= HISTORY_SHARE_MS);
+  const c = historyShared.find((x) => x.deviceId === deviceId && x.start <= startSec &&
+    (x.end >= endSec || (endSec - x.end <= 60 && x.end >= Math.floor(x.at / 1000) - 5)));
+  if (!c) return null;
+  return c.points.filter((p) => {
+    const t = Number(p && p.dateunix);
+    return !Number.isFinite(t) || (t >= startSec && t <= endSec);
+  });
+}
+function shareHistory(deviceId, startSec, endSec, points) {
+  historyShared.push({ deviceId, start: startSec, end: Math.min(endSec, Math.floor(Date.now() / 1000)), at: Date.now(), points });
+  if (historyShared.length > HISTORY_SHARE_MAX) historyShared = historyShared.slice(-HISTORY_SHARE_MAX);
+}
+
 exports.pajApi = onRequest(
   {
     timeoutSeconds: 60,
-    memory: '256MiB',
+    memory: '512MiB', // room for the shared histories below
+    cpu: 'gcf_gen1', // about a third of a CPU at 512 MB instead of the default full CPU (like pollNow)
+    maxInstances: 5, // a ceiling on cost if a screen ever asks in a loop (2026-12-31: ~3,000 calls in 40 s)
     secrets: [PAJ_EMAIL, PAJ_PASSWORD],
     cors: false
   },
@@ -615,6 +418,12 @@ exports.pajApi = onRequest(
           return;
         }
 
+        const shared = sharedHistory(deviceId, startSec, endSec);
+        if (shared) {
+          res.status(200).json({ success: shared, shared: true });
+          return;
+        }
+
         const r = await pajRequest(
           `/trackerdata/${deviceId}/date_range?dateStart=${startSec}&dateEnd=${endSec}&wifi=1&gps=1`,
           { method: 'GET' }
@@ -626,6 +435,7 @@ exports.pajApi = onRequest(
         }
         // Same shape the page already reads: { success: [ { lat, lng, dateunix, direction, ... } ] }
         const points = Array.isArray(r.body.success) ? r.body.success : [];
+        shareHistory(deviceId, startSec, endSec, points);
         res.status(200).json({ success: points });
         return;
       }
@@ -732,7 +542,7 @@ exports.driverAlerts = onSchedule(
     cpu: 'gcf_gen1', // fractional CPU, like pollNow
     maxInstances: 1,
     retryCount: 0, // the next minute's run is the retry
-    secrets: [FLEETHUNT_KEY, PAJ_EMAIL, PAJ_PASSWORD]
+    secrets: [PAJ_EMAIL, PAJ_PASSWORD]
   },
   async () => {
     const db = admin.database();
