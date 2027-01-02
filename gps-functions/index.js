@@ -306,7 +306,6 @@ exports.pollNow = onRequest(
     memory: '256MiB',
     cpu: 'gcf_gen1', // fractional CPU (about 0.167 vCPU at 256 MB) instead of the default 1 vCPU
     maxInstances: 3, // a ceiling on cost if anything ever calls this in a loop
-    minInstances: 1, // one copy kept ready: no cold start before the first fresh dots (about $3 a month, Firebase's figure)
     secrets: [PAJ_EMAIL, PAJ_PASSWORD],
     cors: false
   },
