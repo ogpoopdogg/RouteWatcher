@@ -104,24 +104,42 @@ async function open(browser, { w, h, framed, data, history, shift, bg, calls }) 
       for (const framed of [false, true]) {
         const name = `${label}${framed ? ', inside Dispatch' : ', on its own'}`;
         const { ctx, page, rw, errors } = await open(browser, { w, h, framed });
-        // Phones, on their own and inside Dispatch (Justin, 2027-01-01): no big driver buttons at the bottom; the name buttons
-        // sit along the bottom of the map instead, a little up from the edge
+        // Phones, on their own and inside Dispatch (Justin, 2027-01-02): the bottom cards as small square cards, 4 on a line,
+        // on a strip along the bottom of the map (they replace the name buttons); the mic just above them on the right
         const bottomShown = await rw.evaluate(() => getComputedStyle(document.getElementById('driverBadges')).display !== 'none');
-        assert.strictEqual(bottomShown, label !== 'phone', `${name}: bottom driver buttons ${label === 'phone' ? 'hidden' : 'shown'}`);
+        assert.strictEqual(bottomShown, true, `${name}: bottom driver cards shown`);
         if (label === 'phone') {
-          const low = await rw.evaluate(() => {
-            const c = document.getElementById('mapDriverControl').getBoundingClientRect(), w = document.getElementById('mainMapWrapper').getBoundingClientRect();
-            const s = document.getElementById('ecSearch').getBoundingClientRect();
-            return { gap: Math.round(w.bottom - c.bottom), belowSearch: c.top > s.bottom + 100, phone: document.documentElement.classList.contains('ec-phone-map') };
+          const sq = await rw.evaluate(() => {
+            const d = document.getElementById('driverBadges'), w = document.getElementById('mainMapWrapper'), s = document.getElementById('ecSearch').getBoundingClientRect();
+            const cards = [...d.querySelectorAll('.driver-badge')].map((c) => c.getBoundingClientRect()), dr = d.getBoundingClientRect(), wr = w.getBoundingClientRect();
+            return { inMap: d.parentNode === w, phone: document.documentElement.classList.contains('ec-phone-map'), n: cards.length,
+              square: cards.every((r) => Math.abs(r.width - r.height) < 1.5), size: Math.round(cards[0].width), oneRow: cards.every((r) => Math.abs(r.top - cards[0].top) < 1),
+              bottom: Math.round(wr.bottom - dr.bottom), below: dr.top > s.bottom + 100, full: dr.left <= 1 && dr.right >= innerWidth - 1,
+              foot: !!d.querySelector('.driver-badge .ec-sb-foot .ec-sb-bar'), dot: !!d.querySelector('.driver-badge .ec-gps-dot') };
           });
-          assert.ok(low.phone && low.belowSearch && low.gap >= 60 && low.gap <= 90, `${name}: name buttons along the bottom ${JSON.stringify(low)}`);
-          // the mic in the bottom right corner, under the name buttons (Justin, 2027-01-01)
-          const mic = await rw.evaluate(() => { const m = document.getElementById('ecVoiceBtn').getBoundingClientRect(), c = document.getElementById('mapDriverControl').getBoundingClientRect();
-            return { under: m.top >= c.bottom, right: Math.round(innerWidth - m.right), bottom: Math.round(innerHeight - m.bottom) }; });
-          assert.ok(mic.under && mic.right <= 14 && mic.bottom <= 14, `${name}: mic bottom right, under the name buttons ${JSON.stringify(mic)}`);
+          assert.ok(sq.inMap && sq.phone && sq.n === 2 && sq.square && sq.oneRow && sq.size >= 85 && sq.size <= 100 && sq.bottom === 0 && sq.below && sq.full && sq.foot && sq.dot,
+            `${name}: square cards, 4 on a line, along the bottom of the map ${JSON.stringify(sq)}`);
+          const mic = await rw.evaluate(() => { const m = document.getElementById('ecVoiceBtn').getBoundingClientRect(), c = document.getElementById('driverBadges').getBoundingClientRect();
+            return { above: m.bottom <= c.top, gap: Math.round(c.top - m.bottom), right: Math.round(innerWidth - m.right) }; });
+          assert.ok(mic.above && mic.gap <= 14 && mic.right <= 14, `${name}: mic just above the cards, on the right ${JSON.stringify(mic)}`);
+          // tap a card = the map goes to the van (no driver window); hold = Who's driving + ETA to
+          await rw.evaluate(() => { window.__found = null; const real = showDriverLocation; window.showDriverLocation = (id) => { window.__found = id; real(id); }; });
+          await rw.click('#driverBadges .driver-badge[data-driver-id="g2"]');
+          assert.ok(await rw.evaluate(() => !activeModalDriverId && window.__found === 'g2'), `${name}: tapping a card finds the van`);
+          const cb = await rw.$eval('#driverBadges .driver-badge[data-driver-id="g2"]', (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+          await page.mouse.move(cb.x, cb.y); await page.mouse.down(); await rw.waitForTimeout(800); await page.mouse.up();
+          await rw.waitForSelector('.ec-eta-menu', { state: 'attached' });
+          assert.ok(await rw.evaluate(() => /ETA to/i.test(document.querySelector('.ec-eta-menu').textContent) && document.querySelector('.ec-eta-menu').classList.contains('has-who')), `${name}: holding a card: Who's driving + ETA to`);
+          await page.keyboard.press('Escape');
+          // the ETA: a gold band over the bottom of that card (nothing moves)
+          await rw.evaluate(() => { const all = ecEtaLoad(); all.g2 = { text: '12 Min - 6.4 KM', at: Date.now() }; ecEtaSave(all); ecEtaSyncLabels(); });
+          assert.ok(await rw.evaluate(() => { const b = document.querySelector('#driverBadges .driver-badge[data-driver-id="g2"]'), l = b && b.querySelector('.ec-badge-eta');
+            if (!l) return false; const r = l.getBoundingClientRect(), br = b.getBoundingClientRect(); return r.left >= br.left - 0.5 && r.right <= br.right + 0.5 && Math.abs(r.bottom - br.bottom) < 1.5 && r.top > br.top; }), `${name}: ETA band on the card`);
+          await rw.evaluate(() => { const all = ecEtaLoad(); delete all.g2; ecEtaSave(all); ecEtaSyncLabels(); window.showDriverLocation = window.showDriverLocation; });
         }
-        // One map on computers (Justin, 2026-12-30): no top name buttons on a computer on its own (bottom buttons find vans)
-        const topShown = !(label === 'computer' && !framed);
+        // One map on computers (Justin, 2026-12-30): no top name buttons on a computer on its own (bottom buttons find vans);
+        // phones: the square cards instead of the name buttons (2027-01-02)
+        const topShown = label === 'computer' && framed;
         assert.strictEqual(await rw.isVisible('#mapDriverControl'), topShown, `${name}: top name buttons ${topShown ? 'shown' : 'gone'}`);
         // Header buttons (Justin, 2026-12-31): Follow, Show Routes, Saved points, Fit in the header; Box zoom, Measure,
         // Nearest van and Fit all are gone. Computers on their own: exactly in the middle of the header.
